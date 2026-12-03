@@ -334,8 +334,9 @@ textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; 
 
 /* ---------- abas e chips ---------- */
 .tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); }
-.tabs a { padding: 10px 2px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; }
-.tabs a.on { color: var(--ink); border-color: var(--accent); }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; font: inherit; cursor: pointer; }
+.tabs a, .tabs button { padding: 10px 2px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.tabs a.on, .tabs button.on { color: var(--ink); border-color: var(--accent); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip { padding: 6px 12px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--surface); font-size: 14px; color: var(--muted); }
 .chip.on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
@@ -451,3 +452,9 @@ textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; 
 .pager .pages button[disabled] { opacity: .4; cursor: not-allowed; }
 button.chip { cursor: pointer; font: inherit; font-size: 14px; }
 .check input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Impressão de etiquetas (N3): só o conteúdo da página. */
+@media print {
+  app-sidebar, app-topbar { display: none !important; }
+  body { background: #fff; }
+}

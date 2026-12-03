@@ -6,7 +6,7 @@ import { mensagemDeErro, reais } from '../../core/api';
 import { EstadoNota, FiltroNotas, NOME_ESTADO, NotaLinha, NotasService, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
 
-type Chip = EstadoNota | 'TODAS' | 'MANIFESTACAO';
+type Chip = EstadoNota | 'TODAS' | 'PENDENTES' | 'MANIFESTACAO';
 
 /**
  * Notas fiscais (antiga "Notificações"), com dados da API.
@@ -25,7 +25,18 @@ export class Notas {
 
   readonly estado = input<string>();
 
-  readonly chip = signal<Chip>('TODAS');
+  /** Filtros que chegam pela URL (links do Início e do sino): ?pendentes=true, ?estado=APLICADA… */
+  readonly pendentes = input<string>();
+  readonly manifestacao_pendente = input<string>();
+  readonly chipEscolhido = signal<Chip | null>(null);
+  readonly chip = computed<Chip>(() => {
+    const escolhido = this.chipEscolhido();
+    if (escolhido) return escolhido;
+    if (this.pendentes() === 'true') return 'PENDENTES';
+    if (this.manifestacao_pendente() === 'true') return 'MANIFESTACAO';
+    const e = this.estado();
+    return e && e in NOME_ESTADO ? (e as EstadoNota) : 'TODAS';
+  });
   /** Aviso vindo de outra tela (ex.: "Rascunho salvo", N7). */
   readonly aviso = signal<string | null>((inject(Router).currentNavigation()?.extras.state?.['aviso'] as string | undefined) ?? null);
   readonly busca = signal('');
@@ -36,6 +47,7 @@ export class Notas {
 
   readonly chips: { valor: Chip; nome: string }[] = [
     { valor: 'TODAS', nome: 'Todas' },
+    { valor: 'PENDENTES', nome: 'Pendentes' },
     { valor: 'AGUARDANDO_CIENCIA', nome: 'Aguardando ciência' },
     { valor: 'AGUARDANDO_APROVACAO', nome: 'Aguardando aprovação' },
     { valor: 'RASCUNHO', nome: 'Rascunho' },
@@ -49,7 +61,8 @@ export class Notas {
   private readonly filtro = computed<FiltroNotas>(() => {
     const c = this.chip();
     return {
-      estado: c === 'TODAS' || c === 'MANIFESTACAO' ? undefined : c,
+      estado: c === 'TODAS' || c === 'MANIFESTACAO' || c === 'PENDENTES' ? undefined : c,
+      pendentes: c === 'PENDENTES',
       manifestacao_pendente: c === 'MANIFESTACAO',
       q: this.busca().trim(),
       de: this.de(),
@@ -70,11 +83,12 @@ export class Notas {
     if (!r) return null;
     if (c === 'TODAS') return Object.values(r.por_estado).reduce((a, b) => a + b, 0);
     if (c === 'MANIFESTACAO') return r.manifestacao_pendente;
+    if (c === 'PENDENTES') return r.pendentes;
     return r.por_estado[c];
   }
 
   escolher(c: Chip): void {
-    this.chip.set(c);
+    this.chipEscolhido.set(c);
     this.pagina.set(1);
   }
   mudar(sinal: 'busca' | 'de' | 'ate', valor: string): void {
@@ -82,7 +96,7 @@ export class Notas {
     this.pagina.set(1);
   }
   limpar(): void {
-    this.chip.set('TODAS');
+    this.chipEscolhido.set('TODAS');
     this.busca.set('');
     this.de.set('');
     this.ate.set('');

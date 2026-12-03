@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
 
@@ -8,7 +8,7 @@ import { Icon } from '../../shared/icon';
   imports: [RouterLink, Icon],
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Boas-vindas ao PAM Agro, João.</h1><p>Três passos e sua loja está pronta para receber as notas.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Boas-vindas ao PAM Agro{{ nome() ? ', ' + nome() : '' }}.</h1><p>Três passos e sua loja está pronta para receber as notas.</p></div></div>
   <div class="split">
     <div class="card p24 g16">
       <div class="row sb"><h2>Comece por aqui</h2><span class="small mut">1 de 3 concluído</span></div>
@@ -43,6 +43,7 @@ import { Icon } from '../../shared/icon';
   styles: `.stepn { width: 40px; height: 40px; border-radius: var(--r); background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 20px; flex: none; } .stepn.done { background: var(--accent); color: var(--surface); }`,
 })
 export class PrimeiroAcesso {
+  readonly nome = input('');
   readonly passos = [
     ['A nota chega', 'Por XML ou pela SEFAZ.'],
     ['Você entende os itens', 'Novos, preços alterados e sem mudança.'],

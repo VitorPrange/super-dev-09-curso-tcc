@@ -257,6 +257,7 @@ def aplicar(db: Session, plano: Plano, usuario: Usuario) -> dict[str, Any]:
         else:
             continue
 
+        i.item.produto_id = produto.id  # o item da nota aponta para o produto (N4)
         if p.entrada:
             estoque.movimentar(
                 db, produto, TipoMovimento.ENTRADA_NOTA, p.entrada, usuario,
@@ -269,6 +270,7 @@ def aplicar(db: Session, plano: Plano, usuario: Usuario) -> dict[str, Any]:
             pa.situacao = SituacaoParcela.ABERTA
 
     nota.estado = EstadoNota.APLICADA
+    nota.aberta_em = nota.aberta_em or datetime.now()
     nota.decidida_em = datetime.now()
     nota.decidida_por_id = usuario.id
     contagem = {
@@ -297,6 +299,7 @@ def rejeitar(db: Session, nota: Nota, usuario: Usuario) -> None:
         if pa.situacao is SituacaoParcela.PREVISTA:
             pa.situacao = SituacaoParcela.CANCELADA
     nota.estado = EstadoNota.REJEITADA
+    nota.aberta_em = nota.aberta_em or datetime.now()
     nota.decidida_em = datetime.now()
     nota.decidida_por_id = usuario.id
     historico.registrar(

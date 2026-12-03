@@ -168,13 +168,34 @@ export interface Analise {
   };
 }
 
+export interface ItemNota {
+  id: number;
+  n_item: number;
+  c_prod: string;
+  c_ean: string | null;
+  x_prod: string;
+  ncm: string | null;
+  u_com: string;
+  q_com: number;
+  v_un_com: number;
+  v_prod: number;
+  produto_id: number | null;
+}
+
 export interface NotaDetalhe extends NotaLinha {
   emitente_documento: string | null;
+  destinatario_documento: string | null;
   autorizada_em: string | null;
+  protocolo: string | null;
   valor_produtos: number | null;
+  arquivo_nome: string | null;
+  duplicada_de_id: number | null;
   margem_nota: number | null;
-  itens: unknown[];
-  parcelas: { id: number; numero: string | null; vencimento: string; valor: number; situacao: string }[];
+  ciencia_em: string | null;
+  decidida_em: string | null;
+  etiquetas_concluidas_em: string | null;
+  itens: ItemNota[];
+  parcelas: { id: number; numero: string | null; vencimento: string; valor: number; situacao: string; paga_em: string | null; do_xml: boolean }[];
 }
 
 /** "95,00" ou "95" → 9500 centavos; null se não for número. */

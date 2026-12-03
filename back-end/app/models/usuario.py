@@ -20,4 +20,6 @@ class Usuario(Base):
     senha_hash: Mapped[str] = mapped_column(String(255))  # Argon2, via pwdlib
     # Base do aviso "N notas novas desde seu último acesso" (mapa 3.9).
     ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime)
+    acesso_anterior: Mapped[datetime | None] = mapped_column(DateTime)  # o login troca: anterior ← último
+    avisos_lidos_em: Mapped[datetime | None] = mapped_column(DateTime)  # sino (X4): "marcar como lidos"
     criado_em: Mapped[CriadoEm]

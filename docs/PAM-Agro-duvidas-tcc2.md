@@ -53,3 +53,13 @@ Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
 33. **Parcelas:** as que vieram no XML não podem ser removidas; as adicionadas à mão podem, até aplicar. Ao aplicar viram contas "Abertas"; ao rejeitar, "Canceladas".
 34. **Aviso de "nome parecido"** do N2 (já existe "Sal mineral 25 kg") ainda **não** foi feito. Precisa?
 35. **Falha ao aplicar:** a transação é desfeita inteira (testado: erro no 2º item desfaz o preço do 1º). A tela mostra "Nada foi aplicado" com "Tentar de novo".
+
+## Encontro 7 — Etiquetas, detalhe, histórico, início e sino
+
+36. **Etiquetas:** entram os produtos cujo preço mudou pela nota e os novos (mesmo um produto novo com o preço sugerido). A marcação "atualizada" e a quantidade ficam guardadas por nota. A impressão usa a impressão do navegador (Ctrl+P), uma etiqueta por unidade pedida; o tamanho da etiqueta não foi definido (hoje 190 px de largura). Tem impressora de etiquetas específica?
+37. **"Desfazer preços desta nota"** (N4, P3) **não** foi feito.
+38. **Histórico:** "Ver detalhe" de nota leva ao detalhe da nota; os outros abrem o painel com antes/depois. O filtro "Notas (todas)" junta importada, aplicada, concluída e rejeitada. Coloquei também o tipo "Nota aplicada" (quando você confirma), além de "Nota concluída" (quando fecha as etiquetas).
+39. **Sino:** os avisos são calculados na hora (não são gravados). "Marcar todos como lidos" guarda a hora; avisos que surgirem depois voltam a contar. "Estoque baixo" e "contas" contam como novos a cada dia, até resolver. "Notas novas" = notas pendentes recebidas depois do **acesso anterior** (o login guarda o anterior para o aviso não sumir na hora de entrar). Erro da busca na SEFAZ entra no encontro 10.
+40. **Cartão "Itens com preço sugerido"** do Início soma novos + aumentos + reduções de todas as notas pendentes e leva à lista de notas pendentes (o mapa deixou o destino em aberto, I-1).
+41. **Contas no Início:** coloquei um cartão de contas atrasadas / que vencem em 7 dias (não estava no Figma). Quer manter?
+42. **Datas em português:** registrei o idioma pt-BR no Angular (as datas viram "3 de dezembro de 2026").

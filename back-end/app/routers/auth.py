@@ -31,6 +31,7 @@ def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     assert usuario is not None
+    usuario.acesso_anterior = usuario.ultimo_acesso
     usuario.ultimo_acesso = datetime.now()
     db.commit()
     return Token(access_token=criar_token(usuario))
