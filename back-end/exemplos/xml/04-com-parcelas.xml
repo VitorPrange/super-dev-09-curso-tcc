@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+ <NFe>
+  <infNFe Id="NFe41261144555666000181550010000001041000007285" versao="4.00">
+    <ide><cUF>41</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>104</nNF>
+      <dhEmi>2026-11-24T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
+    <emit><CNPJ>44555666000181</CNPJ><xNome>NUTRICAO ANIMAL MODELO S.A.</xNome></emit>
+    <dest><CNPJ>12345678000195</CNPJ><xNome>LOJA DE EXEMPLO</xNome></dest>
+    <det nItem="1">
+      <prod>
+        <cProd>NA-500</cProd><cEAN>SEM GTIN</cEAN><xProd>SAL MINERAL BOVINO 25KG</xProd>
+        <NCM>23099090</NCM><CFOP>5102</CFOP><uCom>UN</uCom>
+        <qCom>30.0000</qCom><vUnCom>95.0000000000</vUnCom>
+        <vProd>2850.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>UN</uTrib>
+        <qTrib>30.0000</qTrib><vUnTrib>95.0000000000</vUnTrib>
+        <indTot>1</indTot>
+      </prod>
+    </det>
+    <total><ICMSTot><vProd>2850.00</vProd><vNF>2850.00</vNF></ICMSTot></total>
+    <cobr><fat><nFat>104</nFat><vOrig>2850.00</vOrig><vLiq>2850.00</vLiq></fat><dup><nDup>001</nDup><dVenc>2026-12-24</dVenc><vDup>950.00</vDup></dup><dup><nDup>002</nDup><dVenc>2027-01-23</dVenc><vDup>950.00</vDup></dup><dup><nDup>003</nDup><dVenc>2027-02-22</dVenc><vDup>950.00</vDup></dup></cobr>
+  </infNFe>
+ </NFe>
+ <protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><chNFe>41261144555666000181550010000001041000007285</chNFe>
+   <dhRecbto>2026-11-24T10:16:02-03:00</dhRecbto><nProt>141260000000104</nProt><cStat>100</cStat></infProt></protNFe>
+</nfeProc>

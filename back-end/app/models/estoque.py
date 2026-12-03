@@ -22,8 +22,8 @@ class MovimentoEstoque(Base):
     saldo_apos: Mapped[Quantidade]
     motivo: Mapped[str | None] = mapped_column(String(30))  # ajuste: Contagem, Perda…
     observacao: Mapped[str | None] = mapped_column(String(300))
-    # Origem: a chave estrangeira entra na migração que cria nota e venda.
-    nota_id: Mapped[int | None] = mapped_column(index=True)
+    # Origem. A chave estrangeira da venda entra na migração que cria a venda.
+    nota_id: Mapped[int | None] = mapped_column(ForeignKey("nota.id"), index=True)
     venda_id: Mapped[int | None] = mapped_column(index=True)
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     em: Mapped[datetime] = mapped_column(

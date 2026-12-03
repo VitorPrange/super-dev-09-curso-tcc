@@ -45,7 +45,7 @@ class PrecoHistorico(Base):
     margem_usada: Mapped[MargemUsada | None] = mapped_column(enum_coluna(MargemUsada))
     margem_percentual: Mapped[Percentual | None]
     origem: Mapped[OrigemPreco] = mapped_column(enum_coluna(OrigemPreco))
-    nota_id: Mapped[int | None] = mapped_column(index=True)  # FK na migração da nota
+    nota_id: Mapped[int | None] = mapped_column(ForeignKey("nota.id"), index=True)
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     em: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), default=datetime.now

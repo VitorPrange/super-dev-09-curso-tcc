@@ -1,16 +1,116 @@
-import { Component, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { mensagemDeErro, reais } from '../../core/api';
+import { EstadoNota, FiltroNotas, NOME_ESTADO, NotaLinha, NotasService, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
 
+type Chip = EstadoNota | 'TODAS' | 'MANIFESTACAO';
+
 /**
- * Notas fiscais (antiga "Notificações", versão 2).
- * `estado`: undefined | 'ciencia' (N1 — modal "Dar ciência") | 'baixando' (N1 — depois da ciência) | 'vazio'.
+ * Notas fiscais (antiga "Notificações"), com dados da API.
+ * `estado` da rota: 'ciencia' e 'baixando' mantêm as variações estáticas do N1 (SEFAZ, encontro 10).
  */
 @Component({
   selector: 'app-notas',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, DatePipe],
   templateUrl: './notas.html',
 })
 export class Notas {
+  private readonly api = inject(NotasService);
+  protected readonly reais = reais;
+  protected readonly numeroNota = numeroNota;
+  protected readonly nomeEstado = NOME_ESTADO;
+
   readonly estado = input<string>();
+
+  readonly chip = signal<Chip>('TODAS');
+  readonly busca = signal('');
+  readonly de = signal('');
+  readonly ate = signal('');
+  readonly pagina = signal(1);
+  readonly porPagina = 25;
+
+  readonly chips: { valor: Chip; nome: string }[] = [
+    { valor: 'TODAS', nome: 'Todas' },
+    { valor: 'AGUARDANDO_CIENCIA', nome: 'Aguardando ciência' },
+    { valor: 'AGUARDANDO_APROVACAO', nome: 'Aguardando aprovação' },
+    { valor: 'RASCUNHO', nome: 'Rascunho' },
+    { valor: 'APLICADA', nome: 'Etiquetas pendentes' },
+    { valor: 'MANIFESTACAO', nome: 'Manifestação pendente' },
+    { valor: 'CONCLUIDA', nome: 'Concluídas' },
+    { valor: 'REJEITADA', nome: 'Rejeitadas' },
+    { valor: 'COM_ERRO', nome: 'Com erro' },
+  ];
+
+  private readonly filtro = computed<FiltroNotas>(() => {
+    const c = this.chip();
+    return {
+      estado: c === 'TODAS' || c === 'MANIFESTACAO' ? undefined : c,
+      manifestacao_pendente: c === 'MANIFESTACAO',
+      q: this.busca().trim(),
+      de: this.de(),
+      ate: this.ate(),
+      pagina: this.pagina(),
+      por_pagina: this.porPagina,
+    };
+  });
+
+  readonly notas = rxResource({ params: () => this.filtro(), stream: ({ params }) => this.api.listar(params) });
+  readonly resumo = rxResource({ stream: () => this.api.resumo() });
+  readonly erro = computed(() => (this.notas.error() ? mensagemDeErro(this.notas.error()) : null));
+  readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.notas.value()?.total ?? 0) / this.porPagina)));
+  readonly temFiltro = computed(() => this.chip() !== 'TODAS' || !!this.busca().trim() || !!this.de() || !!this.ate());
+
+  contagem(c: Chip): number | null {
+    const r = this.resumo.value();
+    if (!r) return null;
+    if (c === 'TODAS') return Object.values(r.por_estado).reduce((a, b) => a + b, 0);
+    if (c === 'MANIFESTACAO') return r.manifestacao_pendente;
+    return r.por_estado[c];
+  }
+
+  escolher(c: Chip): void {
+    this.chip.set(c);
+    this.pagina.set(1);
+  }
+  mudar(sinal: 'busca' | 'de' | 'ate', valor: string): void {
+    this[sinal].set(valor);
+    this.pagina.set(1);
+  }
+  limpar(): void {
+    this.chip.set('TODAS');
+    this.busca.set('');
+    this.de.set('');
+    this.ate.set('');
+    this.pagina.set(1);
+  }
+  irPara(p: number): void {
+    if (p >= 1 && p <= this.totalPaginas()) this.pagina.set(p);
+  }
+
+  /** Para onde o botão "Próximo passo" leva, conforme o estado. */
+  proximo(n: NotaLinha): { rotulo: string; link: (string | number)[]; primario: boolean } {
+    switch (n.estado) {
+      case 'AGUARDANDO_APROVACAO':
+        return { rotulo: 'Analisar nota', link: ['/notas', n.id, 'itens'], primario: true };
+      case 'RASCUNHO':
+        return { rotulo: 'Continuar análise', link: ['/notas', n.id, 'decisao'], primario: false };
+      case 'APLICADA':
+        return { rotulo: 'Atualizar etiquetas', link: ['/notas', n.id, 'etiquetas', 'pendentes'], primario: false };
+      case 'AGUARDANDO_CIENCIA':
+        return { rotulo: 'Dar ciência', link: ['/notas', 'ciencia'], primario: false };
+      case 'COM_ERRO':
+        return { rotulo: 'Ver detalhe', link: ['/notas', n.id], primario: false };
+      default:
+        return { rotulo: 'Ver histórico', link: ['/notas', n.id], primario: false };
+    }
+  }
+
+  classeEstado(e: EstadoNota): string {
+    return { COM_ERRO: 'red', AGUARDANDO_CIENCIA: 'blu', BAIXANDO_ITENS: 'blu', CONCLUIDA: 'neu', REJEITADA: 'neu', APLICADA: '' }[
+      e as string
+    ] ?? 'amb';
+  }
 }

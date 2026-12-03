@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+ <NFe>
+  <infNFe Id="NFe41261111222333000181550010000001061000007425" versao="4.00">
+    <ide><cUF>41</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>106</nNF>
+      <dhEmi>2026-11-24T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
+    <emit><CNPJ>11222333000181</CNPJ><xNome>AGRO DISTRIBUIDORA EXEMPLO LTDA</xNome></emit>
+    <dest><CNPJ>12345678000195</CNPJ><xNome>LOJA DE EXEMPLO</xNome></dest>
+    <det nItem="1">
+      <prod>
+        <cProd>GR-01</cProd><cEAN>SEM GTIN</cEAN><xProd>GRANEL AVEIA KG</xProd>
+        <NCM>23099010</NCM><CFOP>5102</CFOP><uCom>KG</uCom>
+        <qCom>50.0000</qCom><vUnCom>3.2000000000</vUnCom>
+        <vProd>160.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>KG</uTrib>
+        <qTrib>50.0000</qTrib><vUnTrib>3.2000000000</vUnTrib>
+        <indTot>1</indTot>
+      </prod>
+    </det>
+    <det nItem="2">
+      <prod>
+        <cProd>GR-02</cProd><cEAN></cEAN><xProd>GRANEL ALPISTE KG</xProd>
+        <NCM>23099010</NCM><CFOP>5102</CFOP><uCom>UN</uCom>
+        <qCom>25.0000</qCom><vUnCom>7.8000000000</vUnCom>
+        <vProd>195.00</vProd><cEANTrib></cEANTrib><uTrib>UN</uTrib>
+        <qTrib>25.0000</qTrib><vUnTrib>7.8000000000</vUnTrib>
+        <indTot>1</indTot>
+      </prod>
+    </det>
+    <total><ICMSTot><vProd>355.00</vProd><vNF>355.00</vNF></ICMSTot></total>
+  </infNFe>
+ </NFe>
+ <protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><chNFe>41261111222333000181550010000001061000007425</chNFe>
+   <dhRecbto>2026-11-24T10:16:02-03:00</dhRecbto><nProt>141260000000106</nProt><cStat>100</cStat></infProt></protNFe>
+</nfeProc>

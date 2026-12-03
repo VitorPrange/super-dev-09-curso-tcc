@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { mensagemDeErro } from '../../core/api';
+import { NotasService, ResultadoImportacao } from '../../core/notas';
 import { Icon } from '../../shared/icon';
 
 /** N5 — Importar XML manualmente (fonte real de dados no TCC 1). */
@@ -16,33 +18,58 @@ import { Icon } from '../../shared/icon';
   <div class="split">
     <div class="col g20">
       <div class="card p24">
-        <div class="drop">
+        <div class="drop" [class.over]="arrastando()" (dragover)="$event.preventDefault(); arrastando.set(true)" (dragleave)="arrastando.set(false)" (drop)="soltar($event)">
           <span class="ico"><app-icon name="upload" [size]="30" /></span>
           <h3>Arraste os arquivos .xml para cá</h3>
           <p class="mut">ou</p>
-          <span class="btn primary"><app-icon name="files" />Escolher arquivos</span>
-          <p class="small mut">Aceita vários arquivos de uma vez · somente .xml de NF-e</p>
+          <label class="btn primary"><app-icon name="files" />Escolher arquivos
+            <input class="sr-only" type="file" accept=".xml,text/xml,application/xml" multiple (change)="escolher($event)" />
+          </label>
+          <p class="small mut">Aceita vários arquivos de uma vez · somente .xml de NF-e · até 5 MB cada</p>
         </div>
       </div>
 
+      @if (arquivos().length || resultados().length) {
       <div class="card">
-        <div class="row sb"><h2>5 arquivos selecionados</h2><span class="small mut">3 prontos · 1 duplicado · 1 com erro</span></div>
-        <table class="table">
-          <thead><tr><th>Arquivo</th><th>Nota</th><th>Situação</th><th class="r"></th></tr></thead>
-          <tbody>
-            <tr><td><div class="row g8"><app-icon name="file" class="acc" />35261100...0123.xml</div></td><td>NF-e 000.126 · AgroVale · 6 itens</td><td><span class="badge">Pronto</span></td><td class="r"><span class="icon-btn"><app-icon name="x" [size]="16" /></span></td></tr>
-            <tr><td><div class="row g8"><app-icon name="file" class="acc" />nfe-petcenter-1127.xml</div></td><td>NF-e 004.551 · Pet Center · 12 itens</td><td><span class="badge">Pronto</span></td><td class="r"><span class="icon-btn"><app-icon name="x" [size]="16" /></span></td></tr>
-            <tr><td><div class="row g8"><app-icon name="file" class="acc" />ruralsul-novembro.xml</div></td><td>NF-e 000.127 · Rural Sul · 3 itens</td><td><span class="badge blu"><app-icon name="refresh" [size]="14" />Lendo…</span></td><td class="r"></td></tr>
-            <tr class="hl"><td><div class="row g8"><app-icon name="file" class="amb" />35261100...0118.xml</div></td><td>NF-e 000.118 · AgroVale</td><td><span class="badge amb">Duplicada — já importada em 22/11</span></td><td class="r"><a class="small acc" routerLink="/notas/000118">Ver nota</a></td></tr>
-            <tr><td><div class="row g8"><app-icon name="file" class="red" />planilha-precos.xml</div></td><td class="mut">—</td><td><span class="badge red">Erro: não parece ser uma NF-e</span></td><td class="r"><span class="icon-btn"><app-icon name="x" [size]="16" /></span></td></tr>
-          </tbody>
-        </table>
-        <div class="alert warn"><app-icon name="alert" /><span>NF-e 004.551: o destinatário (CNPJ 12.345.678/0001-90) é diferente da loja. Confira se a nota é mesmo sua antes de importar.</span></div>
-        <div class="row sb">
-          <span class="small mut">Duplicadas e arquivos com erro não serão importados.</span>
-          <div class="row"><span class="btn">Limpar lista</span><a class="btn primary" routerLink="/notas">Importar 3 notas</a></div>
-        </div>
+        @if (!resultados().length) {
+          <div class="row sb"><h2>{{ arquivos().length }} {{ arquivos().length === 1 ? 'arquivo selecionado' : 'arquivos selecionados' }}</h2></div>
+          <table class="table">
+            <thead><tr><th>Arquivo</th><th>Tamanho</th><th class="r"><span class="sr-only">Remover</span></th></tr></thead>
+            <tbody>
+              @for (a of arquivos(); track $index) {
+                <tr><td><div class="row g8"><app-icon name="file" class="acc" />{{ a.name }}</div></td><td class="mut">{{ (a.size / 1024).toFixed(1) }} KB</td>
+                <td class="r"><button type="button" class="icon-btn" [attr.aria-label]="'Remover ' + a.name" (click)="remover($index)"><app-icon name="x" [size]="16" /></button></td></tr>
+              }
+            </tbody>
+          </table>
+          @if (erro(); as msg) { <div class="alert err" role="alert"><app-icon name="alert" />{{ msg }}</div> }
+          <div class="row sb">
+            <span class="small mut">Duplicadas e arquivos com erro ficam registrados como "Com erro".</span>
+            <div class="row"><button type="button" class="btn" (click)="limpar()">Limpar lista</button>
+            <button type="button" class="btn primary" (click)="enviar()" [disabled]="enviando()">{{ enviando() ? 'Importando…' : 'Importar ' + arquivos().length + (arquivos().length === 1 ? ' arquivo' : ' arquivos') }}</button></div>
+          </div>
+        } @else {
+          <div class="row sb"><h2>Resultado da importação</h2><span class="small mut">{{ contar('PRONTA') }} prontas · {{ contar('DUPLICADA') }} duplicadas · {{ contar('ERRO') }} com erro</span></div>
+          <table class="table">
+            <thead><tr><th>Arquivo</th><th>Situação</th><th class="r"></th></tr></thead>
+            <tbody>
+              @for (r of resultados(); track r.nota_id) {
+                <tr [class.hl]="r.status === 'DUPLICADA'">
+                  <td><div class="row g8"><app-icon name="file" [class]="r.status === 'PRONTA' ? 'acc' : r.status === 'ERRO' ? 'red' : 'amb'" />{{ r.arquivo }}</div>
+                    @if (r.aviso) { <div class="small amb">{{ r.aviso }}</div> }</td>
+                  <td><span class="badge" [class.amb]="r.status === 'DUPLICADA'" [class.red]="r.status === 'ERRO'">{{ r.status === 'PRONTA' ? 'Pronta' : r.mensagem }}</span></td>
+                  <td class="r">
+                    @if (r.status === 'PRONTA') { <a class="small acc" [routerLink]="['/notas', r.nota_id, 'itens']">Analisar</a> }
+                    @if (r.duplicada_de_id) { <a class="small acc" [routerLink]="['/notas', r.duplicada_de_id]">Ver nota</a> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="row sb"><span></span><div class="row"><button type="button" class="btn" (click)="limpar()">Importar mais</button><a class="btn primary" routerLink="/notas">Ver notas fiscais</a></div></div>
+        }
       </div>
+      }
     </div>
 
     <div class="col g20">
@@ -57,9 +84,59 @@ import { Icon } from '../../shared/icon';
     </div>
   </div>
 </div>`,
-  styles: `.drop { border: 2px dashed var(--line-strong); border-radius: var(--r-card); background: var(--tint); padding: 40px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; } .drop .ico { width: 64px; height: 64px; border-radius: var(--r-card); background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }`,
+  styles: `.drop { border: 2px dashed var(--line-strong); border-radius: var(--r-card); background: var(--tint); padding: 40px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; } .drop.over { border-color: var(--accent); background: var(--accent-soft); } .drop .ico { width: 64px; height: 64px; border-radius: var(--r-card); background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }`,
 })
 export class Importar {
+  private readonly api = inject(NotasService);
+
+  readonly arquivos = signal<File[]>([]);
+  readonly resultados = signal<ResultadoImportacao[]>([]);
+  readonly arrastando = signal(false);
+  readonly enviando = signal(false);
+  readonly erro = signal<string | null>(null);
+
+  private adicionar(lista: FileList | null | undefined): void {
+    if (!lista) return;
+    this.resultados.set([]);
+    this.arquivos.update((atuais) => [...atuais, ...Array.from(lista)]);
+  }
+  escolher(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    this.adicionar(input.files);
+    input.value = '';
+  }
+  soltar(evento: DragEvent): void {
+    evento.preventDefault();
+    this.arrastando.set(false);
+    this.adicionar(evento.dataTransfer?.files);
+  }
+  remover(i: number): void {
+    this.arquivos.update((a) => a.filter((_, j) => j !== i));
+  }
+  limpar(): void {
+    this.arquivos.set([]);
+    this.resultados.set([]);
+    this.erro.set(null);
+  }
+  contar(status: ResultadoImportacao['status']): number {
+    return this.resultados().filter((r) => r.status === status).length;
+  }
+  enviar(): void {
+    this.enviando.set(true);
+    this.erro.set(null);
+    this.api.importar(this.arquivos()).subscribe({
+      next: (r) => {
+        this.resultados.set(r);
+        this.arquivos.set([]);
+        this.enviando.set(false);
+      },
+      error: (e) => {
+        this.erro.set(mensagemDeErro(e));
+        this.enviando.set(false);
+      },
+    });
+  }
+
   readonly verificacoes = [
     'O arquivo é um XML bem formado',
     'A estrutura é de uma NF-e',

@@ -67,3 +67,49 @@ class MargemUsada(enum.StrEnum):
     INDIVIDUAL = "INDIVIDUAL"
     NOTA = "NOTA"
     GLOBAL = "GLOBAL"
+
+
+class EstadoNota(enum.StrEnum):
+    """Mapa 2.2. RASCUNHO = "Aguardando aprovação (rascunho)"."""
+
+    AGUARDANDO_CIENCIA = "AGUARDANDO_CIENCIA"
+    BAIXANDO_ITENS = "BAIXANDO_ITENS"
+    AGUARDANDO_APROVACAO = "AGUARDANDO_APROVACAO"
+    RASCUNHO = "RASCUNHO"
+    APLICADA = "APLICADA"  # etiquetas pendentes
+    CONCLUIDA = "CONCLUIDA"
+    REJEITADA = "REJEITADA"
+    COM_ERRO = "COM_ERRO"
+
+
+class OrigemNota(enum.StrEnum):
+    SEFAZ = "SEFAZ"
+    MANUAL = "MANUAL"
+
+
+class Manifestacao(enum.StrEnum):
+    """Mapa 2.3, atributo paralelo ao estado."""
+
+    SEM = "SEM"
+    CIENCIA = "CIENCIA"  # ciência dada, final pendente
+    CONFIRMADA = "CONFIRMADA"  # 210200
+    DESCONHECIDA = "DESCONHECIDA"  # 210220
+    NAO_REALIZADA = "NAO_REALIZADA"  # 210240
+
+
+class ErroNota(enum.StrEnum):
+    """Mensagens da N6."""
+
+    NAO_XML = "NAO_XML"
+    NAO_NFE = "NAO_NFE"
+    SEM_ITENS = "SEM_ITENS"
+    DUPLICADA = "DUPLICADA"
+
+
+class SituacaoParcela(enum.StrEnum):
+    """PREVISTA: veio na nota e a nota ainda não foi aplicada (não é conta a pagar ainda)."""
+
+    PREVISTA = "PREVISTA"
+    ABERTA = "ABERTA"
+    PAGA = "PAGA"
+    CANCELADA = "CANCELADA"  # nota rejeitada
