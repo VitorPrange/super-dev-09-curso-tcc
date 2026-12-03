@@ -23,6 +23,11 @@ def test_login_certo_devolve_token_e_marca_acesso(client: TestClient, usuario: U
     assert usuario.ultimo_acesso is not None
 
 
+def test_login_pelo_email(client: TestClient, usuario: Usuario):
+    usuario.email = "loja@exemplo.com"
+    assert _login(client, "loja@exemplo.com", SENHA_TESTE).status_code == 200
+
+
 def test_senha_errada_e_usuario_inexistente_dao_a_mesma_mensagem(
     client: TestClient, usuario: Usuario
 ):

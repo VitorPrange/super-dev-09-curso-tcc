@@ -32,12 +32,13 @@
     <a class="map" routerLink="/telas">Mapa de telas (demonstração)</a>
     <div class="sep"></div>
     <a class="user" routerLink="/configuracoes/loja">
-      <span class="avatar">JA</span>
+      <span class="avatar">{{ iniciais() }}</span>
       <div class="grow">
         <div class="small soft">Administrador</div>
-        <div class="strong">João Almeida</div>
+        <div class="strong">{{ usuario()?.nome || usuario()?.usuario || '…' }}</div>
       </div>
       <app-icon name="chevron-right" [size]="16" />
     </a>
+    <button type="button" class="map sair" (click)="auth.sair()">Sair</button>
   </div>
 </aside>

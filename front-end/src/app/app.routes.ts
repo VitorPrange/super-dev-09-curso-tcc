@@ -1,5 +1,6 @@
 import { Route, Routes } from '@angular/router';
 import { Shell } from './layout/shell';
+import { exigeLogin } from './core/auth';
 
 /**
  * Rotas do PAM Agro (TCC 1 — telas estáticas).
@@ -42,6 +43,7 @@ export const routes: Routes = [
   {
     path: '',
     component: Shell,
+    canActivate: [exigeLogin],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       r('telas', () => import('./pages/sistema/telas').then((m) => m.Telas), 'Mapa de telas'),

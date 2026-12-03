@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.database import DbSession
 from app.models import Usuario
@@ -18,7 +18,12 @@ def login(
     form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession
 ) -> Token:
     """X1. Recebe `username` e `password` como formulário (padrão OAuth2)."""
-    usuario = db.scalar(select(Usuario).where(Usuario.usuario == form.username))
+    login_informado = form.username.strip()
+    usuario = db.scalar(
+        select(Usuario).where(
+            or_(Usuario.usuario == login_informado, Usuario.email == login_informado)
+        )
+    )
     if not senha_confere(form.password, usuario.senha_hash if usuario else None):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

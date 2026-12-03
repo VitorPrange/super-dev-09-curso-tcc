@@ -22,36 +22,39 @@
   </section>
 
   <section class="form-area">
-    <div class="card form">
+    <form class="card form" (ngSubmit)="entrar()" [formGroup]="form" novalidate>
       <div class="col g6">
         <h1>Entrar</h1>
-        <p class="mut">Use o e-mail e a senha cadastrados para a loja.</p>
+        <p class="mut">Use o usuário e a senha cadastrados para a loja.</p>
       </div>
 
-      @if (estado() === 'erro') {
-        <div class="alert err"><app-icon name="alert" />E-mail ou senha incorretos. Confira e tente de novo.</div>
+      @if (erro(); as msg) {
+        <div class="alert err" role="alert"><app-icon name="alert" />{{ msg }}</div>
+      } @else if (estado() === 'erro') {
+        <div class="alert err" role="alert"><app-icon name="alert" />Usuário ou senha incorretos</div>
       }
 
       <div class="field">
-        <label>E-mail ou usuário</label>
-        <div class="input"><app-icon name="mail" class="mut" /><input value="joao@pamagro.com.br" /></div>
+        <label for="login-usuario">E-mail ou usuário</label>
+        <div class="input"><app-icon name="mail" class="mut" /><input id="login-usuario" formControlName="usuario" autocomplete="username" /></div>
       </div>
-      <div class="field" [class.err]="estado() === 'erro'">
-        <label>Senha</label>
-        <div class="input"><app-icon name="lock" class="mut" /><input type="password" value="senha1234" /><span class="acc small">Mostrar</span></div>
+      <div class="field" [class.err]="!!erro() || estado() === 'erro'">
+        <label for="login-senha">Senha</label>
+        <div class="input">
+          <app-icon name="lock" class="mut" />
+          <input id="login-senha" formControlName="senha" autocomplete="current-password" [type]="mostrarSenha() ? 'text' : 'password'" />
+          <button type="button" class="acc small linkbtn" (click)="mostrarSenha.set(!mostrarSenha())" [attr.aria-pressed]="mostrarSenha()">{{ mostrarSenha() ? 'Ocultar' : 'Mostrar' }}</button>
+        </div>
       </div>
 
-      <div class="row sb">
-        <span class="check small"><span class="box on"><app-icon name="check" [size]="14" [stroke]="3" /></span>Manter conectado</span>
-        <a class="acc small" routerLink="/login/erro">Esqueci minha senha</a>
-      </div>
+      <label class="check small"><input type="checkbox" formControlName="manter" /> Manter conectado</label>
 
-      <a class="btn primary block" routerLink="/inicio">Entrar</a>
+      <button class="btn primary block" type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
 
       <div class="row top g8 mut small">
         <app-icon name="info" [size]="16" />
-        <span>Tela demonstrativa: a autenticação real chega no TCC 2, com o back-end.</span>
+        <span>Esqueceu a senha? Quem instalou o sistema troca pelo script <code>criar_usuario</code> do back-end.</span>
       </div>
-    </div>
+    </form>
   </section>
 </div>
