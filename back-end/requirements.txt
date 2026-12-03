@@ -15,6 +15,7 @@ pwdlib[argon2]
 # NF-e e SEFAZ
 lxml
 apscheduler
+requests  # SOAP da SEFAZ com o certificado no TLS
 
 # Testes
 pytest

@@ -1,6 +1,7 @@
 """Testes rodam no pam_agro_test. Cada teste roda numa transação que é
 desfeita no fim, então o banco de teste volta sempre ao estado da migração."""
 
+import os
 from argparse import Namespace
 from collections.abc import Iterator
 
@@ -11,11 +12,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
-from app.config import BACKEND_DIR, get_settings
-from app.database import get_db
-from app.main import app
-from app.models import Usuario
-from app.seguranca import gerar_hash
+os.environ["SEFAZ_AGENDADOR"] = "0"  # sem busca automática na SEFAZ durante os testes
+
+from app.config import BACKEND_DIR, get_settings  # noqa: E402
+from app.database import get_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import Usuario  # noqa: E402
+from app.seguranca import gerar_hash  # noqa: E402
 
 
 @pytest.fixture(scope="session")

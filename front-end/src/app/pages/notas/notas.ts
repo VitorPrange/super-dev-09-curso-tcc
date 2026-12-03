@@ -4,13 +4,14 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { EstadoNota, FiltroNotas, NOME_ESTADO, NotaLinha, NotasService, numeroNota } from '../../core/notas';
+import { SefazService } from '../../core/sefaz';
 import { Icon } from '../../shared/icon';
 
 type Chip = EstadoNota | 'TODAS' | 'PENDENTES' | 'MANIFESTACAO';
 
 /**
  * Notas fiscais (antiga "Notificações"), com dados da API.
- * `estado` da rota: 'ciencia' e 'baixando' mantêm as variações estáticas do N1 (SEFAZ, encontro 10).
+ * "Buscar notas agora" e a ciência (N1) usam a SEFAZ em homologação (encontro 10).
  */
 @Component({
   selector: 'app-notas',
@@ -72,6 +73,14 @@ export class Notas {
     };
   });
 
+  private readonly sefaz = inject(SefazService);
+  readonly sefazStatus = rxResource({ stream: () => this.sefaz.status() });
+  readonly buscando = signal(false);
+  readonly erroBusca = signal<string | null>(null);
+  readonly cienciaDe = signal<NotaLinha | null>(null);
+  readonly enviandoCiencia = signal(false);
+  readonly erroCiencia = signal<string | null>(null);
+
   readonly notas = rxResource({ params: () => this.filtro(), stream: ({ params }) => this.api.listar(params) });
   readonly resumo = rxResource({ stream: () => this.api.resumo() });
   readonly erro = computed(() => (this.notas.error() ? mensagemDeErro(this.notas.error()) : null));
@@ -106,6 +115,46 @@ export class Notas {
     if (p >= 1 && p <= this.totalPaginas()) this.pagina.set(p);
   }
 
+  buscarAgora(): void {
+    this.buscando.set(true);
+    this.erroBusca.set(null);
+    this.sefaz.buscar().subscribe({
+      next: (r) => {
+        this.buscando.set(false);
+        this.aviso.set(r.mensagem);
+        this.recarregar();
+      },
+      error: (e) => {
+        this.buscando.set(false);
+        this.erroBusca.set(mensagemDeErro(e));
+        this.sefazStatus.reload();
+      },
+    });
+  }
+
+  darCiencia(n: NotaLinha): void {
+    this.enviandoCiencia.set(true);
+    this.erroCiencia.set(null);
+    this.sefaz.ciencia(n.id).subscribe({
+      next: () => {
+        this.enviandoCiencia.set(false);
+        this.cienciaDe.set(null);
+        this.aviso.set(`Ciência registrada na NF-e ${numeroNota(n.numero)}. Os itens chegam na próxima busca na SEFAZ.`);
+        this.recarregar();
+      },
+      error: (e) => {
+        this.enviandoCiencia.set(false);
+        this.erroCiencia.set(mensagemDeErro(e));
+      },
+    });
+  }
+
+  private recarregar(): void {
+    this.notas.reload();
+    this.resumo.reload();
+    this.sefazStatus.reload();
+  }
+
   /** Para onde o botão "Próximo passo" leva, conforme o estado. */
   proximo(n: NotaLinha): { rotulo: string; link: (string | number)[]; primario: boolean } {
     switch (n.estado) {
@@ -115,8 +164,6 @@ export class Notas {
         return { rotulo: 'Continuar análise', link: ['/notas', n.id, 'decisao'], primario: false };
       case 'APLICADA':
         return { rotulo: 'Atualizar etiquetas', link: ['/notas', n.id, 'etiquetas', 'pendentes'], primario: false };
-      case 'AGUARDANDO_CIENCIA':
-        return { rotulo: 'Dar ciência', link: ['/notas', 'ciencia'], primario: false };
       case 'COM_ERRO':
         return { rotulo: 'Ver detalhe', link: ['/notas', n.id], primario: false };
       default:

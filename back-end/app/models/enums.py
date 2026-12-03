@@ -153,3 +153,20 @@ class OrigemLancamento(enum.StrEnum):
     PAGAMENTO = "PAGAMENTO"
     ESTORNO = "ESTORNO"  # inverso de outro lançamento (venda estornada, pagamento reaberto, manual estornado)
     MANUAL = "MANUAL"
+
+
+class TipoEvento(enum.StrEnum):
+    """Eventos de manifestação do destinatário (código do tpEvento)."""
+
+    CIENCIA = "210210"
+    CONFIRMACAO = "210200"
+    DESCONHECIMENTO = "210220"
+    NAO_REALIZADA = "210240"
+
+
+class SituacaoEvento(enum.StrEnum):
+    """PENDENTE_ENVIO: gravado no PAM, ainda não aceito pela SEFAZ (assinatura do XML pendente)."""
+
+    PENDENTE_ENVIO = "PENDENTE_ENVIO"
+    REGISTRADO = "REGISTRADO"  # cStat 135/136
+    REJEITADO = "REJEITADO"

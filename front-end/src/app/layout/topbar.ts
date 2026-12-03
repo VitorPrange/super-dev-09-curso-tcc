@@ -1,6 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { catchError, of, switchMap, timer } from 'rxjs';
+import { SefazService, classeSelo } from '../core/sefaz';
 import { Icon } from '../shared/icon';
 import { Sino } from './sino';
 
@@ -13,7 +16,11 @@ import { Sino } from './sino';
       <div class="crumb">{{ crumb() }}</div>
       <div class="row g16">
         <a class="btn sm" routerLink="/venda"><app-icon name="scan" [size]="16" />Venda rápida</a>
-        <a class="badge" routerLink="/configuracoes/sefaz" title="Conexão com a SEFAZ">XML conectado</a>
+        @if (selo.value(); as s) {
+          <a class="badge {{ classe(s.selo) }}" routerLink="/configuracoes/sefaz" title="Conexão com a SEFAZ">
+            @if (s.selo === 'AGUARDANDO') { <app-icon name="clock" [size]="13" /> } @else if (s.selo === 'CERTIFICADO_INVALIDO') { <app-icon name="alert" [size]="13" /> } @else if (s.selo === 'SEM_CONEXAO') { <app-icon name="refresh" [size]="13" /> }
+            {{ s.selo_texto }}</a>
+        }
         <span class="mut small">{{ hoje | date: "d 'de' MMMM 'de' y" }}</span>
         <app-sino />
       </div>
@@ -27,4 +34,11 @@ import { Sino } from './sino';
 export class Topbar {
   readonly crumb = input('');
   protected readonly hoje = new Date();
+  protected readonly classe = classeSelo;
+  private readonly sefaz = inject(SefazService);
+
+  /** Selo X5: atualiza a cada 5 minutos; se a API cair, o selo some. */
+  readonly selo = rxResource({
+    stream: () => timer(0, 5 * 60_000).pipe(switchMap(() => this.sefaz.status().pipe(catchError(() => of(undefined))))),
+  });
 }

@@ -10,8 +10,11 @@ from app.models.produto import Categoria, MargemIndividual, PrecoTravado, Produt
 from app.models.usuario import Usuario
 from app.models.venda import ItemVenda, Venda
 from app.models.financeiro import Lancamento
+from app.models.sefaz import EstadoSefaz, EventoNota
 
 __all__ = [
+    "EstadoSefaz",
+    "EventoNota",
     "ItemVenda",
     "Venda",
     "Lancamento",

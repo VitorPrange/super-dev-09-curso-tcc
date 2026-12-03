@@ -89,3 +89,19 @@ Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
 60. **Filtro "Origem" do fluxo** existe no back (`origem=`), mas não coloquei na tela. Precisa?
 61. **Remover vínculo** apaga o vínculo de verdade (fica no histórico com o antes). É a única exclusão do sistema: o vínculo é só um atalho para a próxima nota. Ok?
 62. **Conta manual sem fornecedor** aparece com "—" na coluna Fornecedor. Fornecedor de conta manual só pode ser um dos fornecedores de nota (não dá para cadastrar fornecedor à mão, ex.: Celesc). Precisa?
+
+## Encontro 10 — SEFAZ (homologação)
+
+> Nada aqui foi testado contra a SEFAZ de verdade: não tenho o certificado da loja. Os testes usam um certificado autoassinado gerado na hora e respostas de exemplo no formato da NT 2014.002. Quando você tiver o .pfx de homologação, o primeiro teste real é o botão "Buscar notas agora" em Configurações > Conexão com a SEFAZ.
+
+63. **UF de quem consulta (`cUFAutor`)** está fixa em 42 (Santa Catarina) em `app/servicos/sefaz.py`. Qual é a UF da loja? Coloco um campo UF em Configurações > Loja?
+64. **Senha do certificado:** quando enviada pela tela, fica no arquivo `back-end/secrets/certificado.senha` (fora do git e do banco). Se `CERTIFICADO_SENHA` estiver no `.env`, ela vence. Pode ser assim ou prefere só pelo `.env` (aí a tela não pede senha)?
+65. **Cadeia de certificados da SEFAZ (ICP-Brasil):** o Python pode recusar o HTTPS da SEFAZ se a cadeia ICP-Brasil não estiver instalada. Deixei `SEFAZ_CA_BUNDLE` no `.env` para apontar o arquivo .pem da cadeia. Não verificado.
+66. **Assinatura dos eventos (ciência e manifestação):** **não implementada** (é o risco do .md). A ciência e a manifestação ficam gravadas no PAM como "pendente de envio" e a tela avisa. Isso também significa que, em homologação, a nota que chegou só com resumo **não recebe os itens** (a SEFAZ só libera o XML completo depois da ciência aceita). Para a banca: mostrar o fluxo com "Importar XML" e explicar a limitação, ou tento a assinatura com a biblioteca `signxml` no tempo que sobrar?
+67. **Endereços da SEFAZ** (`hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/...` e `.../NFeRecepcaoEvento4/...`) vieram da documentação, não testados.
+68. **Produção** está bloqueada na tela (só homologação). Ok até falar com o contador (D16)?
+69. **Agendador:** busca a cada 61 minutos dentro do processo do FastAPI (APScheduler), só se houver certificado. Funciona com um worker só (`fastapi run` padrão). Ok?
+70. **CNPJ do certificado:** lido do nome do titular (`RAZÃO SOCIAL:CNPJ`), padrão do e-CNPJ. Se o seu certificado vier diferente, a busca usa o CNPJ de Configurações > Loja.
+71. **Eventos de cancelamento** que chegam pela distribuição (`resEvento`, `procEventoNFe`) são ignorados por enquanto. A nota cancelada pelo fornecedor continua aparecendo normal. Precisa tratar?
+72. **Justificativa da "Operação não realizada":** 15 a 255 caracteres (NT 2020.001, não conferido).
+73. **Nota importada à mão** (sem ciência) também pode receber manifestação final pela tela `/notas/:id/manifestacao`. Ok?

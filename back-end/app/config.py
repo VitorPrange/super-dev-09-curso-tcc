@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     jwt_expira_minutos: int = 480
     certificado_path: Path = Path("secrets/certificado.pfx")
     certificado_senha: str = ""
+    sefaz_ca_bundle: str = ""  # cadeia ICP-Brasil (arquivo .pem), se o certifi não tiver
+    sefaz_agendador: bool = True  # busca automática de hora em hora (desligada nos testes)
 
 
 @lru_cache

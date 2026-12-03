@@ -1,11 +1,26 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import agendador
+from app.config import get_settings
 from app.routers import (
-    auth, categorias, config, estoque, etiquetas, financeiro, fornecedores, historico, inicio, notas, precos, produtos, restritas, revisao, vendas,
+    auth, categorias, config, estoque, etiquetas, financeiro, fornecedores, historico, inicio, notas, precos, produtos,
+    restritas, revisao, sefaz, vendas,
 )
 
-app = FastAPI(title="PAM Agro API")
+
+@asynccontextmanager
+async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+    if get_settings().sefaz_agendador:
+        agendador.iniciar()
+    yield
+    agendador.parar()
+
+
+app = FastAPI(title="PAM Agro API", lifespan=ciclo_de_vida)
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,6 +44,7 @@ app.include_router(vendas.router)
 app.include_router(estoque.router)
 app.include_router(financeiro.router)
 app.include_router(fornecedores.router)
+app.include_router(sefaz.router)
 
 
 @app.get("/api/health")

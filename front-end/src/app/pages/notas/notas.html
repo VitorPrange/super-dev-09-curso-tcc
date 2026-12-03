@@ -5,9 +5,10 @@
       <p>Todas as notas de entrada da loja, da chegada até a conclusão.</p>
     </div>
     <a class="btn" routerLink="/notas/importar"><app-icon name="upload" />Importar XML</a>
-    <!-- PLACEHOLDER: busca na SEFAZ chega no encontro 10 -->
-    <span class="btn disabled" title="A busca automática na SEFAZ chega no encontro 10"><app-icon name="refresh" />Buscar notas agora</span>
+    <button type="button" class="btn" [disabled]="buscando() || !sefazStatus.value()?.pode_buscar" [title]="sefazStatus.value()?.motivo_espera ?? 'Pergunta à SEFAZ se há notas novas'" (click)="buscarAgora()">
+      <app-icon name="refresh" />{{ buscando() ? 'Buscando…' : 'Buscar notas agora' }}</button>
   </div>
+  @if (erroBusca(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
 
   <div class="totals">
@@ -70,7 +71,10 @@
               </td>
               <td>{{ reais(n.valor_total) }}</td>
               <td><span class="badge" [class]="'badge ' + classeEstado(n.estado)">{{ nomeEstado[n.estado] }}</span></td>
-              <td class="r"><a class="btn sm" [class.primary]="passo.primario" [routerLink]="passo.link">{{ passo.rotulo }}</a></td>
+              <td class="r">
+                @if (n.estado === 'AGUARDANDO_CIENCIA') { <button type="button" class="btn sm" (click)="erroCiencia.set(null); cienciaDe.set(n)">Dar ciência</button> }
+                @else { <a class="btn sm" [class.primary]="passo.primario" [routerLink]="passo.link">{{ passo.rotulo }}</a> }
+              </td>
             </tr>
           } @empty {
             <tr><td colspan="5" class="mut">Carregando…</td></tr>
@@ -90,17 +94,19 @@
 </div>
 
 <!-- N1: modal de ciência -->
-@if (estado() === 'ciencia') {
+@if (cienciaDe(); as n) {
   <div class="overlay">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-ciencia">
       <div class="modal-head">
-        <div class="grow"><h2>Dar ciência desta nota?</h2><p>NF-e 000.125 · Rural Sul Insumos · R$ 1.180,40 · emitida em 23/11/2026</p></div>
-        <a class="icon-btn" aria-label="Fechar" routerLink="/notas"><app-icon name="x" /></a>
+        <div class="grow"><h2 id="titulo-ciencia">Dar ciência desta nota?</h2><p>NF-e {{ numeroNota(n.numero) }} · {{ n.fornecedor_nome ?? '—' }} · {{ reais(n.valor_total) }}@if (n.emitida_em) { · emitida em {{ n.emitida_em | date: 'dd/MM/yyyy' }} }</p></div>
+        <button type="button" class="icon-btn" aria-label="Fechar" (click)="cienciaDe.set(null)"><app-icon name="x" /></button>
       </div>
       <p>Isso registra na SEFAZ, e o fornecedor pode ver, que você tem conhecimento desta nota. <span class="strong">Não</span> confirma que a mercadoria chegou nem que você concorda com a operação.</p>
       <div class="alert warn"><app-icon name="alert" /><span>Depois você ainda precisará registrar a <span class="strong">manifestação final</span> (confirmar, não reconhecer ou informar operação não realizada) dentro do prazo.</span></div>
-      <div class="small mut">Sem a ciência, a SEFAZ entrega só o resumo da nota, sem os itens.</div>
-      <div class="modal-foot"><a class="btn" routerLink="/notas">Cancelar</a><a class="btn primary" routerLink="/notas/baixando">Dar ciência</a></div>
+      <div class="small mut">Sem a ciência, a SEFAZ entrega só o resumo da nota, sem os itens. Os itens chegam na próxima busca.</div>
+      @if (erroCiencia(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      <div class="modal-foot"><button type="button" class="btn" (click)="cienciaDe.set(null)">Cancelar</button>
+        <button type="button" class="btn primary" [disabled]="enviandoCiencia()" (click)="darCiencia(n)">Dar ciência</button></div>
     </div>
   </div>
 }
