@@ -139,8 +139,17 @@ export class HistoricoService {
 
 // ---------- Início e sino ----------
 
+/** X2: checklist do primeiro acesso. */
+export interface PassosPrimeiroAcesso {
+  loja: boolean;
+  margem: boolean;
+  categorias: boolean;
+  nota: boolean;
+}
+
 export interface Inicio {
   primeiro_acesso: boolean;
+  passos: PassosPrimeiroAcesso;
   nome_usuario: string;
   cartoes: {
     produtos: number;

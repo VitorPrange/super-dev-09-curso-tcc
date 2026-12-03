@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Etiquetas as EtiquetasDados, PosNotaService } from '../../core/acompanhamento';
-import { mensagemDeErro, reais } from '../../core/api';
+import { API_URL, mensagemDeErro, reais } from '../../core/api';
 import { RevisaoService, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
 import { Steps } from '../../shared/steps';
@@ -74,7 +75,11 @@ import { Steps } from '../../shared/steps';
         <div class="row sb no-print"><h3>Prévia da impressão</h3><span class="small mut">Nome, preço e unidade</span></div>
         <div class="row wrap g16">
           @for (e of impressas(); track $index) {
-            <div class="label-tag"><span class="small">{{ e.nome }}</span><span class="price">{{ reais(e.preco_novo) }}</span><span class="small mut">por {{ e.unidade_venda }}</span></div>
+            <div class="label-tag">
+              @if (loja.value(); as l) {
+                <div class="row g6 loja">@if (l.tem_logo) { <img [src]="logoUrl" alt="" width="40" height="20" /> }<span class="tiny mut">{{ l.nome_loja }}{{ l.contato_loja ? ' · ' + l.contato_loja : '' }}</span></div>
+              }
+              <span class="small">{{ e.nome }}</span><span class="price">{{ reais(e.preco_novo) }}</span><span class="small mut">por {{ e.unidade_venda }}</span></div>
           }
         </div>
       </div>
@@ -83,6 +88,7 @@ import { Steps } from '../../shared/steps';
 </div>`,
   styles: `
     .label-tag { width: 190px; border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); break-inside: avoid; }
+    .loja img { object-fit: contain; } .tiny { font-size: 11px; line-height: 14px; }
     .price { font-family: var(--font-display); font-size: 30px; line-height: 34px; font-weight: 600; }
     @media print { .no-print { display: none !important; } .print-area { border: 0; box-shadow: none; } }
   `,
@@ -92,6 +98,7 @@ export class Etiquetas {
   private readonly revisao = inject(RevisaoService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly http = inject(HttpClient);
   protected readonly reais = reais;
   protected readonly numeroNota = numeroNota;
 
@@ -102,6 +109,11 @@ export class Etiquetas {
   readonly nota = rxResource({ params: () => this.notaId(), stream: ({ params }) => this.revisao.nota(params) });
   readonly dados = rxResource({ params: () => this.notaId(), stream: ({ params }) => this.api.etiquetas(params) });
   readonly total = computed(() => this.dados.value()?.total ?? 0);
+  /** Nome, contato e logomarca da loja (C1) no alto de cada etiqueta. */
+  readonly loja = rxResource({
+    stream: () => this.http.get<{ nome_loja: string; contato_loja: string | null; tem_logo: boolean }>(`${API_URL}/config/loja`),
+  });
+  protected readonly logoUrl = `${API_URL}/config/logo`;
   readonly ocupado = signal(false);
   readonly erro = signal<string | null>(null);
   readonly confirmar = signal(false);

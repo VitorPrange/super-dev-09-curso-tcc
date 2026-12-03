@@ -1,6 +1,6 @@
 import { Route, Routes } from '@angular/router';
 import { Shell } from './layout/shell';
-import { exigeLogin } from './core/auth';
+import { exigeLogin, paraCadastro, paraEntrar } from './core/auth';
 
 /**
  * Rotas do PAM Agro (TCC 1 — telas estáticas).
@@ -38,7 +38,9 @@ const IT = 'Notas fiscais / Entenda os itens da nota';
 const DE = 'Notas fiscais / Você decide';
 
 export const routes: Routes = [
-  { path: 'login', loadComponent: () => import('./pages/sistema/login').then((m) => m.Login) },
+  { path: 'login', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/login').then((m) => m.Login) },
+  { path: 'cadastro', canActivate: [paraCadastro], loadComponent: () => import('./pages/sistema/cadastro').then((m) => m.Cadastro) },
+  { path: 'recuperar-senha', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/recuperar').then((m) => m.Recuperar) },
   { path: 'login/erro', loadComponent: () => import('./pages/sistema/login').then((m) => m.Login), data: { estado: 'erro' } },
   {
     path: '',

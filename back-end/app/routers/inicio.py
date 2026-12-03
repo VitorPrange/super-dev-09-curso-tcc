@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import DbSession
-from app.models import Configuracao, Nota, Parcela, Produto, Usuario
+from app.models import Categoria, Configuracao, EstadoSefaz, Nota, Parcela, Produto, Usuario
 from app.models.enums import EstadoNota, Manifestacao, SituacaoParcela
 from app.routers.historico import RegistroSaida
 from app.routers.historico import listar as listar_historico
@@ -65,8 +65,18 @@ class Margem(BaseModel):
     exemplo_final: int
 
 
+class Passos(BaseModel):
+    """X2: checklist do primeiro acesso."""
+
+    loja: bool  # nome da loja preenchido (vem do cadastro)
+    margem: bool  # margem global salva ao menos uma vez em Configurações > Preços
+    categorias: bool  # ao menos uma categoria ativa (o cadastro de produto pede uma)
+    nota: bool  # ao menos uma nota importada sem erro
+
+
 class Inicio(BaseModel):
     primeiro_acesso: bool  # X2: sem produtos e sem notas
+    passos: Passos
     nome_usuario: str
     cartoes: Cartoes
     ultima_nota: NotaLinha | None
@@ -146,6 +156,10 @@ def inicio(db: DbSession, usuario: UsuarioAtual) -> Inicio:
 
     return Inicio(
         primeiro_acesso=n_produtos == 0 and n_notas == 0,
+        passos=Passos(
+            loja=bool(config.nome_loja), margem=config.margem_definida, nota=n_notas > 0,
+            categorias=(db.scalar(select(func.count(Categoria.id)).where(Categoria.ativa.is_(True))) or 0) > 0,
+        ),
         nome_usuario=usuario.nome or usuario.usuario,
         cartoes=Cartoes(
             produtos=n_produtos, notas_novas=len(pendentes), propostas_preco=_propostas(db, pendentes),
@@ -241,7 +255,15 @@ def calcular_avisos(db: Session, lidos_em: datetime | None, desde: datetime | No
         select(func.count(), func.max(Nota.decidida_em)).where(Nota.estado == EstadoNota.APLICADA)
     ).one()
     add("ETIQUETAS", "Etiquetas pendentes", f"{qtd} nota(s) com etiquetas para atualizar", "/notas?estado=APLICADA", qtd, em)
-    return avisos
+
+    sefaz = db.get(EstadoSefaz, 1)
+    if sefaz is not None and sefaz.erro_conexao:
+        add("ERRO_SEFAZ", "Erro na busca da SEFAZ", sefaz.erro_conexao, "/configuracoes/sefaz", 1, sefaz.ultima_consulta_em, "erro")
+
+    # C6: avisos que a usuária desligou não aparecem no sino.
+    config = db.get(Configuracao, 1)
+    fora = {t for t in (config.avisos_desligados if config else "").split(",") if t}
+    return [a for a in avisos if a.tipo not in fora]
 
 
 @router.get("/avisos")

@@ -17,7 +17,7 @@
       <a routerLink="/fornecedores" hidden></a>
     </div>
     <a class="item" routerLink="/notas" routerLinkActive="on">
-      <app-icon name="bell" [size]="22" [stroke]="1.6" />Notas fiscais<span class="dot amb"></span>
+      <app-icon name="bell" [size]="22" [stroke]="1.6" />Notas fiscais@if (temNotaPendente()) { <span class="dot amb" aria-label="há notas esperando você"></span> }
     </a>
     <a class="item" routerLink="/financeiro" routerLinkActive="on"><app-icon name="wallet" [size]="22" [stroke]="1.6" />Financeiro</a>
     <a class="item" routerLink="/historico" routerLinkActive="on"><app-icon name="calendar" [size]="22" [stroke]="1.6" />Histórico</a>
@@ -26,8 +26,17 @@
 
   <div class="bottom">
     <div class="monitor">
-      <div class="row g8"><span class="dot live"></span><span class="small">Busca de XML ativa</span></div>
-      <p class="small">Avisamos quando uma nova nota chegar.</p>
+      @if (conexao.value(); as c) {
+        @if (c.certificado) {
+          <div class="row g8"><span class="dot" [class.live]="c.selo === 'CONECTADO' || c.selo === 'AGUARDANDO'" [class.amb]="c.selo === 'SEM_CONEXAO'" [class.red]="c.selo === 'CERTIFICADO_INVALIDO'"></span><span class="small">{{ c.selo_texto }}</span></div>
+          <p class="small">Busca na SEFAZ de hora em hora. Avisamos quando uma nova nota chegar.</p>
+        } @else {
+          <div class="row g8"><span class="dot neu"></span><span class="small">Modo manual</span></div>
+          <p class="small">Sem certificado: as notas entram pelo "Importar XML".</p>
+        }
+      } @else {
+        <div class="row g8"><span class="dot neu"></span><span class="small">Verificando conexão…</span></div>
+      }
     </div>
     <a class="map" routerLink="/telas">Mapa de telas (demonstração)</a>
     <div class="sep"></div>

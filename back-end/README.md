@@ -46,11 +46,15 @@ alembic -x db=test upgrade head                        # aplica no pam_agro_test
 ## Usuário, certificado e demonstração
 
 ```powershell
-python -m scripts.criar_usuario            # cria o usuário único (ou troca a senha dele)
+python -m scripts.criar_usuario            # emergência: cria o usuário ou troca a senha (e gera código de recuperação)
 python -m scripts.verificar_certificado    # abre secrets\certificado.pfx com a senha do .env e mostra a validade
 python -m scripts.seed_demo                # dados de demonstração para a banca (recusa se já houver notas)
 python -m scripts.xml_exemplo              # grava os 10 XMLs de exemplo em exemplos\xml
 ```
+
+O caminho normal é pela tela: com o banco sem usuário, `http://localhost:4200` abre o **cadastro** (usuário, senha e
+dados da loja) e mostra um **código de recuperação** uma única vez. "Esqueci minha senha", no login, troca a senha com
+esse código. O script `criar_usuario` fica para quem perdeu a senha e o código (precisa de acesso ao servidor).
 
 O certificado também pode ser enviado pela tela (Configurações > Conexão com a SEFAZ). Ele fica em `secrets\`,
 fora do git e do banco.
@@ -67,12 +71,13 @@ worker só (padrão do `fastapi dev` e do `fastapi run`), senão cada worker ter
 
 ## Rotas
 
-Todas pedem login, menos `health` e `login`. A lista completa, com o formato de cada uma, está em http://localhost:8000/docs.
+Todas pedem login, menos `health`, `auth/login`, `auth/situacao`, `auth/cadastro`, `auth/recuperar` e a logomarca
+(`GET /api/config/logo`). Login e recuperação limitam as tentativas erradas por IP (10 e 5 a cada 15 minutos). A lista completa, com o formato de cada uma, está em http://localhost:8000/docs.
 
 | Grupo | Prefixo | Telas |
 |---|---|---|
-| Login | `/api/auth` | X1, X2 |
-| Configurações | `/api/config`, `/api/categorias`, `/api/restritas`, `/api/sefaz` | C1–C8 |
+| Login e conta | `/api/auth` (login, situacao, cadastro, recuperar, codigo-recuperacao, eu, trocar-senha) | X1, X2, C1 |
+| Configurações | `/api/config` (loja, logo, precos, estoque, notificacoes), `/api/categorias`, `/api/restritas`, `/api/sefaz` | C1–C8 |
 | Produtos e preços | `/api/produtos`, `/api/precos-travados`, `/api/margens-individuais` | P1–P3 |
 | Notas | `/api/notas` (importar, análise, decisão, aplicar, etiquetas, linha do tempo) | N1–N11 |
 | SEFAZ | `/api/sefaz` (status, certificado, buscar, ciência, manifestação) | C5, X5, N1, N10 |

@@ -47,14 +47,13 @@
         </div>
       </div>
 
-      <label class="check small"><input type="checkbox" formControlName="manter" /> Manter conectado</label>
+      <div class="row sb">
+        <label class="check small"><input type="checkbox" formControlName="manter" /> Manter conectado</label>
+        <a class="small" routerLink="/recuperar-senha">Esqueci minha senha</a>
+      </div>
 
       <button class="btn primary block" type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
 
-      <div class="row top g8 mut small">
-        <app-icon name="info" [size]="16" />
-        <span>Esqueceu a senha? Quem instalou o sistema troca pelo script <code>criar_usuario</code> do back-end.</span>
-      </div>
     </form>
   </section>
 </div>

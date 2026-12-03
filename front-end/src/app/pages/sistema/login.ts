@@ -1,6 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
 import { AuthService } from '../../core/auth';
 import { Icon } from '../../shared/icon';
@@ -8,7 +8,7 @@ import { Icon } from '../../shared/icon';
 /** X1 — Login real (TCC 2). `estado` = 'erro' mantém a variação estática do TCC 1. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

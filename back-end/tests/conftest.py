@@ -18,7 +18,7 @@ from app.config import BACKEND_DIR, get_settings  # noqa: E402
 from app.database import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Usuario  # noqa: E402
-from app.seguranca import gerar_hash  # noqa: E402
+from app.seguranca import gerar_hash, limite_login, limite_recuperacao  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -57,6 +57,8 @@ def db(engine_teste: Engine) -> Iterator[Session]:
 @pytest.fixture
 def client(db: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
+    limite_login.limpar()
+    limite_recuperacao.limpar()
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

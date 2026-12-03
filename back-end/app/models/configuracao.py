@@ -24,10 +24,16 @@ class Configuracao(Base):
     nome_loja: Mapped[str] = mapped_column(String(120), default="")
     cnpj_loja: Mapped[str | None] = mapped_column(String(14))
     contato_loja: Mapped[str | None] = mapped_column(String(120))
+    endereco_loja: Mapped[str | None] = mapped_column(String(255))
+    logo_arquivo: Mapped[str | None] = mapped_column(String(60))  # nome do arquivo em uploads/
 
     # C2 — Preços
     margem_global: Mapped[Percentual] = mapped_column(default=Decimal("30.00"))
     arredondar_precos: Mapped[bool] = mapped_column(default=False)
+    margem_definida: Mapped[bool] = mapped_column(default=False, server_default=text("0"))  # X2, passo 1
+
+    # C6 — Avisos do sino que a usuária desligou (tipos separados por vírgula).
+    avisos_desligados: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
 
     # C4 — Estoque e vendas
     modo_entrada_estoque: Mapped[ModoEntradaEstoque] = mapped_column(

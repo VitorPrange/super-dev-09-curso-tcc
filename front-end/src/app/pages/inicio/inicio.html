@@ -1,6 +1,6 @@
 @if (dados.value(); as d) {
   @if (d.primeiro_acesso) {
-    <app-primeiro-acesso [nome]="d.nome_usuario" />
+    <app-primeiro-acesso [nome]="d.nome_usuario" [passos]="d.passos" [margem]="d.margem.percentual" />
   } @else {
   @let c = d.cartoes;
   <div class="page">

@@ -111,3 +111,14 @@ Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
 74. **Endereço e logomarca da loja** (Configurações > Loja) não têm campo no banco: a tela mostra os campos, mas eles não são salvos (PLACEHOLDER em `config/loja.ts`). Crio as colunas (endereço em texto, logomarca como arquivo em `uploads/`)? Alterar nome/CNPJ da loja e o perfil (nome, e-mail) também não grava no histórico. Deveria?
 75. **Vendas restritas (C8):** ligar/desligar regra só vale depois de "Salvar regras"; adicionar ou remover um valor (NCM, categoria, palavra, fornecedor, lista CSV) salva na hora. Depois de qualquer mudança aparece o "Reaplicar aos produtos cadastrados?" com a prévia. Ok assim? O NCM vale pelo começo do código ("3808" pega todos os 3808.xx.xx).
 76. **Telas que continuam estáticas (só o desenho):** Configurações > Notificações e o primeiro acesso (assistente). O back não tem rotas para elas ainda. Precisam funcionar para a banca?
+
+## Cadastro, "Esqueci minha senha" e telas que faltavam
+
+> Feito: cadastro pela tela (`/cadastro`), "Esqueci minha senha" (`/recuperar-senha`), código de recuperação em Configurações > Loja e conta, endereço e logomarca da loja (a logo sai nas etiquetas), Configurações > Notificações funcionando, checklist real do primeiro acesso e caixa de conexão da barra lateral com dado real. Isso responde a dúvida 74 e parte da 76.
+
+77. **Recuperação de senha sem e-mail:** o PAM não tem servidor de e-mail (SMTP), então "Esqueci minha senha" usa um **código de recuperação** mostrado uma única vez no cadastro (16 caracteres, como os códigos de reserva do 2FA). Quem perde a senha e o código troca a senha pelo script `criar_usuario` no servidor. Quer recuperação por e-mail? Precisa de uma conta de envio (ex.: Gmail com senha de app) e de decidir se o link vale 30 minutos, 1 hora…
+78. **Cadastro é de um usuário só (D13):** a tela `/cadastro` só abre com o banco sem usuário; depois some e o login fica sozinho. Precisa de mais de um usuário (ex.: funcionário que só faz venda rápida, sem ver o financeiro)? Isso muda bastante: papéis, permissões por tela e "quem fez" no histórico.
+79. **Seu banco `pam_agro` já tem usuário** (criado pelo script), então para você o cadastro não aparece. Seu usuário ainda **não tem código de recuperação**: entre em Configurações > Loja e conta > "Gerar novo código" e anote.
+80. **Limite de tentativas erradas:** 10 no login e 5 na recuperação, a cada 15 minutos, por IP, guardado na memória do servidor (reiniciar o back-end zera). Ok?
+81. **Logomarca:** PNG, JPG ou WebP até 1 MB, em `back-end/uploads/` (fora do git). Ela é pública (`GET /api/config/logo`, sem login), porque a tag de imagem do navegador não manda o token. Ok, já que é só a logo?
+82. **Ainda de demonstração (TCC 1):** o link "Mapa de telas (demonstração)" na barra lateral e as rotas de variação estática (`/login/erro`, `/notas/vazio`, `/venda/vazio` etc.). Funcionam, mas mostram dados fixos. Tiro antes da banca?

@@ -31,6 +31,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(config.router)
+app.include_router(config.publico)
 app.include_router(categorias.router)
 app.include_router(produtos.router)
 app.include_router(precos.router)

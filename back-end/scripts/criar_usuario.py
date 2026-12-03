@@ -1,4 +1,8 @@
-"""Cria (ou troca a senha do) usuário único da loja. Não há cadastro pela tela (D13).
+"""Cria (ou troca a senha do) usuário único da loja, pelo terminal.
+
+O caminho normal é a tela: sem usuário, o PAM abre o cadastro (/cadastro); esqueceu a senha, usa o
+código de recuperação (/recuperar-senha). Este script é a saída de emergência para quem tem acesso ao
+servidor (perdeu a senha E o código). Ele também gera um código de recuperação novo.
 
 Uso (na pasta back-end, com o .venv ativo):
     python -m scripts.criar_usuario
@@ -11,7 +15,7 @@ from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.models import Usuario
-from app.seguranca import gerar_hash
+from app.seguranca import gerar_codigo_recuperacao, gerar_hash
 
 
 def main() -> int:
@@ -31,12 +35,15 @@ def main() -> int:
             print("Senha curta ou as duas não conferem. Nada foi gravado.")
             return 1
 
+        codigo = gerar_codigo_recuperacao()
         if existente:
             existente.senha_hash = gerar_hash(senha)
+            existente.codigo_recuperacao_hash = gerar_hash(codigo)
         else:
-            db.add(Usuario(usuario=nome_usuario, nome=nome, senha_hash=gerar_hash(senha)))
+            db.add(Usuario(usuario=nome_usuario, nome=nome, senha_hash=gerar_hash(senha),
+                           codigo_recuperacao_hash=gerar_hash(codigo)))
         db.commit()
-    print("Pronto.")
+    print(f"Pronto. Código de recuperação (anote; ele não aparece de novo): {codigo}")
     return 0
 
 

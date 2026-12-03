@@ -11,7 +11,7 @@
         <div class="card p24">
           <h2>Visibilidade</h2>
           <div class="setting"><div class="grow"><span class="strong" id="lbl-mostrar">Mostrar itens de venda restrita</span><p>Ligado: os itens restritos ficam fora das listas e buscas, mas aparecem pelo filtro "Venda restrita". Desligado: o filtro some e os itens restritos não podem ser vistos de forma nenhuma.</p></div>
-            <button type="button" role="switch" class="toggle" aria-labelledby="lbl-mostrar" [class.on]="o?.mostrar_restritos" [attr.aria-checked]="!!o?.mostrar_restritos" (click)="alternar('mostrar_restritos')"></button></div>
+            <button type="button" role="switch" class="toggle" aria-label="Mostrar itens de venda restrita" [class.on]="o?.mostrar_restritos" [attr.aria-checked]="!!o?.mostrar_restritos" (click)="alternar('mostrar_restritos')"></button></div>
           <p class="small mut">Hoje há <span class="strong">{{ d.produtos_restritos }}</span> produto(s) marcado(s) como restrito(s). Fora isso, o item restrito é tratado como qualquer outro: é cadastrado, recebe sugestão de preço, entra no estoque e é vendido normalmente.</p>
         </div>
 
@@ -23,7 +23,7 @@
             @let ligada = !!o?.[campo[r.tipo]];
             <div class="option" [class.on]="ligada" style="flex-direction:column">
               <div class="row" style="width:100%">
-                <button type="button" role="switch" class="toggle" [class.on]="ligada" [attr.aria-checked]="ligada" [attr.aria-labelledby]="'lbl-' + r.tipo" (click)="alternar(campo[r.tipo])"></button>
+                <button type="button" role="switch" class="toggle" [class.on]="ligada" [attr.aria-checked]="ligada" [attr.aria-label]="'Regra ' + info[r.tipo].nome" (click)="alternar(campo[r.tipo])"></button>
                 <div class="grow"><span class="strong" [id]="'lbl-' + r.tipo">{{ info[r.tipo].nome }}</span> <span class="badge sm {{ info[r.tipo].classe }}">{{ info[r.tipo].precisao }}</span></div>
                 <span class="small mut">{{ r.valores.length }} {{ r.tipo === 'LISTA' ? 'código(s)' : 'valor(es)' }}</span>
               </div>

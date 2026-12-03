@@ -21,8 +21,6 @@ estoque, venda rápida com leitor de código de barras, contas a pagar e fluxo d
    ```powershell
    cd back-end; .venv\Scripts\Activate.ps1
    alembic upgrade head
-   python -m scripts.criar_usuario      # só na primeira vez
-   python -m scripts.seed_demo          # opcional: dados de demonstração
    fastapi dev app/main.py              # http://localhost:8000/docs
    ```
 
@@ -30,6 +28,10 @@ estoque, venda rápida com leitor de código de barras, contas a pagar e fluxo d
    ```powershell
    cd front-end; npm start              # http://localhost:4200
    ```
+
+4. **Primeiro acesso:** abra http://localhost:4200. Sem usuário no banco, o PAM abre o cadastro (você, a loja e a
+   senha) e mostra o **código de recuperação**: anote, é ele que o "Esqueci minha senha" pede. Depois disso, se
+   quiser dados de demonstração: `python -m scripts.seed_demo` (na pasta back-end).
 
 Testes do back-end: `cd back-end; pytest` (usa o banco `pam_agro_test`).
 Build do front-end: `cd front-end; npx ng build`.

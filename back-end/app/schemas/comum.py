@@ -90,6 +90,8 @@ class ConfigLoja(DoBanco):
     nome_loja: TextoCurto
     cnpj_loja: Cnpj | None = None
     contato_loja: TextoCurto | None = None
+    endereco_loja: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    tem_logo: bool = False  # só leitura: a logomarca vai por POST /api/config/logo
 
 
 # --- Categorias ---
