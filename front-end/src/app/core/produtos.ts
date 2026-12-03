@@ -57,12 +57,56 @@ export function semVazios(filtro: object): Record<string, string | number | bool
   );
 }
 
+export type MarcaRestrita = 'AUTO' | 'RESTRITO' | 'NAO_RESTRITO';
+
+export interface ProdutoDetalheApi extends ProdutoLinha {
+  ncm: string | null;
+  observacoes: string | null;
+  restrita_marca: MarcaRestrita;
+  restrita_motivo: string | null;
+  criado_em: string;
+  movimentos: { id: number; tipo: string; quantidade: number; saldo_apos: number; motivo: string | null; observacao: string | null; nota_id: number | null; venda_id: number | null; em: string }[];
+  historico_precos: { id: number; preco_anterior: number | null; preco_novo: number; custo: number | null; margem_usada: string | null; margem_percentual: number | null; origem: 'CADASTRO' | 'MANUAL' | 'NOTA'; nota_id: number | null; usuario_id: number | null; em: string }[];
+  fornecedores: { id: number; fornecedor_id: number; fornecedor_nome: string; codigo_fornecedor: string; fator_conversao: number; ultimo_custo: number | null }[];
+}
+
+export interface ProdutoGravar {
+  nome: string;
+  categoria_id: number;
+  unidade_venda: string;
+  preco_venda: number;
+  estoque_minimo: number;
+  codigo_barras: string | null;
+  ncm: string | null;
+  restrita_marca: MarcaRestrita;
+  preco_travado: boolean;
+  margem_individual: number | null;
+  observacoes: string | null;
+  estoque_inicial?: number;
+}
+
 @Service()
 export class ProdutosService {
   private readonly http = inject(HttpClient);
 
   listar(filtro: FiltroProdutos): Observable<Pagina<ProdutoLinha>> {
     return this.http.get<Pagina<ProdutoLinha>>(`${API_URL}/produtos`, { params: semVazios(filtro) });
+  }
+
+  detalhe(id: number): Observable<ProdutoDetalheApi> {
+    return this.http.get<ProdutoDetalheApi>(`${API_URL}/produtos/${id}`);
+  }
+
+  criar(p: ProdutoGravar): Observable<ProdutoDetalheApi> {
+    return this.http.post<ProdutoDetalheApi>(`${API_URL}/produtos`, p);
+  }
+
+  alterar(id: number, p: ProdutoGravar): Observable<ProdutoDetalheApi> {
+    return this.http.put<ProdutoDetalheApi>(`${API_URL}/produtos/${id}`, p);
+  }
+
+  margemGlobal(): Observable<{ margem_global: number; arredondar_precos: boolean }> {
+    return this.http.get<{ margem_global: number; arredondar_precos: boolean }>(`${API_URL}/config/precos`);
   }
 
   desativar(id: number): Observable<ProdutoLinha> {
