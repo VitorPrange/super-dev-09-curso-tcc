@@ -43,9 +43,20 @@ alembic upgrade head                                   # aplica no pam_agro
 alembic -x db=test upgrade head                        # aplica no pam_agro_test
 ```
 
+## Usuário e certificado
+
+```powershell
+python -m scripts.criar_usuario            # cria o usuário único (ou troca a senha dele)
+python -m scripts.verificar_certificado    # abre secrets\certificado.pfx com a senha do .env e mostra a validade
+```
+
 ## Rodar
 
 ```powershell
 fastapi dev app/main.py   # http://localhost:8000/api/health · docs em /docs
-pytest
+pytest                    # usa o pam_agro_test; cada teste é desfeito no fim
 ```
+
+Rotas prontas (todas pedem login, menos `health` e `login`): `POST /api/auth/login` (formulário `username`/`password`),
+`GET /api/auth/eu`, `POST /api/auth/trocar-senha`, `GET/PUT /api/config/precos`, `GET/PUT /api/config/loja`,
+`GET/POST /api/categorias`, `PUT/DELETE /api/categorias/{id}`. Detalhes em http://localhost:8000/docs.

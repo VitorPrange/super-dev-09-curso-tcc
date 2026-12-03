@@ -1,0 +1,81 @@
+"""Modelos Pydantic de entrada e saída da API."""
+
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
+
+# Percentual vai no JSON como número (30.0), não como texto ("30.00").
+Percentual = Annotated[
+    Decimal,
+    Field(ge=0, le=999, max_digits=5, decimal_places=2),
+    PlainSerializer(float, return_type=float, when_used="json"),
+]
+TextoCurto = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+NomeCategoria = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
+]
+Cnpj = Annotated[str, StringConstraints(pattern=r"^\d{14}$")]
+
+
+class DoBanco(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- Login ---
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UsuarioSaida(DoBanco):
+    id: int
+    usuario: str
+    nome: str
+    email: str | None
+
+
+class TrocarSenha(BaseModel):
+    senha_atual: str
+    senha_nova: Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+# --- Configurações ---
+
+
+class ConfigPrecos(DoBanco):
+    """C2, aba "Margem e arredondamento"."""
+
+    margem_global: Percentual
+    arredondar_precos: bool
+
+
+class ConfigLoja(DoBanco):
+    """C1. CNPJ só com os 14 dígitos."""
+
+    nome_loja: TextoCurto
+    cnpj_loja: Cnpj | None = None
+    contato_loja: TextoCurto | None = None
+
+
+# --- Categorias ---
+
+
+class CategoriaEntrada(BaseModel):
+    nome: NomeCategoria
+
+
+class CategoriaAlteracao(BaseModel):
+    """Renomear e/ou ativar/desativar. Campo ausente não muda."""
+
+    nome: NomeCategoria | None = None
+    ativa: bool | None = None
+
+
+class CategoriaSaida(DoBanco):
+    id: int
+    nome: str
+    ativa: bool
+    qtd_produtos: int = 0

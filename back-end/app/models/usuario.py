@@ -1,0 +1,23 @@
+from datetime import datetime
+
+from sqlalchemy import DateTime, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import MYSQL_TABLE_OPTS, Base
+from app.models.tipos import CriadoEm
+
+
+class Usuario(Base):
+    """Usuário único da loja (D13). Criado pelo script scripts/criar_usuario.py."""
+
+    __tablename__ = "usuario"
+    __table_args__ = MYSQL_TABLE_OPTS
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario: Mapped[str] = mapped_column(String(60), unique=True)
+    nome: Mapped[str] = mapped_column(String(120), default="")
+    email: Mapped[str | None] = mapped_column(String(120))
+    senha_hash: Mapped[str] = mapped_column(String(255))  # Argon2, via pwdlib
+    # Base do aviso "N notas novas desde seu último acesso" (mapa 3.9).
+    ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime)
+    criado_em: Mapped[CriadoEm]

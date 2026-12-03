@@ -3,8 +3,10 @@
 from app.models.configuracao import Configuracao
 from app.models.fornecedor import Fornecedor, Vinculo
 from app.models.produto import Categoria, MargemIndividual, PrecoTravado, Produto
+from app.models.usuario import Usuario
 
 __all__ = [
+    "Usuario",
     "Categoria",
     "Configuracao",
     "Fornecedor",
