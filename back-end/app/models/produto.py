@@ -61,11 +61,12 @@ class Produto(Base):
     atualizado_em: Mapped[AtualizadoEm]
 
     categoria: Mapped[Categoria] = relationship(back_populates="produtos")
+    # Pôr None remove a linha (destravar / voltar à margem global).
     preco_travado: Mapped["PrecoTravado | None"] = relationship(
-        back_populates="produto"
+        back_populates="produto", cascade="all, delete-orphan"
     )
     margem_individual: Mapped["MargemIndividual | None"] = relationship(
-        back_populates="produto"
+        back_populates="produto", cascade="all, delete-orphan"
     )
 
 

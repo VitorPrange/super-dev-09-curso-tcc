@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import auth, categorias, config
+from app.routers import auth, categorias, config, precos, produtos
 
 app = FastAPI(title="PAM Agro API")
 
@@ -15,6 +15,8 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(config.router)
 app.include_router(categorias.router)
+app.include_router(produtos.router)
+app.include_router(precos.router)
 
 
 @app.get("/api/health")

@@ -28,7 +28,7 @@ AtualizadoEm = Annotated[
 ]
 
 
-def enum_coluna(tipo: type[enum.Enum]) -> Enum:
+def enum_coluna(tipo: type[enum.Enum], tamanho: int = 20) -> Enum:
     """Enum guardado como VARCHAR com o nome, para não precisar de ALTER TABLE
     no MySQL a cada valor novo."""
-    return Enum(tipo, native_enum=False, length=20, validate_strings=True)
+    return Enum(tipo, native_enum=False, length=tamanho, validate_strings=True)

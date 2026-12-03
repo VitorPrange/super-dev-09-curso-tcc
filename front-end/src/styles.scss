@@ -444,3 +444,10 @@ textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* TCC 2 — elementos que passaram a ser interativos */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.pager .pages button { width: 34px; height: 34px; border: 1px solid var(--line-strong); border-radius: var(--r); display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--ink); cursor: pointer; }
+.pager .pages button[disabled] { opacity: .4; cursor: not-allowed; }
+button.chip { cursor: pointer; font: inherit; font-size: 14px; }
+.check input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; }

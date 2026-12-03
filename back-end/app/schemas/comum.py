@@ -1,7 +1,7 @@
 """Modelos Pydantic de entrada e saída da API."""
 
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
@@ -11,6 +11,17 @@ Percentual = Annotated[
     Field(ge=0, le=999, max_digits=5, decimal_places=2),
     PlainSerializer(float, return_type=float, when_used="json"),
 ]
+# Quantidade de estoque (aceita kg, litro): número no JSON, Decimal por dentro.
+Qtd = Annotated[
+    Decimal,
+    Field(max_digits=12, decimal_places=3),
+    PlainSerializer(float, return_type=float, when_used="json"),
+]
+QtdPositiva = Annotated[Qtd, Field(gt=0)]
+# Custo do XML tem mais casas que centavos: vai como número no JSON.
+CustoJson = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+Centavos = Annotated[int, Field(ge=0, le=2_000_000_000)]
+
 TextoCurto = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 NomeCategoria = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
@@ -20,6 +31,16 @@ Cnpj = Annotated[str, StringConstraints(pattern=r"^\d{14}$")]
 
 class DoBanco(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+T = TypeVar("T")
+
+
+class Pagina(BaseModel, Generic[T]):
+    itens: list[T]
+    total: int
+    pagina: int
+    por_pagina: int
 
 
 # --- Login ---
