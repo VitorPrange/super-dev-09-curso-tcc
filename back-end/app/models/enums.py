@@ -113,3 +113,13 @@ class SituacaoParcela(enum.StrEnum):
     ABERTA = "ABERTA"
     PAGA = "PAGA"
     CANCELADA = "CANCELADA"  # nota rejeitada
+
+
+class TipoRegraRestrita(enum.StrEnum):
+    """C8, regras A1 a A5."""
+
+    NCM = "NCM"
+    CATEGORIA = "CATEGORIA"
+    LISTA = "LISTA"  # código de barras ou código de produto (CSV)
+    PALAVRA = "PALAVRA"
+    FORNECEDOR = "FORNECEDOR"

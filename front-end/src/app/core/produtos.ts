@@ -77,3 +77,24 @@ export class ProdutosService {
     return this.http.get<Categoria[]>(`${API_URL}/categorias`);
   }
 }
+
+/** C2, abas 2 e 3 (também usados pelo menu ⋯ do item da nota). */
+@Service()
+export class PrecosService {
+  private readonly http = inject(HttpClient);
+
+  travar(produtoId: number): Observable<unknown> {
+    return this.http.post(`${API_URL}/precos-travados`, { produto_id: produtoId });
+  }
+  destravar(produtoId: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/precos-travados/${produtoId}`);
+  }
+  definirMargem(produtoId: number, percentual: number, jaTem: boolean): Observable<unknown> {
+    return jaTem
+      ? this.http.put(`${API_URL}/margens-individuais/${produtoId}`, { percentual })
+      : this.http.post(`${API_URL}/margens-individuais`, { produto_id: produtoId, percentual });
+  }
+  removerMargem(produtoId: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/margens-individuais/${produtoId}`);
+  }
+}

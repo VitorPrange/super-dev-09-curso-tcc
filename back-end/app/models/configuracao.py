@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, String
+from sqlalchemy import CheckConstraint, String, false as sa_false, true as sa_true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import MYSQL_TABLE_OPTS, Base
@@ -43,7 +43,13 @@ class Configuracao(Base):
     )
     dias_lembrete_manifestacao: Mapped[int] = mapped_column(default=30)
 
-    # C8 — Vendas restritas
+    # C8 — Vendas restritas: opção de visibilidade e liga/desliga de cada regra.
+    # Padrões do mapa: A1–A3 ligadas, A4 e A5 (menos precisas) desligadas.
     mostrar_restritos: Mapped[bool] = mapped_column(default=True)
+    regra_ncm_ativa: Mapped[bool] = mapped_column(default=True, server_default=sa_true())
+    regra_categoria_ativa: Mapped[bool] = mapped_column(default=True, server_default=sa_true())
+    regra_lista_ativa: Mapped[bool] = mapped_column(default=True, server_default=sa_true())
+    regra_palavra_ativa: Mapped[bool] = mapped_column(default=False, server_default=sa_false())
+    regra_fornecedor_ativa: Mapped[bool] = mapped_column(default=False, server_default=sa_false())
 
     atualizado_em: Mapped[AtualizadoEm]

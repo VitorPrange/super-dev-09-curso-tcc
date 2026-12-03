@@ -100,3 +100,118 @@ export class NotasService {
     return this.http.post<void>(`${API_URL}/notas/${id}/descartar`, {});
   }
 }
+
+// ---------- Revisão (etapas 2 e 3) ----------
+
+export type EstadoItem = 'NOVO' | 'TRAVADO' | 'SEM_MUDANCA' | 'AUMENTO' | 'REDUCAO';
+export type Decisao = 'CADASTRAR' | 'VINCULAR' | 'NAO_CADASTRAR' | 'ATUALIZAR' | 'MANTER';
+
+export interface ProdutoCasado {
+  id: number;
+  nome: string;
+  categoria_id: number;
+  categoria_nome: string;
+  unidade_venda: string;
+  preco_atual: number;
+  estoque_atual: number;
+  preco_travado: boolean;
+  margem_individual: number | null;
+}
+
+export interface ItemAnalise {
+  item_id: number;
+  n_item: number;
+  x_prod: string;
+  c_prod: string;
+  c_ean: string | null;
+  ncm: string | null;
+  u_com: string;
+  q_com: number;
+  v_un_com: number;
+  produto: ProdutoCasado | null;
+  casado_por: 'VINCULO' | 'EAN' | 'ESCOLHA' | null;
+  fator: number;
+  custo_unitario: number;
+  quantidade_estoque: number;
+  estado: EstadoItem;
+  margem_usada: 'INDIVIDUAL' | 'NOTA' | 'GLOBAL' | null;
+  margem_percentual: number | null;
+  preco_calculado: number | null;
+  preco_sugerido: number | null;
+  preco_proposto: number | null;
+  preco_manual: number | null;
+  final: number | null;
+  restrita: boolean;
+  restrita_motivo: string | null;
+  decisao: Decisao | null;
+  reducao_confirmada: boolean;
+}
+
+export interface Analise {
+  nota_id: number;
+  estado_nota: EstadoNota;
+  margem_global: number;
+  margem_nota: number | null;
+  arredondar_precos: boolean;
+  mostrar_restritos: boolean;
+  itens: ItemAnalise[];
+  ocultos: ItemAnalise[];
+  contadores: {
+    exibidos: number;
+    ocultos: number;
+    novos: number;
+    aumentos: number;
+    reducoes: number;
+    sem_mudanca: number;
+    travados: number;
+    propostas: number;
+  };
+}
+
+export interface NotaDetalhe extends NotaLinha {
+  emitente_documento: string | null;
+  autorizada_em: string | null;
+  valor_produtos: number | null;
+  margem_nota: number | null;
+  itens: unknown[];
+  parcelas: { id: number; numero: string | null; vencimento: string; valor: number; situacao: string }[];
+}
+
+/** "95,00" ou "95" → 9500 centavos; null se não for número. */
+export function paraCentavos(texto: string): number | null {
+  const limpo = texto.replace(/[R$\s.]/g, '').replace(',', '.');
+  if (!limpo || isNaN(Number(limpo))) return null;
+  return Math.round(Number(limpo) * 100);
+}
+
+/** Arredondamento do mapa 3.3, para prévias na tela (a regra oficial é a do back). */
+export function arredondar(preco: number): number {
+  const c = preco % 100;
+  const base = preco - c;
+  if (c === 0) return preco;
+  if (c < 50) return base + 50;
+  if (c < 90) return base + 90;
+  return base + 99;
+}
+
+@Service()
+export class RevisaoService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API_URL}/notas`;
+
+  nota(id: number): Observable<NotaDetalhe> {
+    return this.http.get<NotaDetalhe>(`${this.url}/${id}`);
+  }
+  analise(id: number): Observable<Analise> {
+    return this.http.get<Analise>(`${this.url}/${id}/analise`);
+  }
+  preco(nota: number, item: number, corpo: { acao: 'MANUAL' | 'TERMINAR_EM' | 'RESTAURAR'; preco?: number; final?: number }): Observable<ItemAnalise> {
+    return this.http.patch<ItemAnalise>(`${this.url}/${nota}/itens/${item}/preco`, corpo);
+  }
+  margemNota(nota: number, percentual: number | null, salvarComoPadrao = false): Observable<Analise> {
+    return this.http.put<Analise>(`${this.url}/${nota}/margem`, { percentual, salvar_como_padrao: salvarComoPadrao });
+  }
+  naoRestrito(nota: number, item: number): Observable<ItemAnalise> {
+    return this.http.post<ItemAnalise>(`${this.url}/${nota}/itens/${item}/nao-restrito`, {});
+  }
+}

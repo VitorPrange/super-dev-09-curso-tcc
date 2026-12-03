@@ -1,7 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Text
@@ -130,3 +131,17 @@ class Parcela(Base):
 
     nota: Mapped[Nota | None] = relationship(back_populates="parcelas")
     fornecedor: Mapped[Fornecedor | None] = relationship()
+
+
+class RascunhoNota(Base):
+    """Escolhas da revisão (etapas 2 e 3) ainda não aplicadas, por item:
+    preço manual, "terminar em", decisão, cadastro rápido, vínculo, entrada no
+    estoque, redução confirmada. A margem da nota fica em Nota.margem_nota."""
+
+    __tablename__ = "rascunho_nota"
+    __table_args__ = MYSQL_TABLE_OPTS
+
+    nota_id: Mapped[int] = mapped_column(ForeignKey("nota.id"), primary_key=True)
+    # {"itens": {"<item_id>": {...}}, "parcelas_extras": [...]}
+    escolhas: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    salvo_em: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)

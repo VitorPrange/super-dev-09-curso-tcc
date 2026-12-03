@@ -6,167 +6,226 @@
 
   <app-steps [atual]="2" />
 
-  <div class="card">
-    <div class="row sb"><h2>NF-e 000.123 • AgroVale Distribuidora</h2><span class="badge amb">Nada aplicado</span></div>
-    <div class="row sb small">
-      <span class="mut">Recebida: 24/11/2026 às 09:42 • XML automático • Valor total R$ 3.720,00 • 3 parcelas</span>
-      <span class="acc">Margem sobre custo: 30% • Preço = custo × 1,30 • Arredondamento ligado</span>
+  @if (nota.value(); as n) {
+    <div class="card">
+      <div class="row sb"><h2>NF-e {{ numeroNota(n.numero) }} • {{ n.fornecedor_nome ?? '—' }}</h2><span class="badge amb">Nada aplicado</span></div>
+      <div class="row sb small">
+        <span class="mut">Recebida: {{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }} • {{ n.origem === 'SEFAZ' ? 'XML automático' : 'XML importado' }} • Valor total {{ reais(n.valor_total) }} • {{ n.parcelas.length }} parcela(s)</span>
+        <span class="acc">{{ margemTexto() }}</span>
+      </div>
+      @if (n.aviso) { <div class="alert warn"><app-icon name="alert" /><span>{{ n.aviso }}</span></div> }
     </div>
-  </div>
+  }
+
+  @if (erroCarga(); as e) {
+    <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div>
+  }
+  @if (erro() && !modal() && !ocultosAbertos()) {
+    <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div>
+  }
 
   <div class="card">
+    @let a = analise.value();
     <div class="row sb">
-      <h2>8 itens extraídos do XML</h2>
-      <div class="row g8">
-        <span class="badge">3 novos</span><span class="badge amb">3 preços alterados</span><span class="badge neu">1 sem mudança</span><span class="badge neu"><app-icon name="lock" [size]="13" />1 travado</span>
-      </div>
+      <h2>{{ a?.contadores?.exibidos ?? 0 }} itens extraídos do XML</h2>
+      @if (a) {
+        <div class="row g8">
+          @if (a.contadores.novos) { <span class="badge">{{ a.contadores.novos }} novo(s)</span> }
+          @if (a.contadores.aumentos) { <span class="badge amb">{{ a.contadores.aumentos }} preço(s) alterado(s)</span> }
+          @if (a.contadores.reducoes) { <span class="badge red">{{ a.contadores.reducoes }} redução(ões)</span> }
+          @if (a.contadores.sem_mudanca) { <span class="badge neu">{{ a.contadores.sem_mudanca }} sem mudança</span> }
+          @if (a.contadores.travados) { <span class="badge neu"><app-icon name="lock" [size]="13" />{{ a.contadores.travados }} travado(s)</span> }
+        </div>
+      }
     </div>
     <div class="row">
-      <div class="input white search"><app-icon name="search" class="mut" /><input placeholder="Buscar item" /></div>
-      <span class="btn">Estado: todos<app-icon name="chevron-down" [size]="16" /></span>
-      <span class="btn">Categoria: todas<app-icon name="chevron-down" [size]="16" /></span>
-      <span class="btn">Preço sugerido ↕</span>
+      <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar item</span>
+        <input placeholder="Buscar item" [value]="busca()" (input)="busca.set($any($event.target).value)" /></label>
+      <label class="input white"><span class="sr-only">Estado</span>
+        <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)">
+          <option value="">Estado: todos</option>
+          @for (e of estados; track e) {
+            <option [value]="e">{{ nomeEstado[e] }}</option>
+          }
+        </select>
+      </label>
     </div>
 
-    @if (estado() === 'carregando') {
+    @if (analise.isLoading() && !a) {
       <div class="empty"><span class="ico"><app-icon name="refresh" [size]="30" /></span><h3 style="color:var(--ink)">Lendo os itens do XML…</h3><p>Isso leva só alguns segundos.</p></div>
     } @else {
-    <table class="table">
-      <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Qtd.</th><th class="r">Custo unit.</th><th class="r">Preço atual</th><th class="r acc">Sugerido</th><th>Estado</th><th class="menu-cell"></th></tr></thead>
-      <tbody>
-        <tr [class.open]="estado() === 'menu'">
-          <td class="strong">Ração bovina 25 kg</td><td class="mut">Alimento</td><td class="r">20 sc</td><td class="r strong">R$ 80,00</td><td class="r mut">R$ 98,00</td>
-          <td class="r acc strong">R$ 104,00</td><td><span class="badge amb"><app-icon name="arrow-up" [size]="13" />Preço alterado</span></td>
-          <td class="menu-cell rel">
-            <a class="icon-btn row-menu" [class.on]="estado() === 'menu'" routerLink="/notas/000123/itens/menu" title="Mais ações"><app-icon name="more" /></a>
-            @if (estado() === 'menu') {
-              <!-- N8: menu do item -->
-              <div class="popover menu-pop">
-                <a class="item" routerLink="/notas/000123/itens/preco"><app-icon name="edit" [size]="16" />Editar preço manualmente…</a>
-                <div class="item on"><app-icon name="tag" [size]="16" />Terminar em…<span class="end">▾</span></div>
-                <div class="sub">
-                  <div class="item">,99<span class="end">R$ 104,99</span></div>
-                  <div class="item">,90<span class="end">R$ 104,90</span></div>
-                  <div class="item">,50<span class="end">R$ 104,50</span></div>
-                  <div class="item">,00<span class="end">R$ 104,00</span></div>
+      <table class="table">
+        <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Qtd.</th><th class="r">Custo unit.</th><th class="r">Preço atual</th><th class="r acc">Sugerido</th><th>Estado</th><th class="menu-cell"><span class="sr-only">Ações</span></th></tr></thead>
+        <tbody>
+          @for (i of itens(); track i.item_id) {
+            <tr [class.tint]="i.estado === 'NOVO'" [class.open]="menu() === i.item_id">
+              <td>
+                <div class="col g4">
+                  <span class="strong">{{ i.produto?.nome ?? i.x_prod }}</span>
+                  @if (i.produto && i.produto.nome !== i.x_prod) { <span class="small mut">No XML: {{ i.x_prod }}</span> }
                 </div>
-                <div class="sep"></div>
-                <a class="item" routerLink="/notas/000123/itens/margem"><app-icon name="percent" [size]="16" />Adicionar margem individual…</a>
-                <a class="item" routerLink="/notas/000123/itens/travar"><app-icon name="lock" [size]="16" />Travar preço</a>
-                <div class="sep"></div>
-                <div class="item"><app-icon name="link" [size]="16" />Vincular a outro produto…</div>
-                <a class="item" routerLink="/produtos/racao-bovina"><app-icon name="eye" [size]="16" />Ver produto</a>
-              </div>
-            }
-          </td>
-        </tr>
-        <tr>
-          <td class="strong">Semente de capim 1 kg</td><td class="mut">Sementes</td><td class="r">30 un.</td><td class="r strong">R$ 20,00</td><td class="r mut">R$ 25,00</td>
-          <td class="r"><div class="col g4" style="align-items:flex-end"><span class="acc strong">R$ 28,00</span><span class="badge blu sm">Margem individual 40%</span></div></td>
-          <td><span class="badge amb"><app-icon name="arrow-up" [size]="13" />Preço alterado</span></td>
-          <td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td>
-        </tr>
-        <tr class="tint">
-          <td class="strong">Suplemento mineral 5 kg</td><td class="mut">—</td><td class="r">10 un.</td><td class="r strong">R$ 40,00</td><td class="r mut">—</td>
-          <td class="r acc strong">R$ 52,00</td><td><span class="badge">Novo</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td>
-        </tr>
-        <tr class="tint">
-          <td class="strong">Sal mineral 10 kg</td><td class="mut">—</td><td class="r">15 un.</td><td class="r strong">R$ 30,00</td><td class="r mut">—</td>
-          <td class="r acc strong">R$ 39,00</td><td><span class="badge">Novo</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td>
-        </tr>
-        <tr class="tint">
-          <td class="strong">Bebedouro 5 L</td><td class="mut">—</td><td class="r">4 un.</td><td class="r strong">R$ 50,00</td><td class="r mut">—</td>
-          <td class="r acc strong">R$ 65,00</td><td><span class="badge">Novo</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td>
-        </tr>
-        <tr>
-          <td class="strong">Fertilizante NPK 5 kg</td><td class="mut">Fertilizantes</td><td class="r">8 un.</td><td class="r strong">R$ 75,00</td><td class="r mut">R$ 99,90</td>
-          <td class="r red strong">R$ 97,90</td><td><span class="badge red"><app-icon name="arrow-down" [size]="13" />Redução</span></td>
-          <td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td>
-        </tr>
-        <tr>
-          <td class="strong">Milho triturado 25 kg</td><td class="mut">Alimento</td><td class="r">25 sc</td><td class="r strong">R$ 60,00</td><td class="r mut">R$ 78,00</td>
-          <td class="r strong">R$ 78,00</td><td><span class="badge neu">Sem mudança</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td>
-        </tr>
-        <tr>
-          <td class="strong">Farelo de soja 10 kg</td><td class="mut">Alimento</td><td class="r">12 un.</td><td class="r strong">R$ 40,00</td><td class="r mut">R$ 52,00</td>
-          <td class="r mut"><span class="row g6" style="justify-content:flex-end"><app-icon name="lock" [size]="14" />—</span></td><td><span class="badge neu"><app-icon name="lock" [size]="13" />Preço travado</span></td>
-          <td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td>
-        </tr>
-      </tbody>
-    </table>
+              </td>
+              <td class="mut">{{ i.produto?.categoria_nome ?? '—' }}</td>
+              <td class="r">{{ i.q_com }} {{ i.u_com }}</td>
+              <td class="r strong">{{ reais(i.custo_unitario * 100) }}</td>
+              <td class="r mut">{{ i.produto ? reais(i.produto.preco_atual) : '—' }}</td>
+              <td class="r">
+                @if (i.estado === 'TRAVADO' && !i.preco_manual) {
+                  <span class="row g6 mut" style="justify-content:flex-end"><app-icon name="lock" [size]="14" />—</span>
+                } @else {
+                  <div class="col g4" style="align-items:flex-end">
+                    <span class="strong" [class.acc]="i.estado !== 'REDUCAO'" [class.red]="i.estado === 'REDUCAO'">{{ reais(i.preco_proposto) }}</span>
+                    @if (i.preco_manual) { <span class="badge blu sm">Preço manual</span> }
+                    @else if (i.final !== null) { <span class="badge blu sm">Terminar em ,{{ i.final === 0 ? '00' : i.final }}</span> }
+                    @if (i.margem_usada === 'INDIVIDUAL') { <span class="badge blu sm">Margem individual {{ i.margem_percentual }}%</span> }
+                  </div>
+                }
+              </td>
+              <td>
+                <span class="badge {{ classe(i.estado) }}">
+                  @if (i.estado === 'AUMENTO') { <app-icon name="arrow-up" [size]="13" /> }
+                  @if (i.estado === 'REDUCAO') { <app-icon name="arrow-down" [size]="13" /> }
+                  @if (i.estado === 'TRAVADO') { <app-icon name="lock" [size]="13" /> }
+                  {{ nomeEstado[i.estado] }}
+                </span>
+              </td>
+              <td class="menu-cell rel">
+                <button type="button" class="icon-btn row-menu" [class.on]="menu() === i.item_id" title="Mais ações" aria-label="Mais ações"
+                  [attr.aria-expanded]="menu() === i.item_id" (click)="menu.set(menu() === i.item_id ? null : i.item_id)"><app-icon name="more" /></button>
+                @if (menu() === i.item_id) {
+                  <!-- N8: menu do item -->
+                  <div class="popover menu-pop" role="menu">
+                    <button type="button" class="item" role="menuitem" (click)="abrir('preco', i)"><app-icon name="edit" [size]="16" />Editar preço manualmente…</button>
+                    @if (i.preco_calculado !== null) {
+                      <div class="item on"><app-icon name="tag" [size]="16" />Terminar em…</div>
+                      <div class="sub">
+                        @for (f of finais; track f) {
+                          <button type="button" class="item" role="menuitem" [disabled]="salvando()" (click)="terminarEm(i, f)">,{{ f === 0 ? '00' : f }}<span class="end">{{ reais(terminarEmPreview(i, f)) }}</span></button>
+                        }
+                      </div>
+                    }
+                    @if (i.preco_manual || i.final !== null) {
+                      <button type="button" class="item" role="menuitem" (click)="restaurar(i)"><app-icon name="refresh" [size]="16" />Voltar ao preço sugerido</button>
+                    }
+                    @if (i.produto; as p) {
+                      <div class="sep"></div>
+                      @if (p.margem_individual === null) {
+                        <button type="button" class="item" role="menuitem" (click)="abrir('margem', i)"><app-icon name="percent" [size]="16" />Adicionar margem individual…</button>
+                      } @else {
+                        <button type="button" class="item" role="menuitem" (click)="abrir('margem', i)"><app-icon name="percent" [size]="16" />Alterar margem individual ({{ p.margem_individual }}%)…</button>
+                        <button type="button" class="item" role="menuitem" (click)="removerMargem(i)"><app-icon name="x" [size]="16" />Remover margem individual</button>
+                      }
+                      @if (p.preco_travado) {
+                        <button type="button" class="item" role="menuitem" (click)="destravar(i)"><app-icon name="lock" [size]="16" />Destravar preço</button>
+                      } @else {
+                        <button type="button" class="item" role="menuitem" (click)="abrir('travar', i)"><app-icon name="lock" [size]="16" />Travar preço</button>
+                      }
+                      <div class="sep"></div>
+                      <a class="item" [routerLink]="['/produtos', p.id]"><app-icon name="eye" [size]="16" />Ver produto</a>
+                    } @else {
+                      <div class="sep"></div>
+                      <span class="item small mut">Margem individual e trava ficam disponíveis depois que o produto for cadastrado.</span>
+                    }
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="mut">Nenhum item com esses filtros.</td></tr>
+          }
+        </tbody>
+      </table>
     }
 
-    <!-- Itens-3 -->
-    <div class="row sb small">
-      <span class="mut">1–8 de 8 itens • Página 1 de 1</span>
-      <span class="mut">8 itens exibidos · 2 ocultos (venda restrita) — <a class="acc" routerLink="/notas/000123/itens/ocultos">Ver itens ocultos</a></span>
-    </div>
-    <div class="row sb">
-      <div class="col g4"><span>6 propostas para você revisar</span><span class="small mut">Na próxima etapa, escolha cadastrar ou não, e manter ou atualizar cada preço.</span></div>
-      <a class="btn primary" routerLink="/notas/000123/decisao">Revisar alterações →</a>
-    </div>
+    @if (a) {
+      <div class="row sb small">
+        <span class="mut">{{ itens().length }} de {{ a.contadores.exibidos }} itens</span>
+        @if (a.contadores.ocultos) {
+          <span class="mut">{{ a.contadores.exibidos }} itens exibidos · {{ a.contadores.ocultos }} oculto(s) (venda restrita) —
+            <button type="button" class="link acc" (click)="ocultosAbertos.set(true)">Ver itens ocultos</button></span>
+        }
+      </div>
+      <div class="row sb">
+        <div class="col g4"><span>{{ a.contadores.propostas }} proposta(s) para você revisar</span><span class="small mut">Na próxima etapa, escolha cadastrar ou não, e manter ou atualizar cada preço.</span></div>
+        <a class="btn primary" [routerLink]="['/notas', id(), 'decisao']">Revisar alterações →</a>
+      </div>
+    }
   </div>
 </div>
 
-@switch (estado()) {
-  @case ('margem') {
-    <div class="overlay"><div class="modal">
-      <div class="modal-head"><div class="grow"><h2>Margem individual — Ração bovina 25 kg</h2><p>Este produto passa a usar a própria margem no lugar da global (30%).</p></div><a class="icon-btn" aria-label="Fechar" routerLink="/notas/000123/itens"><app-icon name="x" /></a></div>
-      <div class="field"><label>Margem individual</label><div class="input focus"><input value="42" /><span class="suf">%</span></div></div>
-      <div class="inner col g6">
-        <span class="small mut">Prévia</span>
-        <span>Custo R$ 80,00 × 1,42 = R$ 113,60 → <span class="strong acc">arredondado R$ 113,90</span></span>
-      </div>
-      <p class="small mut">Esta margem será usada em todas as próximas notas para este produto. Você pode remover em Configurações → Preços → Margens individuais.</p>
-      <div class="modal-foot"><a class="btn" routerLink="/notas/000123/itens">Cancelar</a><a class="btn primary" routerLink="/notas/000123/itens">Salvar margem</a></div>
-    </div></div>
-  }
-  @case ('travar') {
-    <div class="overlay"><div class="modal">
-      <div class="modal-head"><span class="badge neu" style="padding:10px"><app-icon name="lock" /></span><div class="grow"><h2>Travar o preço de Ração bovina 25 kg em R$ 98,00?</h2></div><a class="icon-btn" aria-label="Fechar" routerLink="/notas/000123/itens"><app-icon name="x" /></a></div>
-      <p>O sistema deixa de sugerir preço para este produto; você ainda pode editar manualmente na revisão.</p>
-      <div class="alert"><app-icon name="info" /><span>A margem individual (40%) fica guardada, mas não é usada enquanto o preço estiver travado.</span></div>
-      <p class="small mut">Para destravar: Configurações → Preços → Preços travados.</p>
-      <div class="modal-foot"><a class="btn" routerLink="/notas/000123/itens">Cancelar</a><a class="btn primary" routerLink="/notas/000123/itens"><app-icon name="lock" [size]="16" />Travar preço</a></div>
-    </div></div>
-  }
-  @case ('preco') {
-    <div class="overlay"><div class="modal">
-      <div class="modal-head"><div class="grow"><h2>Editar preço manualmente</h2><p>Ração bovina 25 kg</p></div><a class="icon-btn" aria-label="Fechar" routerLink="/notas/000123/itens"><app-icon name="x" /></a></div>
-      <div class="grid-3">
-        <div class="inner col g4"><span class="small mut">Custo</span><span class="strong">R$ 80,00</span></div>
-        <div class="inner col g4"><span class="small mut">Preço atual</span><span class="strong">R$ 98,00</span></div>
-        <div class="inner col g4"><span class="small mut">Sugerido</span><span class="strong acc">R$ 104,00</span></div>
-      </div>
-      <div class="field"><label>Novo preço</label><div class="input focus"><span class="suf">R$</span><input value="95,00" /></div><span class="hint">Variação: −R$ 3,00 em relação ao preço atual · margem efetiva 18,75%</span></div>
-      <!-- Dec-11 -->
-      <div class="card warn" style="padding:14px;gap:10px">
-        <div class="row g8 strong amb"><app-icon name="arrow-down" />Reduzir o preço de R$ 98,00 para R$ 95,00 (−R$ 3,00)?</div>
-        <p class="small">O novo preço é menor que o atual. Confirme para o item entrar na seleção.</p>
-      </div>
-      <p class="small mut">O arredondamento automático não altera um valor digitado à mão.</p>
-      <div class="modal-foot"><a class="btn" routerLink="/notas/000123/itens">Cancelar</a><a class="btn primary" routerLink="/notas/000123/itens">Confirmar redução</a></div>
-    </div></div>
-  }
-  @case ('ocultos') {
-    <!-- N11 -->
-    <div class="overlay side"><div class="panel">
-      <div class="panel-head"><div class="grow"><h2>Itens ocultos (venda restrita)</h2><p class="mut">Estes itens foram marcados pelas regras automáticas e não aparecem na revisão.</p></div><a class="icon-btn" aria-label="Fechar" routerLink="/notas/000123/itens"><app-icon name="x" /></a></div>
-      <div class="panel-body">
-        <div class="option col g8" style="flex-direction:column">
-          <div class="row sb" style="width:100%"><span class="strong">Herbicida glifosato 1 L</span><span class="small mut">6 un. · R$ 42,00</span></div>
-          <span class="badge neu"><app-icon name="shield" [size]="13" />NCM da lista (3808.93.24)</span>
-          <div class="row"><span class="btn sm">Não é restrito</span><span class="btn sm ghost">Manter oculto</span></div>
+@if (modal(); as m) {
+  <div class="overlay"><div class="modal" role="dialog" aria-modal="true">
+    @switch (m.tipo) {
+      @case ('margem') {
+        <div class="modal-head"><div class="grow"><h2>Margem individual — {{ m.item.produto?.nome }}</h2><p>Este produto passa a usar a própria margem no lugar da global ({{ analise.value()?.margem_global }}%).</p></div><button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
+        <div class="field"><label for="margem-ind">Margem individual</label><div class="input focus"><input id="margem-ind" inputmode="decimal" [value]="campo()" (input)="campo.set($any($event.target).value)" /><span class="suf">%</span></div></div>
+        @if (previaMargem(); as p) {
+          <div class="inner col g6">
+            <span class="small mut">Prévia</span>
+            <span>Custo {{ reais(m.item.custo_unitario * 100) }} × {{ p.fator }} = {{ reais(p.calculado) }}@if (p.final !== p.calculado) { → <span class="strong acc">arredondado {{ reais(p.final) }}</span>}</span>
+          </div>
+        }
+        <p class="small mut">Esta margem será usada em todas as próximas notas para este produto. Você pode remover em Configurações → Preços → Margens individuais.</p>
+        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button><button type="button" class="btn primary" [disabled]="salvando()" (click)="salvarMargem(m.item)">Salvar margem</button></div>
+      }
+      @case ('travar') {
+        <div class="modal-head"><span class="badge neu" style="padding:10px"><app-icon name="lock" /></span><div class="grow"><h2>Travar o preço de {{ m.item.produto?.nome }} em {{ reais(m.item.produto?.preco_atual ?? 0) }}?</h2></div><button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
+        <p>O sistema deixa de sugerir preço para este produto; você ainda pode editar manualmente na revisão.</p>
+        @if (m.item.produto?.margem_individual !== null) {
+          <div class="alert"><app-icon name="info" /><span>A margem individual ({{ m.item.produto?.margem_individual }}%) fica guardada, mas não é usada enquanto o preço estiver travado.</span></div>
+        }
+        <p class="small mut">Para destravar: Configurações → Preços → Preços travados.</p>
+        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button><button type="button" class="btn primary" [disabled]="salvando()" (click)="travar(m.item)"><app-icon name="lock" [size]="16" />Travar preço</button></div>
+      }
+      @case ('preco') {
+        @let atual = m.item.produto?.preco_atual ?? null;
+        @let novo = precoDigitado();
+        <div class="modal-head"><div class="grow"><h2>Editar preço manualmente</h2><p>{{ m.item.produto?.nome ?? m.item.x_prod }}</p></div><button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
+        <div class="grid-3">
+          <div class="inner col g4"><span class="small mut">Custo</span><span class="strong">{{ reais(m.item.custo_unitario * 100) }}</span></div>
+          <div class="inner col g4"><span class="small mut">Preço atual</span><span class="strong">{{ atual !== null ? reais(atual) : '—' }}</span></div>
+          <div class="inner col g4"><span class="small mut">Sugerido</span><span class="strong acc">{{ m.item.preco_sugerido !== null ? reais(m.item.preco_sugerido) : '—' }}</span></div>
         </div>
-        <div class="option col g8" style="flex-direction:column">
-          <div class="row sb" style="width:100%"><span class="strong">Vermífugo bovino injetável 50 ml</span><span class="small mut">10 un. · R$ 18,50</span></div>
-          <span class="badge neu"><app-icon name="shield" [size]="13" />Categoria restrita: Medicamentos</span>
-          <div class="row"><span class="btn sm">Não é restrito</span><span class="btn sm ghost">Manter oculto</span></div>
+        <div class="field"><label for="preco-man">Novo preço</label><div class="input focus"><span class="suf">R$</span><input id="preco-man" inputmode="decimal" [value]="campo()" (input)="campo.set($any($event.target).value)" /></div>
+          @if (novo && m.item.custo_unitario > 0) {
+            <span class="hint">@if (atual !== null) {Variação: {{ novo - atual >= 0 ? '+' : '−' }}{{ reais(abs(novo - atual)) }} em relação ao preço atual · }margem efetiva {{ margemEfetiva(m.item, novo) }}%</span>
+          }
         </div>
-        <div class="alert"><app-icon name="info" /><span>"Não é restrito" grava uma marca manual, que vence as regras automáticas. O item volta para a lista e o preço é recalculado.</span></div>
-        <div class="alert warn"><app-icon name="alert" /><span>Os itens ocultos são cadastrados, precificados e entram no estoque como os outros; só ficam fora desta lista.</span></div>
-      </div>
-      <div class="panel-foot"><a class="btn" routerLink="/configuracoes/restritas">Ver regras</a><a class="btn primary" routerLink="/notas/000123/itens">Fechar</a></div>
-    </div></div>
-  }
+        @if (atual !== null && novo && novo < atual) {
+          <!-- Dec-11 -->
+          <div class="card warn" style="padding:14px;gap:10px">
+            <div class="row g8 strong amb"><app-icon name="arrow-down" />Reduzir o preço de {{ reais(atual) }} para {{ reais(novo) }} (−{{ reais(atual - novo) }})?</div>
+            <p class="small">O novo preço é menor que o atual. Você confirma a redução na próxima etapa.</p>
+          </div>
+        }
+        <p class="small mut">O arredondamento automático não altera um valor digitado à mão.</p>
+        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button><button type="button" class="btn primary" [disabled]="salvando()" (click)="salvarPreco(m.item)">Salvar preço</button></div>
+      }
+    }
+  </div></div>
+}
+
+@if (ocultosAbertos()) {
+  <!-- N11 -->
+  <div class="overlay side"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="titulo-ocultos">
+    <div class="panel-head"><div class="grow"><h2 id="titulo-ocultos">Itens ocultos (venda restrita)</h2><p class="mut">Estes itens foram marcados pelas regras automáticas e não aparecem na revisão.</p></div><button type="button" class="icon-btn" aria-label="Fechar" (click)="ocultosAbertos.set(false)"><app-icon name="x" /></button></div>
+    <div class="panel-body">
+      @for (i of analise.value()?.ocultos ?? []; track i.item_id) {
+        <div class="option col g8" style="flex-direction:column">
+          <div class="row sb" style="width:100%"><span class="strong">{{ i.produto?.nome ?? i.x_prod }}</span><span class="small mut">{{ i.q_com }} {{ i.u_com }} · {{ reais(i.custo_unitario * 100) }}</span></div>
+          <span class="badge neu"><app-icon name="shield" [size]="13" />{{ i.restrita_motivo }}</span>
+          <div class="row"><button type="button" class="btn sm" [disabled]="salvando()" (click)="naoRestrito(i)">Não é restrito</button></div>
+        </div>
+      } @empty {
+        <p class="mut">Nenhum item oculto.</p>
+      }
+      @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+      <div class="alert"><app-icon name="info" /><span>"Não é restrito" grava uma marca manual, que vence as regras automáticas. O item volta para a lista e o preço é recalculado.</span></div>
+      <div class="alert warn"><app-icon name="alert" /><span>Os itens ocultos são cadastrados, precificados e entram no estoque como os outros; só ficam fora desta lista.</span></div>
+    </div>
+    <div class="panel-foot"><a class="btn" routerLink="/configuracoes/restritas">Ver regras</a><button type="button" class="btn primary" (click)="ocultosAbertos.set(false)">Fechar</button></div>
+  </div></div>
 }
