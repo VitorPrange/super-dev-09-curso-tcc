@@ -43,12 +43,17 @@ alembic upgrade head                                   # aplica no pam_agro
 alembic -x db=test upgrade head                        # aplica no pam_agro_test
 ```
 
-## Usuário e certificado
+## Usuário, certificado e demonstração
 
 ```powershell
 python -m scripts.criar_usuario            # cria o usuário único (ou troca a senha dele)
 python -m scripts.verificar_certificado    # abre secrets\certificado.pfx com a senha do .env e mostra a validade
+python -m scripts.seed_demo                # dados de demonstração para a banca (recusa se já houver notas)
+python -m scripts.xml_exemplo              # grava os 10 XMLs de exemplo em exemplos\xml
 ```
+
+O certificado também pode ser enviado pela tela (Configurações > Conexão com a SEFAZ). Ele fica em `secrets\`,
+fora do git e do banco.
 
 ## Rodar
 
@@ -57,6 +62,23 @@ fastapi dev app/main.py   # http://localhost:8000/api/health · docs em /docs
 pytest                    # usa o pam_agro_test; cada teste é desfeito no fim
 ```
 
-Rotas prontas (todas pedem login, menos `health` e `login`): `POST /api/auth/login` (formulário `username`/`password`),
-`GET /api/auth/eu`, `POST /api/auth/trocar-senha`, `GET/PUT /api/config/precos`, `GET/PUT /api/config/loja`,
-`GET/POST /api/categorias`, `PUT/DELETE /api/categorias/{id}`. Detalhes em http://localhost:8000/docs.
+Com um certificado enviado, o back-end busca notas na SEFAZ (homologação) de hora em hora. Rode com um
+worker só (padrão do `fastapi dev` e do `fastapi run`), senão cada worker teria o seu agendador.
+
+## Rotas
+
+Todas pedem login, menos `health` e `login`. A lista completa, com o formato de cada uma, está em http://localhost:8000/docs.
+
+| Grupo | Prefixo | Telas |
+|---|---|---|
+| Login | `/api/auth` | X1, X2 |
+| Configurações | `/api/config`, `/api/categorias`, `/api/restritas`, `/api/sefaz` | C1–C8 |
+| Produtos e preços | `/api/produtos`, `/api/precos-travados`, `/api/margens-individuais` | P1–P3 |
+| Notas | `/api/notas` (importar, análise, decisão, aplicar, etiquetas, linha do tempo) | N1–N11 |
+| SEFAZ | `/api/sefaz` (status, certificado, buscar, ciência, manifestação) | C5, X5, N1, N10 |
+| Venda e estoque | `/api/vendas`, `/api/produtos/codigo/{codigo}`, `/api/estoque` | P4–P7 |
+| Financeiro | `/api/financeiro` (contas, pagar, reabrir, lançamentos, fluxo) | F1–F4 |
+| Fornecedores | `/api/fornecedores` | S1, S2 |
+| Acompanhamento | `/api/historico`, `/api/inicio`, `/api/avisos` | H1, Início, X4 |
+
+Dúvidas e placeholders deixados para conferir: `../docs/PAM-Agro-duvidas-tcc2.md`.
