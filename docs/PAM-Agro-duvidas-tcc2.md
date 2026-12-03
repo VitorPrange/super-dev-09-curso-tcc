@@ -105,3 +105,9 @@ Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
 71. **Eventos de cancelamento** que chegam pela distribuição (`resEvento`, `procEventoNFe`) são ignorados por enquanto. A nota cancelada pelo fornecedor continua aparecendo normal. Precisa tratar?
 72. **Justificativa da "Operação não realizada":** 15 a 255 caracteres (NT 2020.001, não conferido).
 73. **Nota importada à mão** (sem ciência) também pode receber manifestação final pela tela `/notas/:id/manifestacao`. Ok?
+
+## Telas ligadas à API depois do encontro 11
+
+74. **Endereço e logomarca da loja** (Configurações > Loja) não têm campo no banco: a tela mostra os campos, mas eles não são salvos (PLACEHOLDER em `config/loja.ts`). Crio as colunas (endereço em texto, logomarca como arquivo em `uploads/`)? Alterar nome/CNPJ da loja e o perfil (nome, e-mail) também não grava no histórico. Deveria?
+75. **Vendas restritas (C8):** ligar/desligar regra só vale depois de "Salvar regras"; adicionar ou remover um valor (NCM, categoria, palavra, fornecedor, lista CSV) salva na hora. Depois de qualquer mudança aparece o "Reaplicar aos produtos cadastrados?" com a prévia. Ok assim? O NCM vale pelo começo do código ("3808" pega todos os 3808.xx.xx).
+76. **Telas que continuam estáticas (só o desenho):** Configurações > Notificações e o primeiro acesso (assistente). O back não tem rotas para elas ainda. Precisam funcionar para a banca?
