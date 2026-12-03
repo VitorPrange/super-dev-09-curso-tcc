@@ -1,6 +1,6 @@
 import { Route, Routes } from '@angular/router';
 import { Shell } from './layout/shell';
-import { exigeLogin, paraCadastro, paraEntrar } from './core/auth';
+import { exigeLogin, paraEntrar } from './core/auth';
 
 /**
  * Rotas do PAM Agro (TCC 1 — telas estáticas).
@@ -39,8 +39,10 @@ const DE = 'Notas fiscais / Você decide';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/login').then((m) => m.Login) },
-  { path: 'cadastro', canActivate: [paraCadastro], loadComponent: () => import('./pages/sistema/cadastro').then((m) => m.Cadastro) },
-  { path: 'recuperar-senha', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/recuperar').then((m) => m.Recuperar) },
+  { path: 'cadastro', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/cadastro').then((m) => m.Cadastro) },
+  { path: 'esqueci-senha', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/senha').then((m) => m.EsqueciSenha) },
+  // Link do e-mail: abre mesmo logado (pode ser outra conta).
+  { path: 'redefinir-senha', loadComponent: () => import('./pages/sistema/senha').then((m) => m.RedefinirSenha) },
   { path: 'login/erro', loadComponent: () => import('./pages/sistema/login').then((m) => m.Login), data: { estado: 'erro' } },
   {
     path: '',

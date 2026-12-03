@@ -29,9 +29,9 @@ estoque, venda rápida com leitor de código de barras, contas a pagar e fluxo d
    cd front-end; npm start              # http://localhost:4200
    ```
 
-4. **Primeiro acesso:** abra http://localhost:4200. Sem usuário no banco, o PAM abre o cadastro (você, a loja e a
-   senha) e mostra o **código de recuperação**: anote, é ele que o "Esqueci minha senha" pede. Depois disso, se
-   quiser dados de demonstração: `python -m scripts.seed_demo` (na pasta back-end).
+4. **Conta:** abra http://localhost:4200 e use **Criar conta** (nome, e-mail, usuário e senha). "Esqueci minha senha"
+   manda um link para o e-mail; sem SMTP no `.env`, o e-mail vira um arquivo `.eml` em `back-end/emails/`.
+   Dados de demonstração (opcional, depois de ter uma conta): `python -m scripts.seed_demo` na pasta back-end.
 
 Testes do back-end: `cd back-end; pytest` (usa o banco `pam_agro_test`).
 Build do front-end: `cd front-end; npx ng build`.

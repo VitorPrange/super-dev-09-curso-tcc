@@ -46,15 +46,16 @@ alembic -x db=test upgrade head                        # aplica no pam_agro_test
 ## Usuário, certificado e demonstração
 
 ```powershell
-python -m scripts.criar_usuario            # emergência: cria o usuário ou troca a senha (e gera código de recuperação)
+python -m scripts.criar_usuario            # pelo terminal: cria uma conta ou troca a senha de uma
 python -m scripts.verificar_certificado    # abre secrets\certificado.pfx com a senha do .env e mostra a validade
 python -m scripts.seed_demo                # dados de demonstração para a banca (recusa se já houver notas)
 python -m scripts.xml_exemplo              # grava os 10 XMLs de exemplo em exemplos\xml
 ```
 
-O caminho normal é pela tela: com o banco sem usuário, `http://localhost:4200` abre o **cadastro** (usuário, senha e
-dados da loja) e mostra um **código de recuperação** uma única vez. "Esqueci minha senha", no login, troca a senha com
-esse código. O script `criar_usuario` fica para quem perdeu a senha e o código (precisa de acesso ao servidor).
+Contas pela tela, como em qualquer sistema: o Entrar tem sempre **Criar conta** e **Esqueci minha senha**. O "Esqueci"
+manda um link por e-mail (vale 1 hora e uma vez). Configure `SMTP_*` no `.env` para mandar de verdade; sem `SMTP_HOST`,
+cada e-mail vira um arquivo `.eml` em `back-end/emails/` (abre no Outlook, Thunderbird ou bloco de notas), bom para
+desenvolver e para a banca. Trocar a senha encerra as outras sessões abertas.
 
 O certificado também pode ser enviado pela tela (Configurações > Conexão com a SEFAZ). Ele fica em `secrets\`,
 fora do git e do banco.
@@ -71,12 +72,13 @@ worker só (padrão do `fastapi dev` e do `fastapi run`), senão cada worker ter
 
 ## Rotas
 
-Todas pedem login, menos `health`, `auth/login`, `auth/situacao`, `auth/cadastro`, `auth/recuperar` e a logomarca
-(`GET /api/config/logo`). Login e recuperação limitam as tentativas erradas por IP (10 e 5 a cada 15 minutos). A lista completa, com o formato de cada uma, está em http://localhost:8000/docs.
+Todas pedem login, menos `health`, `auth/login`, `auth/cadastro`, `auth/esqueci-senha`, `auth/redefinir-senha` e a
+logomarca (`GET /api/config/logo`). O login limita as tentativas erradas por IP (10 a cada 15 minutos); os pedidos de
+link e os links inválidos, 5 a cada 15 minutos. A lista completa, com o formato de cada uma, está em http://localhost:8000/docs.
 
 | Grupo | Prefixo | Telas |
 |---|---|---|
-| Login e conta | `/api/auth` (login, situacao, cadastro, recuperar, codigo-recuperacao, eu, trocar-senha) | X1, X2, C1 |
+| Contas | `/api/auth` (login, cadastro, esqueci-senha, redefinir-senha, eu, trocar-senha) | X1, C1 |
 | Configurações | `/api/config` (loja, logo, precos, estoque, notificacoes), `/api/categorias`, `/api/restritas`, `/api/sefaz` | C1–C8 |
 | Produtos e preços | `/api/produtos`, `/api/precos-travados`, `/api/margens-individuais` | P1–P3 |
 | Notas | `/api/notas` (importar, análise, decisão, aplicar, etiquetas, linha do tempo) | N1–N11 |

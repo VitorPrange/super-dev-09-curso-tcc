@@ -1,7 +1,7 @@
 import { HttpClient, HttpInterceptorFn, HttpParams } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import { API_URL } from './api';
 
 const CHAVE = 'pam-agro-token';
@@ -11,19 +11,16 @@ export interface Usuario {
   usuario: string;
   nome: string;
   email: string | null;
-  tem_codigo_recuperacao: boolean;
 }
 
 export interface Cadastro {
-  usuario: string;
   nome: string;
-  email: string | null;
+  usuario: string;
+  email: string;
   senha: string;
-  nome_loja: string;
-  cnpj_loja: string | null;
 }
 
-/** Login com o usuário único da loja. O token fica no navegador:
+/** Entrar, criar conta e recuperar a senha. O token fica no navegador:
  * localStorage com "Manter conectado", sessionStorage sem. */
 @Service()
 export class AuthService {
@@ -41,32 +38,26 @@ export class AuthService {
     );
   }
 
-  /** Sem login: o sistema já tem o usuário único? */
-  situacao(): Observable<{ tem_usuario: boolean }> {
-    return this.http.get<{ tem_usuario: boolean }>(`${API_URL}/auth/situacao`);
-  }
-
-  /** X2: cria o usuário único e já entra. Devolve o código de recuperação (mostrado uma vez). */
-  cadastrar(dados: Cadastro): Observable<string> {
-    return this.http.post<{ access_token: string; codigo_recuperacao: string }>(`${API_URL}/auth/cadastro`, dados).pipe(
-      map(({ access_token, codigo_recuperacao }) => {
-        this.guardar(access_token, true);
-        return codigo_recuperacao;
-      }),
-    );
-  }
-
-  /** "Esqueci minha senha": troca a senha com o código. Devolve o código novo. */
-  recuperar(usuario: string, codigo: string, senhaNova: string): Observable<string> {
+  /** Criar conta: cria e já entra. */
+  cadastrar(dados: Cadastro): Observable<void> {
     return this.http
-      .post<{ codigo_recuperacao: string }>(`${API_URL}/auth/recuperar`, { usuario, codigo, senha_nova: senhaNova })
-      .pipe(map((r) => r.codigo_recuperacao));
+      .post<{ access_token: string }>(`${API_URL}/auth/cadastro`, dados)
+      .pipe(map(({ access_token }) => this.guardar(access_token, true)));
   }
 
-  novoCodigo(senhaAtual: string): Observable<string> {
+  /** "Esqueci minha senha": pede o link por e-mail. A resposta não diz se o e-mail tem conta. */
+  esqueciSenha(email: string): Observable<string> {
+    return this.http.post<{ mensagem: string }>(`${API_URL}/auth/esqueci-senha`, { email }).pipe(map((r) => r.mensagem));
+  }
+
+  conferirLink(token: string): Observable<{ valido: boolean; usuario: string | null }> {
+    return this.http.get<{ valido: boolean; usuario: string | null }>(`${API_URL}/auth/redefinir-senha`, { params: { token } });
+  }
+
+  redefinirSenha(token: string, senhaNova: string): Observable<string> {
     return this.http
-      .post<{ codigo_recuperacao: string }>(`${API_URL}/auth/codigo-recuperacao`, { senha_atual: senhaAtual })
-      .pipe(map((r) => r.codigo_recuperacao));
+      .post<{ mensagem: string }>(`${API_URL}/auth/redefinir-senha`, { token, senha_nova: senhaNova })
+      .pipe(map((r) => r.mensagem));
   }
 
   private guardar(token: string, manterConectado: boolean): void {
@@ -85,16 +76,19 @@ export class AuthService {
     return this.http.get<Usuario>(`${API_URL}/auth/eu`);
   }
 
-  alterarPerfil(nome: string, email: string | null): Observable<Usuario> {
+  alterarPerfil(nome: string, email: string): Observable<Usuario> {
     return this.http.put<Usuario>(`${API_URL}/auth/eu`, { nome, email });
   }
 
+  /** Troca a senha. As outras sessões caem; esta recebe um token novo e continua. */
   trocarSenha(senhaAtual: string, senhaNova: string): Observable<void> {
-    return this.http.post<void>(`${API_URL}/auth/trocar-senha`, { senha_atual: senhaAtual, senha_nova: senhaNova });
+    return this.http
+      .post<{ access_token: string }>(`${API_URL}/auth/trocar-senha`, { senha_atual: senhaAtual, senha_nova: senhaNova })
+      .pipe(map(({ access_token }) => this.guardar(access_token, localStorage.getItem(CHAVE) !== null)));
   }
 }
 
-const PUBLICAS = ['/auth/login', '/auth/cadastro', '/auth/recuperar', '/auth/situacao'];
+const PUBLICAS = ['/auth/login', '/auth/cadastro', '/auth/esqueci-senha', '/auth/redefinir-senha'];
 
 /** Coloca o token em toda chamada à API; resposta 401 manda de volta ao login. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -114,22 +108,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 export const exigeLogin: CanActivateFn = () =>
   inject(AuthService).logado() || inject(Router).parseUrl('/login');
 
-/** Login e "Esqueci minha senha": já logado vai ao Início; sistema sem usuário vai ao cadastro. */
-export const paraEntrar: CanActivateFn = () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  if (auth.logado()) return router.parseUrl('/inicio');
-  return auth.situacao().pipe(
-    map((s) => s.tem_usuario || router.parseUrl('/cadastro')),
-    catchError(() => of(true)), // API fora do ar: mostra o login, que dá o erro ao tentar entrar
-  );
-};
-
-/** Cadastro: só enquanto o sistema não tem usuário. */
-export const paraCadastro: CanActivateFn = () => {
-  const router = inject(Router);
-  return inject(AuthService).situacao().pipe(
-    map((s) => !s.tem_usuario || router.parseUrl('/login')),
-    catchError(() => of(true)),
-  );
-};
+/** Entrar, Criar conta e senha: quem já está logado vai direto ao Início. */
+export const paraEntrar: CanActivateFn = () =>
+  !inject(AuthService).logado() || inject(Router).parseUrl('/inicio');

@@ -1,7 +1,6 @@
 """Login próprio: senha em hash (pwdlib/Argon2) e token JWT assinado pela API (PyJWT).
 Segue o tutorial de segurança do FastAPI (OAuth2PasswordBearer)."""
 
-import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -43,8 +42,14 @@ def _segredo() -> str:
 
 
 def criar_token(usuario: Usuario) -> str:
-    expira = datetime.now(UTC) + timedelta(minutes=get_settings().jwt_expira_minutos)
-    return jwt.encode({"sub": str(usuario.id), "exp": expira}, _segredo(), ALGORITMO)
+    agora = datetime.now(UTC)
+    expira = agora + timedelta(minutes=get_settings().jwt_expira_minutos)
+    return jwt.encode({"sub": str(usuario.id), "iat": agora, "exp": expira}, _segredo(), ALGORITMO)
+
+
+def agora_utc() -> datetime:
+    """Para `senha_alterada_em`: UTC sem fuso e sem microssegundos (o DATETIME do MySQL guarda segundos)."""
+    return datetime.now(UTC).replace(tzinfo=None, microsecond=0)
 
 
 def usuario_atual(token: Annotated[str, Depends(oauth2)], db: DbSession) -> Usuario:
@@ -57,11 +62,15 @@ def usuario_atual(token: Annotated[str, Depends(oauth2)], db: DbSession) -> Usua
     try:
         dados = jwt.decode(token, _segredo(), algorithms=[ALGORITMO])
         usuario_id = int(dados["sub"])
-    except (jwt.InvalidTokenError, KeyError, ValueError):
+        emitido = datetime.fromtimestamp(int(dados.get("iat", 0)), UTC).replace(tzinfo=None)
+    except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
         raise erro from None
 
     usuario = db.get(Usuario, usuario_id)
     if usuario is None:
+        raise erro
+    # Senha trocada depois que o token foi emitido: a sessão antiga cai (ex.: alguém que sabia a senha).
+    if usuario.senha_alterada_em is not None and emitido < usuario.senha_alterada_em:
         raise erro
     return usuario
 
@@ -69,23 +78,7 @@ def usuario_atual(token: Annotated[str, Depends(oauth2)], db: DbSession) -> Usua
 UsuarioAtual = Annotated[Usuario, Depends(usuario_atual)]
 
 
-# --- "Esqueci minha senha" -------------------------------------------------------------
-# Sistema de um usuário só, sem servidor de e-mail: no cadastro a API mostra UMA VEZ um
-# código de recuperação (como os códigos de reserva do 2FA). Só o hash fica no banco.
-
-_ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sem 0/O, 1/I/L: se confundem no papel
-
-
-def gerar_codigo_recuperacao() -> str:
-    """16 caracteres em 4 grupos (ex.: "K7QM-2XRA-9PTE-HW4C"), sorteados com `secrets`."""
-    bruto = "".join(secrets.choice(_ALFABETO) for _ in range(16))
-    return "-".join(bruto[i : i + 4] for i in range(0, 16, 4))
-
-
-def normalizar_codigo(codigo: str) -> str:
-    """Aceita minúsculas, espaços e hífens: compara só os 16 caracteres."""
-    limpo = "".join(c for c in codigo.upper() if c.isalnum())
-    return "-".join(limpo[i : i + 4] for i in range(0, len(limpo), 4))
+# --- Limite de tentativas ------------------------------------------------------------------
 
 
 class Limitador:
@@ -122,4 +115,4 @@ class Limitador:
 
 
 limite_login = Limitador(10, timedelta(minutes=15))
-limite_recuperacao = Limitador(5, timedelta(minutes=15))
+limite_recuperacao = Limitador(5, timedelta(minutes=15))  # pedidos de link e uso de link inválido

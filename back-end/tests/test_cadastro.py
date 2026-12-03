@@ -1,74 +1,107 @@
-"""Cadastro pela tela (primeiro acesso), "Esqueci minha senha", loja, logomarca e avisos (C6)."""
+"""Criar conta, "Esqueci minha senha" (link por e-mail), sessões, loja, logomarca e avisos (C6)."""
 
+import re
+import time
+from datetime import datetime, timedelta
+from email.parser import BytesParser
+from email.policy import default
+
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
-from tests.conftest import SENHA_TESTE, USUARIO_TESTE
+from tests.conftest import SENHA_TESTE
 
-CADASTRO = {"usuario": "mae", "nome": "Maria", "email": "maria@exemplo.com", "senha": "senha-forte-1",
-            "nome_loja": "Agropecuária Exemplo", "cnpj_loja": "12345678000195"}
+CADASTRO = {"usuario": "mae", "nome": "Maria", "email": "Maria@Exemplo.com", "senha": "senha-forte-1"}
 
 
-def test_cadastro_primeiro_acesso_e_so_uma_vez(client: TestClient):
-    assert client.get("/api/auth/situacao").json() == {"tem_usuario": False}
+@pytest.fixture
+def caixa(tmp_path, monkeypatch):
+    """Sem SMTP nos testes: os e-mails viram arquivos .eml nesta pasta."""
+    from app.servicos import email
+
+    monkeypatch.setattr(email, "PASTA_SAIDA", tmp_path)
+    return tmp_path
+
+
+def link_do_email(caixa) -> str:
+    (eml,) = sorted(caixa.glob("*.eml"))[-1:]
+    corpo = BytesParser(policy=default).parsebytes(eml.read_bytes()).get_content()
+    return re.search(r"token=([\w-]+)", corpo).group(1)
+
+
+def test_criar_conta_sempre_disponivel(client: TestClient, usuario):
+    # Já existe uma conta (fixture `usuario`) e mesmo assim dá para criar outra: sistema comum.
     r = client.post("/api/auth/cadastro", json=CADASTRO)
     assert r.status_code == 201, r.text
-    dados = r.json()
-    assert len(dados["codigo_recuperacao"]) == 19 and dados["access_token"]
-    assert client.get("/api/auth/situacao").json() == {"tem_usuario": True}
-
-    client.headers["Authorization"] = f"Bearer {dados['access_token']}"
+    client.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
     eu = client.get("/api/auth/eu").json()
-    assert eu["usuario"] == "mae" and eu["tem_codigo_recuperacao"] is True
-    assert client.get("/api/config/loja").json()["nome_loja"] == "Agropecuária Exemplo"
-    inicio = client.get("/api/inicio").json()
-    assert inicio["primeiro_acesso"] and inicio["passos"] == {"loja": True, "margem": False, "categorias": False, "nota": False}
+    assert eu["usuario"] == "mae" and eu["email"] == "maria@exemplo.com"  # e-mail guardado em minúsculas
 
-    # Segundo cadastro é recusado: o sistema tem um usuário só.
-    assert client.post("/api/auth/cadastro", json=CADASTRO | {"usuario": "outro"}).status_code == 409
-    # O e-mail também serve para entrar.
-    assert client.post("/api/auth/login", data={"username": "maria@exemplo.com", "password": "senha-forte-1"}).status_code == 200
+    assert client.post("/api/auth/cadastro", json=CADASTRO | {"email": "outro@exemplo.com"}).status_code == 409  # usuário repetido
+    assert client.post("/api/auth/cadastro", json=CADASTRO | {"usuario": "outra"}).status_code == 409  # e-mail repetido
+    assert client.post("/api/auth/login", data={"username": "MARIA@exemplo.com", "password": "senha-forte-1"}).status_code == 200
 
 
 def test_cadastro_valida_campos(client: TestClient):
     assert client.post("/api/auth/cadastro", json=CADASTRO | {"senha": "curta"}).status_code == 422
     assert client.post("/api/auth/cadastro", json=CADASTRO | {"usuario": "com espaço"}).status_code == 422
-    assert client.post("/api/auth/cadastro", json=CADASTRO | {"cnpj_loja": "123"}).status_code == 422
+    assert client.post("/api/auth/cadastro", json=CADASTRO | {"email": "sem-arroba"}).status_code == 422
+    sem_email = {k: v for k, v in CADASTRO.items() if k != "email"}
+    assert client.post("/api/auth/cadastro", json=sem_email).status_code == 422
 
 
-def test_esqueci_a_senha_com_codigo(client: TestClient):
-    codigo = client.post("/api/auth/cadastro", json=CADASTRO).json()["codigo_recuperacao"]
+def test_esqueci_a_senha_por_email(client: TestClient, caixa):
+    client.post("/api/auth/cadastro", json=CADASTRO)
     client.headers.pop("Authorization", None)
 
-    errado = client.post("/api/auth/recuperar", json={"usuario": "mae", "codigo": "AAAA-BBBB-CCCC-DDDD", "senha_nova": "nova-senha-123"})
-    assert errado.status_code == 400
+    # Mesma resposta para e-mail que existe e que não existe (não revela quem tem conta).
+    nao = client.post("/api/auth/esqueci-senha", json={"email": "ninguem@exemplo.com"})
+    sim = client.post("/api/auth/esqueci-senha", json={"email": "maria@exemplo.com"})
+    assert nao.status_code == sim.status_code == 200 and nao.json() == sim.json()
+    assert len(list(caixa.glob("*.eml"))) == 1
 
-    # minúsculas e sem hífen também valem
-    r = client.post("/api/auth/recuperar", json={"usuario": "mae", "codigo": codigo.lower().replace("-", " "), "senha_nova": "nova-senha-123"})
-    assert r.status_code == 200, r.text
-    novo = r.json()["codigo_recuperacao"]
-    assert novo != codigo
+    token = link_do_email(caixa)
+    assert client.get("/api/auth/redefinir-senha", params={"token": token}).json() == {"valido": True, "usuario": "mae"}
+    assert client.post("/api/auth/redefinir-senha", json={"token": token, "senha_nova": "nova-senha-123"}).status_code == 200
 
     assert client.post("/api/auth/login", data={"username": "mae", "password": "senha-forte-1"}).status_code == 401
     assert client.post("/api/auth/login", data={"username": "mae", "password": "nova-senha-123"}).status_code == 200
-    # o código usado não vale mais
-    assert client.post("/api/auth/recuperar", json={"usuario": "mae", "codigo": codigo, "senha_nova": "outra-senha-123"}).status_code == 400
+    # O link vale uma vez só.
+    assert client.get("/api/auth/redefinir-senha", params={"token": token}).json()["valido"] is False
+    assert client.post("/api/auth/redefinir-senha", json={"token": token, "senha_nova": "outra-senha-123"}).status_code == 400
 
 
-def test_recuperacao_limita_tentativas(client: TestClient):
+def test_link_novo_invalida_o_anterior_e_vence(client: TestClient, caixa, db):
+    from app.models import TokenSenha
+
     client.post("/api/auth/cadastro", json=CADASTRO)
-    corpo = {"usuario": "mae", "codigo": "AAAA-BBBB-CCCC-DDDD", "senha_nova": "nova-senha-123"}
-    codigos = [client.post("/api/auth/recuperar", json=corpo).status_code for _ in range(6)]
-    assert codigos == [400] * 5 + [429]
+    client.post("/api/auth/esqueci-senha", json={"email": "maria@exemplo.com"})
+    primeiro = link_do_email(caixa)
+    client.post("/api/auth/esqueci-senha", json={"email": "maria@exemplo.com"})
+    segundo = link_do_email(caixa)
+    assert primeiro != segundo
+    assert client.get("/api/auth/redefinir-senha", params={"token": primeiro}).json()["valido"] is False
+
+    for t in db.scalars(select(TokenSenha)):
+        t.expira_em = datetime.now() - timedelta(minutes=1)
+    db.flush()
+    assert client.get("/api/auth/redefinir-senha", params={"token": segundo}).json()["valido"] is False
 
 
-def test_novo_codigo_pede_senha(auth: TestClient):
-    assert auth.get("/api/auth/eu").json()["tem_codigo_recuperacao"] is False
-    assert auth.post("/api/auth/codigo-recuperacao", json={"senha_atual": "errada"}).status_code == 400
-    r = auth.post("/api/auth/codigo-recuperacao", json={"senha_atual": SENHA_TESTE})
-    assert r.status_code == 200 and auth.get("/api/auth/eu").json()["tem_codigo_recuperacao"] is True
-    auth.headers.pop("Authorization")
-    ok = auth.post("/api/auth/recuperar", json={"usuario": USUARIO_TESTE, "codigo": r.json()["codigo_recuperacao"], "senha_nova": "nova-senha-123"})
-    assert ok.status_code == 200
+def test_pedidos_de_link_sao_limitados(client: TestClient, caixa):
+    codigos = [client.post("/api/auth/esqueci-senha", json={"email": "x@exemplo.com"}).status_code for _ in range(6)]
+    assert codigos == [200] * 5 + [429]
+
+
+def test_trocar_senha_derruba_outras_sessoes(auth: TestClient):
+    antigo = auth.headers["Authorization"]
+    time.sleep(1.1)  # o token guarda o horário em segundos
+    r = auth.post("/api/auth/trocar-senha", json={"senha_atual": SENHA_TESTE, "senha_nova": "nova-senha-123"})
+    assert r.status_code == 200
+    novo = f"Bearer {r.json()['access_token']}"
+    assert auth.get("/api/auth/eu", headers={"Authorization": novo}).status_code == 200
+    assert auth.get("/api/auth/eu", headers={"Authorization": antigo}).status_code == 401
 
 
 def test_loja_endereco_logo_e_historico(auth: TestClient, tmp_path, monkeypatch):

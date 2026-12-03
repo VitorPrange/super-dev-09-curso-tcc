@@ -73,7 +73,7 @@ def test_trocar_senha(auth: TestClient):
         "/api/auth/trocar-senha",
         json={"senha_atual": SENHA_TESTE, "senha_nova": "nova-senha-1"},
     )
-    assert r.status_code == 204
+    assert r.status_code == 200 and r.json()["access_token"]  # sessão continua com token novo
     assert _login(auth, USUARIO_TESTE, SENHA_TESTE).status_code == 401
     assert _login(auth, USUARIO_TESTE, "nova-senha-1").status_code == 200
 

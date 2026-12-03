@@ -5,7 +5,6 @@ import { forkJoin } from 'rxjs';
 import { API_URL, mensagemDeErro } from '../../core/api';
 import { AuthService } from '../../core/auth';
 import { formatarCnpj } from '../../core/financeiro';
-import { CodigoRecuperacao } from '../../shared/codigo-recuperacao';
 import { Icon } from '../../shared/icon';
 import { ConfigNav } from './config-nav';
 
@@ -20,7 +19,7 @@ interface Loja {
 /** C1 — Loja e conta. */
 @Component({
   selector: 'app-cfg-loja',
-  imports: [Icon, ConfigNav, CodigoRecuperacao],
+  imports: [Icon, ConfigNav],
   styles: `.logo { object-fit: contain; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .lbl { font-weight: 600; }`,
   template: `
 <div class="page">
@@ -53,7 +52,7 @@ interface Loja {
         <h2>Sua conta</h2>
         <div class="grid-2">
           <div class="field"><label for="u-nome">Nome</label><div class="input"><input id="u-nome" maxlength="120" [value]="nome()" (input)="nome.set($any($event.target).value)" /></div></div>
-          <div class="field"><label for="u-email">E-mail</label><div class="input"><input id="u-email" type="email" maxlength="120" [value]="email()" (input)="email.set($any($event.target).value)" /></div><span class="hint">Também serve para entrar.</span></div>
+          <div class="field"><label for="u-email">E-mail</label><div class="input"><input id="u-email" type="email" maxlength="120" [value]="email()" (input)="email.set($any($event.target).value)" /></div><span class="hint">Serve para entrar e para receber o link de "Esqueci minha senha".</span></div>
         </div>
         @if (!trocando()) {
           <div class="row sb inner"><div class="col g4"><span class="strong">Senha</span><span class="small mut">Usuário de entrada: {{ usuario.value()?.usuario }}</span></div>
@@ -68,21 +67,6 @@ interface Loja {
             <div class="row end"><button type="button" class="btn" (click)="trocando.set(false)">Cancelar</button><button type="submit" class="btn primary">Trocar senha</button></div>
           </form>
         }
-        <div class="inner col g8">
-          <div class="row sb"><div class="col g4"><span class="strong">Código de recuperação</span>
-            <span class="small mut">{{ usuario.value()?.tem_codigo_recuperacao ? 'Existe um código. Gere outro se perdeu o papel; o anterior deixa de valer.' : 'Sem código: se esquecer a senha, só pelo script do servidor. Gere um agora.' }}</span></div>
-            @if (!gerandoCodigo() && !codigoNovo()) { <button type="button" class="btn sm" (click)="gerandoCodigo.set(true)">Gerar novo código</button> }</div>
-          @if (gerandoCodigo()) {
-            <form class="row" (submit)="$event.preventDefault(); gerarCodigo(senhaCod)">
-              <label class="input grow"><span class="sr-only">Senha atual</span><input #senhaCod type="password" autocomplete="current-password" placeholder="Confirme com a senha atual" /></label>
-              <button type="submit" class="btn sm primary">Gerar</button><button type="button" class="btn sm" (click)="gerandoCodigo.set(false)">Cancelar</button>
-            </form>
-          }
-          @if (codigoNovo(); as c) {
-            <app-codigo-recuperacao [codigo]="c" />
-            <div class="row end"><button type="button" class="btn sm primary" (click)="codigoNovo.set(null)">Já anotei</button></div>
-          }
-        </div>
       </div>
       <div class="save-bar"><button type="button" class="btn" (click)="descartar()">Descartar</button>
         <button type="button" class="btn primary" [disabled]="salvando()" (click)="salvar()">Salvar alterações</button></div>
@@ -104,8 +88,6 @@ export class CfgLoja {
   readonly endereco = signal('');
   readonly versaoLogo = signal(0);
   readonly logoUrl = computed(() => `${API_URL}/config/logo?v=${this.versaoLogo()}`);
-  readonly gerandoCodigo = signal(false);
-  readonly codigoNovo = signal<string | null>(null);
   readonly nome = signal('');
   readonly email = signal('');
   readonly salvando = signal(false);
@@ -167,22 +149,6 @@ export class CfgLoja {
     });
   }
 
-  gerarCodigo(senha: HTMLInputElement): void {
-    this.erro.set(null);
-    this.auth.novoCodigo(senha.value).subscribe({
-      next: (c) => {
-        senha.value = '';
-        this.gerandoCodigo.set(false);
-        this.codigoNovo.set(c);
-        this.usuario.reload();
-      },
-      error: (e) => {
-        senha.value = '';
-        this.erro.set(mensagemDeErro(e));
-      },
-    });
-  }
-
   descartar(): void {
     this.preencherLoja(this.loja.value());
     const u = this.usuario.value();
@@ -195,12 +161,13 @@ export class CfgLoja {
     const cnpj = this.cnpj().replace(/\D/g, '');
     if (cnpj && cnpj.length !== 14) return this.erro.set('O CNPJ tem 14 dígitos.');
     if (!this.nome().trim()) return this.erro.set('Informe o seu nome.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.email().trim())) return this.erro.set('Informe um e-mail válido: é ele que recebe o link de senha.');
     this.salvando.set(true);
     this.erro.set(null);
     this.mensagem.set(null);
     forkJoin([
       this.http.put<Loja>(`${API_URL}/config/loja`, { nome_loja: this.nomeLoja().trim(), cnpj_loja: cnpj || null, contato_loja: this.contato().trim() || null, endereco_loja: this.endereco().trim() || null }),
-      this.auth.alterarPerfil(this.nome().trim(), this.email().trim() || null),
+      this.auth.alterarPerfil(this.nome().trim(), this.email().trim()),
     ]).subscribe({
       next: ([l, u]) => {
         this.salvando.set(false);

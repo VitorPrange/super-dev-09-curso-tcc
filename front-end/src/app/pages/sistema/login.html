@@ -25,7 +25,7 @@
     <form class="card form" (ngSubmit)="entrar()" [formGroup]="form" novalidate>
       <div class="col g6">
         <h1>Entrar</h1>
-        <p class="mut">Use o usuário e a senha cadastrados para a loja.</p>
+        <p class="mut">Use seu usuário (ou e-mail) e sua senha.</p>
       </div>
 
       @if (erro(); as msg) {
@@ -49,10 +49,11 @@
 
       <div class="row sb">
         <label class="check small"><input type="checkbox" formControlName="manter" /> Manter conectado</label>
-        <a class="small" routerLink="/recuperar-senha">Esqueci minha senha</a>
+        <a class="small" routerLink="/esqueci-senha">Esqueci minha senha</a>
       </div>
 
       <button class="btn primary block" type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
+      <p class="small mut center">Não tem conta? <a routerLink="/cadastro">Criar conta</a></p>
 
     </form>
   </section>
