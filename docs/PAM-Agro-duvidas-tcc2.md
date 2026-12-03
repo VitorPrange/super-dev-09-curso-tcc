@@ -63,3 +63,15 @@ Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
 40. **Cartão "Itens com preço sugerido"** do Início soma novos + aumentos + reduções de todas as notas pendentes e leva à lista de notas pendentes (o mapa deixou o destino em aberto, I-1).
 41. **Contas no Início:** coloquei um cartão de contas atrasadas / que vencem em 7 dias (não estava no Figma). Quer manter?
 42. **Datas em português:** registrei o idioma pt-BR no Angular (as datas viram "3 de dezembro de 2026").
+
+## Encontro 8 — Venda rápida e estoque
+
+43. **Leitor e produto restrito (D14, detalhe):** com a opção de C8 desligada, o leitor responde "Código não cadastrado" para o produto restrito (ele some de tudo). Com a opção ligada, vende normalmente. Confirma? (`app/routers/vendas.py`, `PLACEHOLDER`.)
+44. **Desconto na venda (D15, detalhe):** não existe. A venda usa o preço de venda atual.
+45. **"Pedir forma de pagamento" desligado:** a venda grava a forma vazia, mesmo que a tela mande uma.
+46. **Mesmo produto em linhas diferentes** na venda vira uma linha só (as quantidades somam).
+47. **Estorno de venda:** devolve tudo ao estoque (movimento "Estorno") e lança uma **despesa** de estorno no financeiro, com o mesmo valor. Não há estorno parcial (só alguns itens). Precisa?
+48. **Saída manual com tipo "Perda"** vira movimento "Perda"; os outros tipos (uso interno, devolução, avaria, vencimento, outro) viram "Saída manual" com o motivo. A data é sempre a de hoje (o Figma tinha campo de data; deixei de fora para não registrar saída no passado). Ok?
+49. **Ajuste:** só as linhas com diferença geram movimento. Motivos: Contagem, Perda, Avaria, Vencimento, Outro (todos viram "Ajuste" com o motivo).
+50. **Ainda não feitos:** "Exportar" movimentações (P3), "Som ao ler um código" (P3), "Adicionar categoria inteira" no ajuste.
+51. **Telas de produto ainda estáticas:** o formulário de produto (P3) e o detalhe (P2) ainda não chamam a API (a lista P1 chama). O botão "Cadastrar produto com este código" da venda manda o código na URL (`?codigo=`), mas o formulário ainda não lê. Faço no fechamento se der tempo.

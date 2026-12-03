@@ -1,24 +1,33 @@
-import { Component, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { mensagemDeErro, reais } from '../../core/api';
+import { ProdutoLinha, ProdutosService } from '../../core/produtos';
+import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_FORMA, VendaSaida, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+
+interface Linha {
+  produto: ProdutoLinha;
+  quantidade: number;
+}
 
 /**
  * P7 — Venda rápida com leitor de código de barras.
- * `estado`: undefined (itens lidos) | 'confirmar' (janela) | 'nao-encontrado' | 'vazio' | 'registrada'.
- * Leitores USB em modo teclado (HID) "digitam" o código no campo em foco e podem terminar com Enter
+ * Leitores USB em modo teclado (HID) "digitam" o código no campo em foco e terminam com Enter
  * (fonte: guias de revendedores; o manual do seu modelo não foi verificado).
  */
 @Component({
   selector: 'app-venda',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, DatePipe],
   templateUrl: './venda.html',
   styles: `
     .scan { height: 64px; border: 2px solid var(--accent); border-radius: var(--r-card); background: var(--surface); display: flex; align-items: center; gap: 14px; padding: 0 18px; box-shadow: 0 0 0 4px var(--accent-ring); font-size: 17px; }
     .scan input { border: 0; outline: 0; flex: 1; font: inherit; }
     .qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r); }
-    .qty span { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
-    .qty .n { width: 36px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); font-weight: 600; }
-    .foot { position: sticky; bottom: 0; background: var(--stamp); color: var(--surface); border-radius: var(--r-card); padding: 20px 24px; display: flex; align-items: center; gap: 24px; border-top: 2px dashed var(--stamp-text); }
+    .qty button { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; font: inherit; cursor: pointer; }
+    .qty input { width: 52px; height: 30px; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; font: inherit; font-weight: 600; }
+    .foot { position: sticky; bottom: 0; background: var(--stamp); color: var(--surface); border-radius: var(--r-card); padding: 20px 24px; display: flex; align-items: center; gap: 24px; border-top: 2px dashed var(--stamp-text); flex-wrap: wrap; }
     .foot .soft { color: var(--stamp-text); }
     .foot .corn { color: var(--corn); }
     .total { font-family: var(--font-display); font-size: 46px; line-height: 46px; font-weight: 700; white-space: nowrap; color: var(--corn); }
@@ -27,14 +36,167 @@ import { Icon } from '../../shared/icon';
     .corn-btn { background: var(--corn); color: var(--stamp); border-color: var(--corn); }
     .corn-btn:hover { background: var(--surface); border-color: var(--surface); }
     .pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pay button { padding: 12px; font: inherit; cursor: pointer; }
+    .link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
+    .resultados { max-height: 260px; overflow: auto; }
+    .estornada { text-decoration: line-through; color: var(--muted); }
   `,
 })
 export class Venda {
-  readonly estado = input<string>();
-  readonly saidas = [
-    ['16:42', 'R$ 345,00', 'Pix · 5 itens'],
-    ['14:10', 'R$ 129,90', 'Dinheiro · 2 itens'],
-    ['11:25', 'R$ 249,50', 'Cartão de débito · 4 itens'],
-    ['09:03', 'R$ 88,00', 'Pix · 1 item'],
-  ];
+  private readonly api = inject(VendasService);
+  private readonly produtos = inject(ProdutosService);
+  private readonly estoque = inject(EstoqueService);
+  protected readonly reais = reais;
+  protected readonly formas = FORMAS_VENDA;
+  protected readonly nomeForma = NOME_FORMA;
+
+  private readonly campo = viewChild<ElementRef<HTMLInputElement>>('leitor');
+
+  readonly linhas = signal<Linha[]>([]);
+  readonly destaque = signal<number | null>(null);
+  readonly naoEncontrado = signal<string | null>(null);
+  readonly buscando = signal(false);
+  readonly busca = signal('');
+  readonly confirmando = signal(false);
+  readonly forma = signal<FormaPagamento | null>(null);
+  readonly observacao = signal('');
+  readonly enviando = signal(false);
+  readonly erro = signal<string | null>(null);
+  readonly registrada = signal<VendaSaida | null>(null);
+  readonly estornando = signal<VendaSaida | null>(null);
+
+  readonly config = rxResource({ stream: () => this.estoque.config() });
+  readonly hoje = rxResource({ stream: () => this.api.hoje() });
+  readonly resultados = rxResource({
+    params: () => (this.buscando() && this.busca().trim().length >= 2 ? this.busca().trim() : undefined),
+    stream: ({ params }) => this.produtos.listar({ q: params, por_pagina: 8 }),
+  });
+
+  readonly total = computed(() => this.linhas().reduce((s, l) => s + Math.round(l.quantidade * l.produto.preco_venda), 0));
+  readonly qtdItens = computed(() => this.linhas().reduce((s, l) => s + l.quantidade, 0));
+  readonly totalHoje = computed(() =>
+    (this.hoje.value()?.itens ?? []).filter((v) => !v.estornada_em).reduce((s, v) => s + v.total, 0),
+  );
+  readonly semSaldo = computed(() =>
+    this.config.value()?.permitir_saldo_negativo ? [] : this.linhas().filter((l) => l.quantidade > l.produto.estoque_atual),
+  );
+  readonly podeConfirmar = computed(() => this.linhas().length > 0 && this.semSaldo().length === 0);
+  readonly pedeForma = computed(() => this.config.value()?.pedir_forma_pagamento ?? true);
+
+  constructor() {
+    afterNextRender(() => this.focar());
+  }
+
+  focar(): void {
+    if (!this.confirmando() && !this.buscando()) this.campo()?.nativeElement.focus();
+  }
+
+  /** Enter do leitor: soma 1 se já está na lista; senão busca pelo código. */
+  ler(input: HTMLInputElement): void {
+    const codigo = input.value.trim();
+    input.value = '';
+    if (!codigo) return;
+    const existente = this.linhas().find((l) => l.produto.codigo_barras === codigo);
+    if (existente) {
+      this.adicionar(existente.produto);
+      return;
+    }
+    this.api.porCodigo(codigo).subscribe({
+      next: (p) => {
+        this.naoEncontrado.set(null);
+        this.adicionar(p);
+      },
+      error: () => this.naoEncontrado.set(codigo),
+    });
+  }
+
+  adicionar(p: ProdutoLinha): void {
+    this.registrada.set(null);
+    this.linhas.update((ls) => {
+      const i = ls.findIndex((l) => l.produto.id === p.id);
+      if (i < 0) return [{ produto: p, quantidade: 1 }, ...ls];
+      const copia = [...ls];
+      copia[i] = { ...copia[i], quantidade: copia[i].quantidade + 1 };
+      return copia;
+    });
+    this.destaque.set(p.id);
+    setTimeout(() => {
+      if (this.destaque() === p.id) this.destaque.set(null);
+    }, 1500);
+  }
+
+  escolherDaBusca(p: ProdutoLinha): void {
+    this.adicionar(p);
+    this.buscando.set(false);
+    this.busca.set('');
+    this.focar();
+  }
+
+  mudarQtd(id: number, qtd: number): void {
+    if (!(qtd > 0)) {
+      this.remover(id);
+      return;
+    }
+    this.linhas.update((ls) => ls.map((l) => (l.produto.id === id ? { ...l, quantidade: Math.round(qtd * 1000) / 1000 } : l)));
+  }
+
+  remover(id: number): void {
+    this.linhas.update((ls) => ls.filter((l) => l.produto.id !== id));
+    this.focar();
+  }
+
+  limpar(): void {
+    this.linhas.set([]);
+    this.naoEncontrado.set(null);
+    this.focar();
+  }
+
+  abrirConfirmacao(): void {
+    this.forma.set(null);
+    this.observacao.set('');
+    this.erro.set(null);
+    this.confirmando.set(true);
+  }
+
+  fecharConfirmacao(): void {
+    this.confirmando.set(false);
+    this.focar();
+  }
+
+  confirmar(): void {
+    if (this.pedeForma() && !this.forma()) return;
+    this.enviando.set(true);
+    this.erro.set(null);
+    this.api
+      .vender({
+        itens: this.linhas().map((l) => ({ produto_id: l.produto.id, quantidade: l.quantidade })),
+        forma_pagamento: this.pedeForma() ? this.forma() : null,
+        observacao: this.observacao().trim() || null,
+      })
+      .subscribe({
+        next: (v) => {
+          this.enviando.set(false);
+          this.confirmando.set(false);
+          this.linhas.set([]);
+          this.registrada.set(v);
+          this.hoje.reload();
+          this.focar();
+        },
+        error: (e) => {
+          this.enviando.set(false);
+          this.erro.set(mensagemDeErro(e, 'Não foi possível registrar. Nada foi gravado.'));
+        },
+      });
+  }
+
+  estornar(v: VendaSaida, motivo: string): void {
+    this.api.estornar(v.id, motivo.trim() || null).subscribe({
+      next: () => {
+        this.estornando.set(null);
+        if (this.registrada()?.id === v.id) this.registrada.set(null);
+        this.hoje.reload();
+      },
+      error: (e) => this.erro.set(mensagemDeErro(e)),
+    });
+  }
 }

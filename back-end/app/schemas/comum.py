@@ -5,6 +5,8 @@ from typing import Annotated, Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
 
+from app.models.enums import ModoEntradaEstoque
+
 # Percentual vai no JSON como número (30.0), não como texto ("30.00").
 Percentual = Annotated[
     Decimal,
@@ -71,6 +73,15 @@ class ConfigPrecos(DoBanco):
 
     margem_global: Percentual
     arredondar_precos: bool
+
+
+class ConfigEstoque(DoBanco):
+    """C4 — Estoque e vendas."""
+
+    modo_entrada_estoque: ModoEntradaEstoque
+    permitir_saldo_negativo: bool
+    pedir_forma_pagamento: bool
+    estoque_minimo_padrao: Annotated[Qtd, Field(ge=0)]
 
 
 class ConfigLoja(DoBanco):

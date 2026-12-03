@@ -124,3 +124,32 @@ class TipoRegraRestrita(enum.StrEnum):
     LISTA = "LISTA"  # código de barras ou código de produto (CSV)
     PALAVRA = "PALAVRA"
     FORNECEDOR = "FORNECEDOR"
+
+
+class FormaPagamento(enum.StrEnum):
+    """D15 (venda: PIX a OUTRO) e F2 (pagamento de conta: também BOLETO e TRANSFERENCIA)."""
+
+    PIX = "PIX"
+    DINHEIRO = "DINHEIRO"
+    DEBITO = "DEBITO"
+    CREDITO = "CREDITO"
+    BOLETO = "BOLETO"
+    TRANSFERENCIA = "TRANSFERENCIA"
+    OUTRO = "OUTRO"
+
+
+FORMAS_VENDA = (FormaPagamento.PIX, FormaPagamento.DINHEIRO, FormaPagamento.DEBITO, FormaPagamento.CREDITO, FormaPagamento.OUTRO)
+
+
+class TipoLancamento(enum.StrEnum):
+    RECEITA = "RECEITA"
+    DESPESA = "DESPESA"
+
+
+class OrigemLancamento(enum.StrEnum):
+    """F4: só MANUAL é do usuário; os outros ficam travados com link para a origem."""
+
+    VENDA = "VENDA"
+    PAGAMENTO = "PAGAMENTO"
+    ESTORNO = "ESTORNO"  # inverso de outro lançamento (venda estornada, pagamento reaberto, manual estornado)
+    MANUAL = "MANUAL"

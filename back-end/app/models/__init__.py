@@ -8,8 +8,13 @@ from app.models.nota import ItemNota, Nota, Parcela, RascunhoNota
 from app.models.restrita import RegraRestrita
 from app.models.produto import Categoria, MargemIndividual, PrecoTravado, Produto
 from app.models.usuario import Usuario
+from app.models.venda import ItemVenda, Venda
+from app.models.financeiro import Lancamento
 
 __all__ = [
+    "ItemVenda",
+    "Venda",
+    "Lancamento",
     "RascunhoNota",
     "RegraRestrita",
     "ItemNota",
