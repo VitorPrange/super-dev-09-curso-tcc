@@ -75,3 +75,17 @@ Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
 49. **Ajuste:** só as linhas com diferença geram movimento. Motivos: Contagem, Perda, Avaria, Vencimento, Outro (todos viram "Ajuste" com o motivo).
 50. **Ainda não feitos:** "Exportar" movimentações (P3), "Som ao ler um código" (P3), "Adicionar categoria inteira" no ajuste.
 51. **Telas de produto ainda estáticas:** o formulário de produto (P3) e o detalhe (P2) ainda não chamam a API (a lista P1 chama). O botão "Cadastrar produto com este código" da venda manda o código na URL (`?codigo=`), mas o formulário ainda não lê. Faço no fechamento se der tempo.
+
+## Encontro 9 — Financeiro e fornecedores
+
+52. **Valor pago diferente do valor da conta** (juros, desconto): aceito, a conta vira "Paga" mesmo assim e a saída no caixa é o valor pago. Não existe pagamento parcial (a conta continua aberta com o resto). Precisa?
+53. **Data do pagamento:** pode ser no passado, não no futuro. Ok?
+54. **Reabrir conta paga** gera um estorno (receita) do pagamento, com a data de hoje, e a conta volta a "Em aberto". Ok?
+55. **Categoria do pagamento:** "Fornecedores" se a conta tem nota ou fornecedor; "Outros" se é conta manual sem fornecedor. A conta manual deveria ter campo de categoria (Energia, Aluguel…)?
+56. **Categorias financeiras** são texto livre: as padrão (Vendas, Fornecedores, Energia, Água, Aluguel, Salários, Impostos, Outros) mais as que você digitar. Precisa de uma tela para gerenciar (renomear, juntar)?
+57. **Estorno de lançamento** só vale para os manuais. Venda se estorna na Venda rápida; pagamento, reabrindo a conta.
+58. **Fluxo de caixa:** calculado em Python, sem view no MySQL (o .md dizia "pode ser uma view"). O volume da loja é pequeno; se a banca pedir a view, faço. Contas atrasadas entram no previsto como "a pagar hoje".
+59. **Fluxo com estornos:** estorno de venda aparece como saída e estorno de pagamento como entrada (valores brutos). Prefere mostrar o líquido (venda estornada some das entradas)?
+60. **Filtro "Origem" do fluxo** existe no back (`origem=`), mas não coloquei na tela. Precisa?
+61. **Remover vínculo** apaga o vínculo de verdade (fica no histórico com o antes). É a única exclusão do sistema: o vínculo é só um atalho para a próxima nota. Ok?
+62. **Conta manual sem fornecedor** aparece com "—" na coluna Fornecedor. Fornecedor de conta manual só pode ser um dos fornecedores de nota (não dá para cadastrar fornecedor à mão, ex.: Celesc). Precisa?
