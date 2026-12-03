@@ -1,9 +1,13 @@
-from typing import Annotated, Literal
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
-from app.models.enums import MargemUsada
+from app.models.enums import MargemUsada, ModoEntradaEstoque
 from app.schemas.comum import Centavos, CustoJson, Percentual, Qtd
+from app.schemas.nota import ParcelaSaida
+from app.servicos.restrita import MarcaRestrita
 from app.servicos.analise import CasadoPor, Decisao
 from app.servicos.preco import EstadoItem
 
@@ -86,3 +90,96 @@ class MargemNota(BaseModel):
     percentual: Percentual | None
     salvar_como_padrao: bool = False
 
+
+
+# --- Etapa 3 (encontro 6) ---
+
+
+class CadastroRapido(BaseModel):
+    """N2, aba "Cadastrar novo". Não grava no catálogo: fica no rascunho até aplicar."""
+
+    nome: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
+    categoria_id: int | None = None
+    unidade_venda: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6)] | None = None
+    codigo_barras: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{8,14}$")] | None = None
+    estoque_minimo: Annotated[Qtd, Field(ge=0)] | None = None
+
+
+class EntradaItem(BaseModel):
+    """Modo "por item" (3.6): interruptor e quantidade editável."""
+
+    entrar: bool = True
+    quantidade: Annotated[Qtd, Field(gt=0)] | None = None
+
+
+class EscolhaItem(BaseModel):
+    """PUT da escolha de um item na etapa 3. Só os campos enviados mudam."""
+
+    decisao: Decisao | None = None
+    vincular_produto_id: int | None = None
+    fator: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=4)] | None = None
+    atualizar_preco: bool | None = None  # item vinculado: também atualizar o preço?
+    cadastro: CadastroRapido | None = None
+    restrita_marca: MarcaRestrita | None = None
+    reducao_confirmada: bool | None = None
+    estoque: EntradaItem | None = None
+
+
+class NovaParcela(BaseModel):
+    """Dec-4: "Adicionar parcela" quando a nota não trouxe duplicatas."""
+
+    vencimento: date
+    valor: Annotated[Centavos, Field(gt=0)]
+    numero: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
+
+
+class Confirmacao(BaseModel):
+    """3.10: o checkbox "Autorizo" é a confirmação."""
+
+    autorizado: bool
+
+
+class Selecao(BaseModel):
+    """Cartão "Sua seleção" (Dec-8)."""
+
+    cadastros: int
+    vinculos: int
+    precos: int
+    reducoes: int
+    entradas: int
+    alteracoes: int
+    pendencias: list[str]
+    pode_aplicar: bool
+
+
+class ItemDecisaoSaida(ItemAnaliseSaida):
+    cadastro: dict[str, Any] | None
+    vincular_produto_id: int | None
+    atualizar_preco: bool
+    entrada: Qtd | None  # o que vai entrar no estoque (None = nada)
+    estoque_entrar: bool
+    pendencia: str | None
+
+
+class DecisaoSaida(BaseModel):
+    nota_id: int
+    estado_nota: str
+    margem_global: Percentual
+    margem_nota: Percentual | None
+    arredondar_precos: bool
+    modo_entrada_estoque: ModoEntradaEstoque
+    estoque_minimo_padrao: Qtd
+    itens: list[ItemDecisaoSaida]  # todos, inclusive os restritos (marcados)
+    parcelas: list[ParcelaSaida]
+    selecao: Selecao
+    rascunho_salvo_em: datetime | None
+
+
+class Aplicado(BaseModel):
+    nota_id: int
+    estado: str
+    cadastros: int
+    vinculos: int
+    precos: int
+    reducoes: int
+    entradas: int

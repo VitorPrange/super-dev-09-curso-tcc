@@ -8,6 +8,7 @@
     <!-- PLACEHOLDER: busca na SEFAZ chega no encontro 10 -->
     <span class="btn disabled" title="A busca automática na SEFAZ chega no encontro 10"><app-icon name="refresh" />Buscar notas agora</span>
   </div>
+  @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
 
   <div class="totals">
     <div class="card metric"><div class="row sb"><span class="small mut">Aguardando você</span><app-icon name="clock" class="amb" /></div><div class="num">{{ resumo.value()?.pendentes ?? '…' }}</div><span class="small mut">{{ resumo.value()?.nao_abertas ?? 0 }} ainda não abertas</span></div>

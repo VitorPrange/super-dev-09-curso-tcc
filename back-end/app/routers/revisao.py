@@ -5,23 +5,33 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import DbSession
-from app.models import Configuracao, Nota, RascunhoNota
-from app.models.enums import EstadoNota, TipoHistorico
+from app.models import Categoria, Configuracao, Nota, Parcela, Produto, RascunhoNota
+from app.models.enums import EstadoNota, SituacaoParcela, TipoHistorico
+from app.schemas.nota import ParcelaSaida
 from app.schemas.revisao import (
     AcaoPreco,
+    Aplicado,
     AnaliseSaida,
+    Confirmacao,
     Contadores,
+    DecisaoSaida,
+    EscolhaItem,
     ItemAnaliseSaida,
+    ItemDecisaoSaida,
     MargemNota,
+    NovaParcela,
     ProdutoCasado,
+    Selecao,
 )
 from app.seguranca import UsuarioAtual, usuario_atual
+from app.servicos import aplicar as aplicar_svc
 from app.servicos import historico, restrita
-from app.servicos.analise import Analise, ItemAnalisado, analisar, carregar_nota
+from app.servicos.analise import Analise, CasadoPor, Decisao, ItemAnalisado, analisar, carregar_nota
 from app.servicos.preco import EstadoItem
 
 router = APIRouter(prefix="/api/notas", tags=["revisão da nota"], dependencies=[Depends(usuario_atual)])
@@ -184,3 +194,172 @@ def nao_restrito(nota_id: int, item_id: int, db: DbSession, usuario: UsuarioAtua
         salvar(r)
     db.commit()
     return item_saida(_achar(analisar(db, nota), item_id))
+
+
+# --- Etapa 3: Você decide (encontro 6) ---
+
+
+def decisao_saida(db: Session, a: Analise) -> DecisaoSaida:
+    plano = aplicar_svc.montar_plano(a)
+    itens = []
+    for p in plano.itens:
+        i = p.analisado
+        e = i.escolha
+        itens.append(
+            ItemDecisaoSaida(
+                **item_saida(i).model_dump(),
+                cadastro=e.get("cadastro"),
+                vincular_produto_id=i.produto.id if i.casado_por is CasadoPor.ESCOLHA and i.produto else None,
+                atualizar_preco=bool(e.get("atualizar_preco")),
+                entrada=p.entrada,
+                estoque_entrar=(e.get("estoque") or {}).get("entrar", True),
+                pendencia=p.pendencia,
+            )
+        )
+    r = db.get(RascunhoNota, a.nota.id)
+    return DecisaoSaida(
+        nota_id=a.nota.id, estado_nota=a.nota.estado,
+        margem_global=a.config.margem_global, margem_nota=a.nota.margem_nota,
+        arredondar_precos=a.config.arredondar_precos,
+        modo_entrada_estoque=a.config.modo_entrada_estoque,
+        estoque_minimo_padrao=a.config.estoque_minimo_padrao,
+        itens=itens,
+        parcelas=[ParcelaSaida.model_validate(pa) for pa in a.nota.parcelas],
+        selecao=Selecao(
+            cadastros=plano.cadastros, vinculos=plano.vinculos, precos=plano.precos,
+            reducoes=plano.reducoes, entradas=plano.entradas, alteracoes=plano.alteracoes,
+            pendencias=plano.pendencias, pode_aplicar=plano.pode_aplicar,
+        ),
+        rascunho_salvo_em=r.salvo_em if r else None,
+    )
+
+
+@router.get("/{nota_id}/decisao")
+def decisao(nota_id: int, db: DbSession) -> DecisaoSaida:
+    """Etapa 3: itens com a decisão atual, entrada de estoque, parcelas e "Sua seleção"."""
+    return decisao_saida(db, analisar(db, nota_em_revisao(db, nota_id)))
+
+
+@router.put("/{nota_id}/itens/{item_id}/escolha")
+def escolher(nota_id: int, item_id: int, dados: EscolhaItem, db: DbSession) -> DecisaoSaida:
+    """Dec-1, Dec-2, Dec-3, Dec-11 e N2. Grava só no rascunho; nada muda no catálogo."""
+    nota = nota_em_revisao(db, nota_id)
+    atual = _achar(analisar(db, nota), item_id)
+    enviados = dados.model_fields_set
+    novo = aplicar_svc.eh_novo(atual)
+
+    if "decisao" in enviados and dados.decisao is not None:
+        if novo and dados.decisao not in aplicar_svc.ITENS_NOVOS:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Item novo: escolha cadastrar, vincular ou não cadastrar")
+        if not novo and dados.decisao not in (Decisao.ATUALIZAR, Decisao.MANTER):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Item já cadastrado: escolha atualizar ou manter o preço")
+    if dados.vincular_produto_id is not None:
+        p = db.get(Produto, dados.vincular_produto_id)
+        if p is None or not p.ativo or not restrita.pode_ver(db, p):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Produto para vincular não encontrado")
+    if dados.cadastro is not None:
+        c = dados.cadastro
+        if c.categoria_id is not None and db.get(Categoria, c.categoria_id) is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Categoria não encontrada")
+        if c.codigo_barras:
+            outro = db.scalar(select(Produto).where(Produto.codigo_barras == c.codigo_barras))
+            if outro is not None:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    {"mensagem": f"Código de barras já usado por {outro.nome}", "produto_id": outro.id},
+                )
+
+    r = rascunho(db, nota_id)
+    e = escolha_do_item(r, item_id)
+    for campo in enviados:
+        valor = getattr(dados, campo)
+        if valor is None:
+            e.pop(campo, None)
+        elif campo in ("cadastro", "estoque"):
+            e[campo] = (e.get(campo) or {}) | valor.model_dump(mode="json", exclude_unset=True)
+        elif campo == "fator":
+            e[campo] = str(valor)
+        else:
+            e[campo] = valor.value if hasattr(valor, "value") else valor
+    if e.get("decisao") != Decisao.VINCULAR:
+        e.pop("vincular_produto_id", None)
+    if e.get("restrita_marca") == "AUTO":
+        e.pop("restrita_marca")
+    # Dec-11: o que muda o preço proposto pede nova confirmação de redução.
+    if enviados & {"decisao", "vincular_produto_id", "fator", "atualizar_preco"} and "reducao_confirmada" not in enviados:
+        e.pop("reducao_confirmada", None)
+    salvar(r)
+    db.commit()
+    return decisao_saida(db, analisar(db, nota))
+
+
+@router.post("/{nota_id}/rascunho")
+def salvar_rascunho(nota_id: int, db: DbSession) -> DecisaoSaida:
+    """N7 "Revisar depois": a nota fica como rascunho, com as escolhas guardadas."""
+    nota = nota_em_revisao(db, nota_id)
+    salvar(rascunho(db, nota_id))
+    nota.estado = EstadoNota.RASCUNHO
+    db.commit()
+    return decisao_saida(db, analisar(db, nota))
+
+
+@router.post("/{nota_id}/parcelas", status_code=status.HTTP_201_CREATED)
+def adicionar_parcela(nota_id: int, dados: NovaParcela, db: DbSession) -> DecisaoSaida:
+    """Dec-4: parcela lançada à mão; vira conta a pagar só quando a nota for aplicada."""
+    nota = nota_em_revisao(db, nota_id)
+    nota.parcelas.append(
+        Parcela(
+            numero=dados.numero, vencimento=dados.vencimento, valor=dados.valor,
+            situacao=SituacaoParcela.PREVISTA, fornecedor_id=nota.fornecedor_id, do_xml=False,
+        )
+    )
+    db.commit()
+    return decisao_saida(db, analisar(db, nota))
+
+
+@router.delete("/{nota_id}/parcelas/{parcela_id}")
+def remover_parcela(nota_id: int, parcela_id: int, db: DbSession) -> DecisaoSaida:
+    nota = nota_em_revisao(db, nota_id)
+    pa = next((p for p in nota.parcelas if p.id == parcela_id), None)
+    if pa is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Parcela não encontrada nesta nota")
+    if pa.do_xml:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Parcela que veio no XML não pode ser removida")
+    nota.parcelas.remove(pa)
+    db.delete(pa)
+    db.commit()
+    return decisao_saida(db, analisar(db, nota))
+
+
+@router.post("/{nota_id}/aplicar")
+def aplicar(nota_id: int, dados: Confirmacao, db: DbSession, usuario: UsuarioAtual) -> Aplicado:
+    """3.10: tudo ou nada. Qualquer erro desfaz a transação ("Nada foi aplicado", Dec-10)."""
+    if not dados.autorizado:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Marque a autorização para aplicar")
+    nota = nota_em_revisao(db, nota_id)
+    plano = aplicar_svc.montar_plano(analisar(db, nota))
+    try:
+        aplicar_svc.aplicar(db, plano, usuario)
+        db.commit()
+    except aplicar_svc.NaoPodeAplicar as erro:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {"mensagem": f"Nada foi aplicado. {erro.mensagem}.", "pendencias": erro.pendencias},
+        ) from erro
+    except Exception:
+        db.rollback()
+        raise
+    return Aplicado(
+        nota_id=nota.id, estado=nota.estado, cadastros=plano.cadastros, vinculos=plano.vinculos,
+        precos=plano.precos, reducoes=plano.reducoes, entradas=plano.entradas,
+    )
+
+
+@router.post("/{nota_id}/rejeitar")
+def rejeitar(nota_id: int, db: DbSession, usuario: UsuarioAtual) -> dict[str, Any]:
+    """N7 "Rejeitar todas as propostas"."""
+    nota = nota_em_revisao(db, nota_id)
+    aplicar_svc.rejeitar(db, nota, usuario)
+    db.commit()
+    return {"nota_id": nota.id, "estado": nota.estado}

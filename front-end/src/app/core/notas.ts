@@ -215,3 +215,103 @@ export class RevisaoService {
     return this.http.post<ItemAnalise>(`${this.url}/${nota}/itens/${item}/nao-restrito`, {});
   }
 }
+
+// ---------- Etapa 3: Você decide ----------
+
+export type MarcaRestrita = 'AUTO' | 'RESTRITO' | 'NAO_RESTRITO';
+export type ModoEntrada = 'AUTOMATICA' | 'POR_ITEM' | 'MANUAL';
+
+export interface CadastroRapido {
+  nome?: string | null;
+  categoria_id?: number | null;
+  unidade_venda?: string | null;
+  codigo_barras?: string | null;
+  estoque_minimo?: number | null;
+}
+
+export interface ItemDecisao extends ItemAnalise {
+  cadastro: CadastroRapido | null;
+  vincular_produto_id: number | null;
+  atualizar_preco: boolean;
+  entrada: number | null;
+  estoque_entrar: boolean;
+  pendencia: string | null;
+}
+
+export interface Parcela {
+  id: number;
+  numero: string | null;
+  vencimento: string;
+  valor: number;
+  situacao: string;
+  do_xml: boolean;
+}
+
+export interface Selecao {
+  cadastros: number;
+  vinculos: number;
+  precos: number;
+  reducoes: number;
+  entradas: number;
+  alteracoes: number;
+  pendencias: string[];
+  pode_aplicar: boolean;
+}
+
+export interface DecisaoNota {
+  nota_id: number;
+  estado_nota: EstadoNota;
+  margem_global: number;
+  margem_nota: number | null;
+  arredondar_precos: boolean;
+  modo_entrada_estoque: ModoEntrada;
+  estoque_minimo_padrao: number;
+  itens: ItemDecisao[];
+  parcelas: Parcela[];
+  selecao: Selecao;
+  rascunho_salvo_em: string | null;
+}
+
+export interface EscolhaItem {
+  decisao?: Decisao | null;
+  vincular_produto_id?: number | null;
+  fator?: number | null;
+  atualizar_preco?: boolean | null;
+  cadastro?: CadastroRapido | null;
+  restrita_marca?: MarcaRestrita | null;
+  reducao_confirmada?: boolean | null;
+  estoque?: { entrar?: boolean; quantidade?: number | null } | null;
+}
+
+/** Item que o sistema não casou sozinho: cadastrar, vincular ou não cadastrar. */
+export function itemNovo(i: ItemAnalise): boolean {
+  return i.produto === null || i.casado_por === 'ESCOLHA';
+}
+
+@Service()
+export class DecisaoService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API_URL}/notas`;
+
+  carregar(nota: number): Observable<DecisaoNota> {
+    return this.http.get<DecisaoNota>(`${this.url}/${nota}/decisao`);
+  }
+  escolher(nota: number, item: number, corpo: EscolhaItem): Observable<DecisaoNota> {
+    return this.http.put<DecisaoNota>(`${this.url}/${nota}/itens/${item}/escolha`, corpo);
+  }
+  rascunho(nota: number): Observable<DecisaoNota> {
+    return this.http.post<DecisaoNota>(`${this.url}/${nota}/rascunho`, {});
+  }
+  adicionarParcela(nota: number, vencimento: string, valor: number): Observable<DecisaoNota> {
+    return this.http.post<DecisaoNota>(`${this.url}/${nota}/parcelas`, { vencimento, valor });
+  }
+  removerParcela(nota: number, parcela: number): Observable<DecisaoNota> {
+    return this.http.delete<DecisaoNota>(`${this.url}/${nota}/parcelas/${parcela}`);
+  }
+  aplicar(nota: number): Observable<{ nota_id: number; estado: EstadoNota }> {
+    return this.http.post<{ nota_id: number; estado: EstadoNota }>(`${this.url}/${nota}/aplicar`, { autorizado: true });
+  }
+  rejeitar(nota: number): Observable<{ nota_id: number; estado: EstadoNota }> {
+    return this.http.post<{ nota_id: number; estado: EstadoNota }>(`${this.url}/${nota}/rejeitar`, {});
+  }
+}

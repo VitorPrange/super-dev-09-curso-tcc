@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { EstadoNota, FiltroNotas, NOME_ESTADO, NotaLinha, NotasService, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
@@ -26,6 +26,8 @@ export class Notas {
   readonly estado = input<string>();
 
   readonly chip = signal<Chip>('TODAS');
+  /** Aviso vindo de outra tela (ex.: "Rascunho salvo", N7). */
+  readonly aviso = signal<string | null>((inject(Router).currentNavigation()?.extras.state?.['aviso'] as string | undefined) ?? null);
   readonly busca = signal('');
   readonly de = signal('');
   readonly ate = signal('');

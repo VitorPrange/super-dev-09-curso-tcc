@@ -42,3 +42,14 @@ Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
 25. **Regras "palavra na descrição" e "fornecedor" começam desligadas** (as outras três, ligadas). Mudar regras não remarca produtos sozinho: é preciso "Reaplicar" (há uma prévia de quantos mudam).
 26. **Rascunho da revisão:** as escolhas por item (preço manual, terminar em, marca "não é restrito" de item novo) ficam salvas no banco desde já, sem botão "Salvar". O estado da nota só vira "Rascunho" quando você salvar a decisão (encontro 6).
 27. **"Terminar em" usa o preço calculado (sem arredondamento):** R$ 109,85 terminar em ,90 → R$ 109,90. Se o calculado for R$ 109,95 e você escolher ,50, fica R$ 109,50 (pode ser menor). Ok, ou deve sempre subir?
+
+## Encontro 6 — Você decide e aplicar
+
+28. **Escolhas salvas na hora:** cada clique da etapa 3 (cadastrar, vincular, manter, quantidade…) já fica no rascunho do banco. Por isso a janela "Você tem escolhas não salvas" (N7) não existe: nada se perde ao sair. "Revisar depois" só muda o estado para Rascunho e volta à lista com o aviso. Ok?
+29. **Quando "Confirmar e aplicar" habilita:** o mapa diz "pelo menos 1 alteração" (cadastro, vínculo ou preço). Uma nota em que nada muda de preço mas a mercadoria entra no estoque ficaria presa. Deixei habilitar também quando há **entrada de estoque ou parcelas**. O número do botão continua contando só cadastros + vínculos + preços. (`app/servicos/aplicar.py`, procure `PLACEHOLDER`.)
+30. **Item casado pelo código de barras:** ao aplicar, o sistema cria o vínculo fornecedor + código do fornecedor, para a próxima nota casar pelo vínculo. O último custo do produto é atualizado em todo item aplicado (exceto "Não cadastrar").
+31. **Item vinculado a produto existente:** o preço **não** muda por padrão; há uma caixa "Atualizar também o preço". Reduzir exige confirmação, como nos outros.
+32. **Cadastro rápido:** o preço do produto novo é o sugerido (ou o manual, se você editar pelo menu ⋯ na etapa 2). A unidade de venda vem da unidade da nota quando o fator é 1; com outro fator vem "UN". O código de barras da nota só é usado sozinho com fator 1 (N2).
+33. **Parcelas:** as que vieram no XML não podem ser removidas; as adicionadas à mão podem, até aplicar. Ao aplicar viram contas "Abertas"; ao rejeitar, "Canceladas".
+34. **Aviso de "nome parecido"** do N2 (já existe "Sal mineral 25 kg") ainda **não** foi feito. Precisa?
+35. **Falha ao aplicar:** a transação é desfeita inteira (testado: erro no 2º item desfaz o preço do 1º). A tela mostra "Nada foi aplicado" com "Tentar de novo".

@@ -67,6 +67,7 @@ class ParcelaSaida(DoBanco):
     paga_em: date | None
     valor_pago: int | None
     forma_pagamento: str | None
+    do_xml: bool = False
 
 
 class NotaDetalhe(NotaLinha):

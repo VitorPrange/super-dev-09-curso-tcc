@@ -125,7 +125,7 @@ def importar(
     nota.parcelas = [
         Parcela(
             numero=d.numero, vencimento=d.vencimento, valor=d.valor,
-            situacao=SituacaoParcela.PREVISTA, fornecedor_id=nota.fornecedor_id,
+            situacao=SituacaoParcela.PREVISTA, fornecedor_id=nota.fornecedor_id, do_xml=True,
         )
         for d in lida.duplicatas
     ]

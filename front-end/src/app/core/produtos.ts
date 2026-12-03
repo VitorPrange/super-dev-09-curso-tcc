@@ -73,6 +73,10 @@ export class ProdutosService {
     return this.http.post<ProdutoLinha>(`${API_URL}/produtos/${id}/reativar`, {});
   }
 
+  codigoInterno(): Observable<{ codigo_barras: string }> {
+    return this.http.post<{ codigo_barras: string }>(`${API_URL}/produtos/codigo-interno`, {});
+  }
+
   categorias(): Observable<Categoria[]> {
     return this.http.get<Categoria[]>(`${API_URL}/categorias`);
   }

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, String, false as sa_false, true as sa_true
+from sqlalchemy import CheckConstraint, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import MYSQL_TABLE_OPTS, Base
@@ -46,10 +46,10 @@ class Configuracao(Base):
     # C8 — Vendas restritas: opção de visibilidade e liga/desliga de cada regra.
     # Padrões do mapa: A1–A3 ligadas, A4 e A5 (menos precisas) desligadas.
     mostrar_restritos: Mapped[bool] = mapped_column(default=True)
-    regra_ncm_ativa: Mapped[bool] = mapped_column(default=True, server_default=sa_true())
-    regra_categoria_ativa: Mapped[bool] = mapped_column(default=True, server_default=sa_true())
-    regra_lista_ativa: Mapped[bool] = mapped_column(default=True, server_default=sa_true())
-    regra_palavra_ativa: Mapped[bool] = mapped_column(default=False, server_default=sa_false())
-    regra_fornecedor_ativa: Mapped[bool] = mapped_column(default=False, server_default=sa_false())
+    regra_ncm_ativa: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
+    regra_categoria_ativa: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
+    regra_lista_ativa: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
+    regra_palavra_ativa: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    regra_fornecedor_ativa: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
     atualizado_em: Mapped[AtualizadoEm]

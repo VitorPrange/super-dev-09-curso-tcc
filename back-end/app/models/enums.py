@@ -38,6 +38,7 @@ class TipoMovimento(enum.StrEnum):
 class TipoHistorico(enum.StrEnum):
     """Filtro "tipo" do H1."""
 
+    NOTA_APLICADA = "NOTA_APLICADA"
     NOTA_CONCLUIDA = "NOTA_CONCLUIDA"
     NOTA_REJEITADA = "NOTA_REJEITADA"
     NOTA_IMPORTADA = "NOTA_IMPORTADA"

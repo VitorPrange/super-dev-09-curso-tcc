@@ -5,6 +5,8 @@ export const API_URL = 'http://localhost:8000/api';
 export function mensagemDeErro(erro: unknown, padrao = 'Não foi possível concluir. Tente de novo.'): string {
   const detail = (erro as { error?: { detail?: unknown } })?.error?.detail;
   if (typeof detail === 'string') return detail;
+  const mensagem = (detail as { mensagem?: unknown } | undefined)?.mensagem;
+  if (typeof mensagem === 'string') return mensagem;
   if (Array.isArray(detail) && detail.length) return 'Confira os campos destacados.';
   if ((erro as { status?: number })?.status === 0) return 'Sem conexão com o servidor do PAM Agro.';
   return padrao;

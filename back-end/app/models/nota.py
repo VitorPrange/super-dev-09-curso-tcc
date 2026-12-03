@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Numeric, String, UniqueConstraint, text
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Text
@@ -127,6 +127,7 @@ class Parcela(Base):
     valor_pago: Mapped[Centavos | None]
     forma_pagamento: Mapped[str | None] = mapped_column(String(20))
     observacao: Mapped[str | None] = mapped_column(String(300))
+    do_xml: Mapped[bool] = mapped_column(default=False, server_default=text("0"))  # veio em cobr/dup
     criado_em: Mapped[CriadoEm]
 
     nota: Mapped[Nota | None] = relationship(back_populates="parcelas")
