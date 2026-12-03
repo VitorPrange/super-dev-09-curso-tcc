@@ -1,0 +1,21 @@
+# API
+fastapi[standard]
+pydantic-settings
+
+# Banco
+sqlalchemy
+alembic
+pymysql
+cryptography  # PyMySQL precisa dela para o login padrão do MySQL 8 (caching_sha2_password); também lê o .pfx
+
+# Login (tutorial de segurança do FastAPI)
+pyjwt
+pwdlib[argon2]
+
+# NF-e e SEFAZ
+lxml
+apscheduler
+
+# Testes
+pytest
+httpx

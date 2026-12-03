@@ -1,0 +1,49 @@
+from decimal import Decimal
+
+from sqlalchemy import CheckConstraint, String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import MYSQL_TABLE_OPTS, Base
+from app.models.enums import ModoCiencia, ModoEntradaEstoque
+from app.models.tipos import AtualizadoEm, Percentual, Quantidade, enum_coluna
+
+
+class Configuracao(Base):
+    """Linha única (id = 1) com as opções da loja: C1, C2, C4, C5 e C8."""
+
+    __tablename__ = "configuracao"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="linha_unica"),
+        MYSQL_TABLE_OPTS,
+    )
+
+    # Sem AUTO_INCREMENT: o MySQL não aceita CHECK em coluna auto-incremento.
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False, default=1)
+
+    # C1 — Loja
+    nome_loja: Mapped[str] = mapped_column(String(120), default="")
+    cnpj_loja: Mapped[str | None] = mapped_column(String(14))
+    contato_loja: Mapped[str | None] = mapped_column(String(120))
+
+    # C2 — Preços
+    margem_global: Mapped[Percentual] = mapped_column(default=Decimal("30.00"))
+    arredondar_precos: Mapped[bool] = mapped_column(default=False)
+
+    # C4 — Estoque e vendas
+    modo_entrada_estoque: Mapped[ModoEntradaEstoque] = mapped_column(
+        enum_coluna(ModoEntradaEstoque), default=ModoEntradaEstoque.POR_ITEM
+    )
+    permitir_saldo_negativo: Mapped[bool] = mapped_column(default=False)
+    pedir_forma_pagamento: Mapped[bool] = mapped_column(default=True)
+    estoque_minimo_padrao: Mapped[Quantidade] = mapped_column(default=Decimal("0"))
+
+    # C5 — SEFAZ
+    modo_ciencia: Mapped[ModoCiencia] = mapped_column(
+        enum_coluna(ModoCiencia), default=ModoCiencia.MANUAL
+    )
+    dias_lembrete_manifestacao: Mapped[int] = mapped_column(default=30)
+
+    # C8 — Vendas restritas
+    mostrar_restritos: Mapped[bool] = mapped_column(default=True)
+
+    atualizado_em: Mapped[AtualizadoEm]

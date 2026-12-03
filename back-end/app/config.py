@@ -1,0 +1,27 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# back-end/ (a pasta acima de app/), onde fica o .env
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    database_url: str
+    database_url_test: str = ""
+    jwt_secret: str = ""
+    jwt_expira_minutos: int = 480
+    certificado_path: Path = Path("secrets/certificado.pfx")
+    certificado_senha: str = ""
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
