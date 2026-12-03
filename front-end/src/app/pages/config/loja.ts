@@ -1,6 +1,18 @@
-import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, effect, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import { API_URL, mensagemDeErro } from '../../core/api';
+import { AuthService } from '../../core/auth';
+import { formatarCnpj } from '../../core/financeiro';
 import { Icon } from '../../shared/icon';
 import { ConfigNav } from './config-nav';
+
+interface Loja {
+  nome_loja: string;
+  cnpj_loja: string | null;
+  contato_loja: string | null;
+}
 
 /** C1 — Loja e conta. */
 @Component({
@@ -12,29 +24,129 @@ import { ConfigNav } from './config-nav';
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
+      @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
+      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24">
         <h2>Dados da loja</h2>
-        <p class="small mut">Aparecem nas etiquetas impressas.</p>
-        <div class="field"><label>Nome da loja</label><div class="input"><input value="PAM Agro & Pet" /></div></div>
+        <p class="small mut">Aparecem nas etiquetas impressas. O CNPJ confere o destinatário das notas importadas.</p>
+        <div class="field"><label for="l-nome">Nome da loja</label><div class="input"><input id="l-nome" maxlength="120" [value]="nomeLoja()" (input)="nomeLoja.set($any($event.target).value)" /></div></div>
         <div class="grid-2">
-          <div class="field"><label>CNPJ</label><div class="input ro">98.765.432/0001-10</div><span class="hint">Vem do certificado digital.</span></div>
-          <div class="field"><label>Telefone / WhatsApp</label><div class="input"><input value="(47) 99999-0000" /></div></div>
+          <div class="field"><label for="l-cnpj">CNPJ</label><div class="input"><input id="l-cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" [value]="cnpj()" (input)="cnpj.set($any($event.target).value)" /></div>
+            @if (sefazCnpj()) { <span class="hint">No certificado digital: {{ sefazCnpj() }}</span> }</div>
+          <div class="field"><label for="l-contato">Telefone / WhatsApp</label><div class="input"><input id="l-contato" maxlength="120" [value]="contato()" (input)="contato.set($any($event.target).value)" /></div></div>
         </div>
-        <div class="field"><label>Endereço</label><div class="input"><input value="Rua Itajaí, 1200 — Centro, Gaspar/SC" /></div></div>
-        <div class="row"><span class="logo"><app-icon name="sprout" [size]="28" /></span><div class="col g4 grow"><span class="strong">Logomarca</span><span class="small mut">PNG ou SVG, até 1 MB (opcional)</span></div><span class="btn sm">Enviar imagem</span></div>
+        <!-- PLACEHOLDER (dúvida 74): endereço e logomarca não têm campo no banco ainda. -->
       </div>
       <div class="card p24">
         <h2>Sua conta</h2>
         <div class="grid-2">
-          <div class="field"><label>Nome</label><div class="input"><input value="João Almeida" /></div></div>
-          <div class="field"><label>E-mail</label><div class="input"><input value="joao@pamagro.com.br" /></div></div>
+          <div class="field"><label for="u-nome">Nome</label><div class="input"><input id="u-nome" maxlength="120" [value]="nome()" (input)="nome.set($any($event.target).value)" /></div></div>
+          <div class="field"><label for="u-email">E-mail</label><div class="input"><input id="u-email" type="email" maxlength="120" [value]="email()" (input)="email.set($any($event.target).value)" /></div><span class="hint">Também serve para entrar.</span></div>
         </div>
-        <div class="row sb inner"><div class="col g4"><span class="strong">Senha</span><span class="small mut">Trocar a senha chega no TCC 2, com o back-end.</span></div><span class="btn sm disabled">Trocar senha</span></div>
+        @if (!trocando()) {
+          <div class="row sb inner"><div class="col g4"><span class="strong">Senha</span><span class="small mut">Usuário de entrada: {{ usuario.value()?.usuario }}</span></div>
+            <button type="button" class="btn sm" (click)="trocando.set(true)">Trocar senha</button></div>
+        } @else {
+          <form class="inner col g8" (submit)="$event.preventDefault(); trocarSenha(atual, nova, repete)">
+            <div class="grid-2">
+              <div class="field"><label for="s-atual">Senha atual</label><div class="input"><input #atual id="s-atual" type="password" autocomplete="current-password" /></div></div>
+              <div class="field"><label for="s-nova">Senha nova (mín. 8)</label><div class="input"><input #nova id="s-nova" type="password" autocomplete="new-password" minlength="8" /></div></div>
+            </div>
+            <div class="field"><label for="s-rep">Repita a senha nova</label><div class="input"><input #repete id="s-rep" type="password" autocomplete="new-password" /></div></div>
+            <div class="row end"><button type="button" class="btn" (click)="trocando.set(false)">Cancelar</button><button type="submit" class="btn primary">Trocar senha</button></div>
+          </form>
+        }
       </div>
-      <div class="save-bar"><span class="btn">Descartar</span><span class="btn primary">Salvar alterações</span></div>
+      <div class="save-bar"><button type="button" class="btn" (click)="descartar()">Descartar</button>
+        <button type="button" class="btn primary" [disabled]="salvando()" (click)="salvar()">Salvar alterações</button></div>
     </div>
   </div>
 </div>`,
-  styles: `.logo { width: 56px; height: 56px; border-radius: var(--r-card); background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }`,
 })
-export class CfgLoja {}
+export class CfgLoja {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+
+  readonly loja = rxResource({ stream: () => this.http.get<Loja>(`${API_URL}/config/loja`) });
+  readonly usuario = rxResource({ stream: () => this.auth.eu() });
+  readonly sefaz = rxResource({ stream: () => this.http.get<{ certificado_cnpj: string | null }>(`${API_URL}/sefaz/status`) });
+
+  readonly nomeLoja = signal('');
+  readonly cnpj = signal('');
+  readonly contato = signal('');
+  readonly nome = signal('');
+  readonly email = signal('');
+  readonly salvando = signal(false);
+  readonly trocando = signal(false);
+  readonly mensagem = signal<string | null>(null);
+  readonly erro = signal<string | null>(null);
+
+  constructor() {
+    effect(() => this.preencherLoja(this.loja.value()));
+    effect(() => {
+      const u = this.usuario.value();
+      if (u) {
+        this.nome.set(u.nome);
+        this.email.set(u.email ?? '');
+      }
+    });
+  }
+
+  sefazCnpj(): string | null {
+    const c = this.sefaz.value()?.certificado_cnpj;
+    return c ? formatarCnpj(c) : null;
+  }
+
+  private preencherLoja(l: Loja | undefined): void {
+    if (!l) return;
+    this.nomeLoja.set(l.nome_loja);
+    this.cnpj.set(l.cnpj_loja ? formatarCnpj(l.cnpj_loja) : '');
+    this.contato.set(l.contato_loja ?? '');
+  }
+
+  descartar(): void {
+    this.preencherLoja(this.loja.value());
+    const u = this.usuario.value();
+    this.nome.set(u?.nome ?? '');
+    this.email.set(u?.email ?? '');
+    this.erro.set(null);
+  }
+
+  salvar(): void {
+    const cnpj = this.cnpj().replace(/\D/g, '');
+    if (cnpj && cnpj.length !== 14) return this.erro.set('O CNPJ tem 14 dígitos.');
+    if (!this.nome().trim()) return this.erro.set('Informe o seu nome.');
+    this.salvando.set(true);
+    this.erro.set(null);
+    this.mensagem.set(null);
+    forkJoin([
+      this.http.put<Loja>(`${API_URL}/config/loja`, { nome_loja: this.nomeLoja().trim(), cnpj_loja: cnpj || null, contato_loja: this.contato().trim() || null }),
+      this.auth.alterarPerfil(this.nome().trim(), this.email().trim() || null),
+    ]).subscribe({
+      next: ([l, u]) => {
+        this.salvando.set(false);
+        this.loja.set(l);
+        this.usuario.set(u);
+        this.mensagem.set('Alterações salvas.');
+      },
+      error: (e) => {
+        this.salvando.set(false);
+        this.erro.set(mensagemDeErro(e));
+      },
+    });
+  }
+
+  trocarSenha(atual: HTMLInputElement, nova: HTMLInputElement, repete: HTMLInputElement): void {
+    if (nova.value.length < 8) return this.erro.set('A senha nova precisa de pelo menos 8 caracteres.');
+    if (nova.value !== repete.value) return this.erro.set('As duas senhas novas não conferem.');
+    this.erro.set(null);
+    this.auth.trocarSenha(atual.value, nova.value).subscribe({
+      next: () => {
+        atual.value = nova.value = repete.value = '';
+        this.trocando.set(false);
+        this.mensagem.set('Senha trocada.');
+      },
+      error: (e) => this.erro.set(mensagemDeErro(e)),
+    });
+  }
+}

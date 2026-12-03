@@ -76,3 +76,10 @@ def test_trocar_senha(auth: TestClient):
     assert r.status_code == 204
     assert _login(auth, USUARIO_TESTE, SENHA_TESTE).status_code == 401
     assert _login(auth, USUARIO_TESTE, "nova-senha-1").status_code == 200
+
+
+def test_alterar_perfil(auth):
+    r = auth.put("/api/auth/eu", json={"nome": "Dona da loja", "email": "loja@exemplo.com"})
+    assert r.status_code == 200 and r.json()["nome"] == "Dona da loja"
+    assert auth.put("/api/auth/eu", json={"nome": "X", "email": "sem-arroba"}).status_code == 422
+    assert auth.put("/api/auth/eu", json={"nome": "", "email": None}).status_code == 422

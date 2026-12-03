@@ -44,6 +44,14 @@ export class AuthService {
   eu(): Observable<Usuario> {
     return this.http.get<Usuario>(`${API_URL}/auth/eu`);
   }
+
+  alterarPerfil(nome: string, email: string | null): Observable<Usuario> {
+    return this.http.put<Usuario>(`${API_URL}/auth/eu`, { nome, email });
+  }
+
+  trocarSenha(senhaAtual: string, senhaNova: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/trocar-senha`, { senha_atual: senhaAtual, senha_nova: senhaNova });
+  }
 }
 
 /** Coloca o token em toda chamada à API; resposta 401 manda de volta ao login. */
