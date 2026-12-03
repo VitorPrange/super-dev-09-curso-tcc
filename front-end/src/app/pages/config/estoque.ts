@@ -22,7 +22,7 @@ import { ConfigNav } from './config-nav';
       <div class="card p24">
         <h2>Vendas e saldo</h2>
         <div class="setting"><div class="grow"><span class="strong">Permitir saldo negativo</span><p>Desligado: na venda rápida, produto sem saldo suficiente é bloqueado.</p></div><span class="toggle"></span></div>
-        <div class="setting"><div class="grow"><span class="strong">Pedir forma de pagamento ao confirmar a saída</span><p>Dinheiro, Pix, débito, crédito ou outro. (Decisão em aberto: D15)</p></div><span class="toggle on"></span></div>
+        <div class="setting"><div class="grow"><span class="strong">Pedir forma de pagamento ao confirmar a saída</span><p>Ligado: a venda só é confirmada depois de escolher Dinheiro, Pix, débito, crédito ou outro, e o total inteiro fica registrado nessa forma. Desligado: a venda é registrada sem forma de pagamento.</p></div><span class="toggle on"></span></div>
         <div class="setting"><div class="grow"><span class="strong">Estoque mínimo padrão para produtos novos</span><p>"Baixo estoque" = saldo menor ou igual ao mínimo.</p></div><div class="input" style="width:110px"><input value="5" /><span class="suf">un.</span></div></div>
         <div class="setting"><div class="grow"><span class="strong">Som ao ler um código</span><p>Bipe de confirmação na venda rápida (opcional).</p></div><span class="toggle"></span></div>
       </div>

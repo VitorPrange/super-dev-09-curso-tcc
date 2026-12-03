@@ -381,7 +381,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Como se chega:** link "Ver itens ocultos" ao lado do contador "N ocultos" (Itens-3); painel lateral.
 - **Tabela:** Item · Qtd. · Custo unit. · **Motivo da marca** ("NCM da lista", "Categoria restrita", "Lista importada", "Palavra 'x' na descrição", "Fornecedor marcado", "Marcado manualmente") · Ação.
 - **Ações por item:** **"Não é restrito"** (grava a marca manual "Não restrito", que vence as regras; o item volta à lista e é recalculado) · "Manter oculto".
-- **O que acontece com os itens ocultos** (cadastro, preço, estoque) é a decisão D14.
+- **Os itens ocultos são processados como os outros (D14):** cadastro, sugestão de preço e entrada no estoque seguem as mesmas regras; só ficam fora da lista principal. Este painel só existe com a opção "Mostrar itens de venda restrita" ligada (C8).
 
 ### 5.B Produtos e estoque
 
@@ -437,13 +437,14 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
   - **Lista da venda:** Produto · Qtd. (editável, com + e −) · Preço unit. · Subtotal · remover. A linha **recém-lida é destacada** (cor por 1 a 2 segundos e rolagem até ela). Ler o mesmo código de novo soma 1 à quantidade.
   - **Rodapé fixo:** nº de itens, **Total da venda** em destaque, "Confirmar saída", "Limpar tudo".
   - Painel lateral (P2) "Últimas saídas de hoje", com "Estornar".
-- **Confirmação:** janela "Confirmar saída de N itens — Total R$ X", com Forma de pagamento (Dinheiro, Pix, Cartão de débito, Cartão de crédito, Outro; ligada pela opção de C4) e Observação opcional. Botões: Cancelar · Confirmar saída.
-- **O que acontece ao confirmar:** (1) baixa o estoque de cada item (movimentação "Saída por leitor (venda)"); (2) cria a **entrada no financeiro** (valor total, data e hora, forma de pagamento, origem "Venda"); (3) grava no histórico; (4) limpa a tela e mostra "Saída registrada — R$ 345,00".
+- **Confirmação:** janela "Confirmar saída de N itens — Total R$ X", com **Forma de pagamento** (uma entre Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro) e Observação opcional. Com a opção "Pedir forma de pagamento" de C4 ligada (padrão), a escolha é obrigatória e "Confirmar saída" só habilita depois dela; desligada, a janela não pede a forma. Botões: Cancelar · Confirmar saída.
+- **Forma de pagamento (D15, fechada):** o **total inteiro** da venda é registrado como pago na forma escolhida (ex.: total R$ 10,00 com Dinheiro → R$ 10,00 pagos em dinheiro). Não há pagamento dividido entre formas. "Outro" cobre casos imprevistos.
+- **O que acontece ao confirmar:** (1) baixa o estoque de cada item (movimentação "Saída por leitor (venda)"); (2) cria a **entrada no financeiro** (valor total, data e hora, forma de pagamento escolhida, origem "Venda"); (3) grava no histórico; (4) limpa a tela e mostra "Saída registrada — R$ 345,00".
 - **Casos especiais:**
   - **Código não encontrado:** aviso "Código 789… não cadastrado" com "Cadastrar produto com este código" (abre P3 já preenchido) ou "Ignorar".
   - **Saldo insuficiente:** aviso na linha com o saldo atual; bloqueia a confirmação, a menos que "Permitir saldo negativo" esteja ligado.
-  - **Produto de venda restrita:** selo e aviso na linha ("Produto de venda restrita"), com a ação exata a definir em D14.
-  - **Preço:** usa o preço de venda atual; desconto é a decisão D15.
+  - **Produto de venda restrita:** vende normalmente (D14). A busca por nome só o mostra com o filtro "Venda restrita", que depende da opção de C8. Se o leitor aceita o código com a opção desligada ainda está a confirmar (D14, detalhe).
+  - **Preço:** usa o preço de venda atual; desconto ainda não decidido (proposta: não).
 - **Estornar uma saída (P2):** gera movimentações inversas e um lançamento financeiro de estorno; nunca apaga o registro original.
 - **Estados:** lista vazia ("Aguardando leitura") · erro ao confirmar (nada é gravado, botão "Tentar de novo").
 
@@ -519,8 +520,8 @@ Lista (nome, nº de produtos), criar, renomear, desativar; categoria com produto
 
 - **Entrada de estoque pela nota** (grupo de opções com o texto de cada uma, conforme a tabela de 3.6): Automática · Por item (recomendado) · Manual.
 - **Permitir saldo negativo** (desligado por padrão; "Na venda rápida, produto sem saldo suficiente será bloqueado").
+- **Pedir forma de pagamento ao confirmar a saída** (**ligado por padrão**; existe para casos imprevistos). Desligado: a venda é registrada sem forma de pagamento.
 - **Estoque mínimo padrão** para produtos novos; regra de "baixo estoque" (saldo menor ou igual ao mínimo).
-- **Pedir forma de pagamento ao confirmar a saída** (ligado por padrão).
 - Som ao ler (P3).
 
 #### C5 — Conexão com a SEFAZ `[NOVA]` · `[TCC 2]` · P3 (casca no TCC 1) · `/configuracoes/sefaz`
@@ -560,7 +561,10 @@ Quais avisos aparecem no sino; e-mail (`[TCC 2]`).
   3. Ao salvar uma regra nova ou alterada: o sistema mostra quantos produtos já cadastrados passariam a ser marcados e pergunta "Reaplicar aos produtos cadastrados?" antes de confirmar.
 - **Transparência (obrigatória, porque a regra é automática e esconde itens):** cada produto marcado automaticamente mostra o **motivo**; a revisão da nota mostra "N itens ocultos (venda restrita)" com link para N11; produtos restritos têm selo na lista de produtos e na venda rápida.
 - **Padrões iniciais sugeridos:** A1 e A2 ligadas assim que houver itens configurados; A3 ligada ao importar um arquivo; **A4 e A5 desligadas por padrão**, por serem as menos precisas (risco de esconder um item que não é restrito e nunca atualizar o preço dele).
-- **O que o sistema faz com o item marcado (D14, em aberto):** no Figma ele não aparece na lista de itens extraídos; falta definir se é ignorado por completo ou se só fica fora das sugestões de preço (ainda entrando no estoque, por exemplo).
+- **O que o sistema faz com o item marcado (D14, fechada):** **nada de diferente.** O item restrito é cadastrado, recebe sugestão de preço, entra no estoque e é vendido como qualquer outro. A única diferença é a **visibilidade**:
+  - Não aparece nas listas e buscas (produtos, estoque, revisão da nota, busca por nome na venda rápida), a não ser pelo filtro **"Venda restrita"**.
+  - Interruptor **"Mostrar itens de venda restrita"** nesta tela, **ligado por padrão**. Ligado: o filtro existe e os itens podem ser vistos por ele. Desligado: o filtro some e os itens restritos **não podem ser vistos de forma nenhuma**.
+  - A confirmar: com o interruptor desligado, o que a revisão da nota faz com o item restrito (segue a proposta padrão sem revisão?) e se o leitor da venda rápida ainda aceita o código dele.
 - **Atenção:** a regra de quem pode vender o quê, e com quais exigências, vem de legislação específica que **não foi verificada** aqui; se o objetivo for conformidade, confirmar na fonte oficial.
 
 ### 5.F Sistema
@@ -590,11 +594,11 @@ Campos com a tag do XML foram conferidos na documentação do layout da NF-e. Ca
 | **Vínculo** | fornecedor · código no fornecedor (cProd) · produto · fator de conversão | USUÁRIO |
 | **Parcela** | nota · número (nDup) · vencimento (dVenc) · valor (vDup) · situação · pago em · forma | XML + USUÁRIO |
 | **MovimentoEstoque** | id · produto · tipo (entrada por nota, saída por leitor, saída manual, ajuste, perda, saldo inicial, estorno) · quantidade · saldo após · origem (nota, venda ou usuário) · data · observação | CALCULADO |
-| **Venda (saída por leitor)** | id · data e hora · itens (produto, quantidade, preço unitário, subtotal) · total · forma de pagamento · estornada (sim/não) | CALCULADO + USUÁRIO |
+| **Venda (saída por leitor)** | id · data e hora · itens (produto, quantidade, preço unitário, subtotal) · total · forma de pagamento (Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro; uma só, cobre o total; vazia se a opção de C4 estiver desligada) · estornada (sim/não) | CALCULADO + USUÁRIO |
 | **Lançamento** | id · tipo (receita/despesa) · categoria financeira · valor · data · descrição · origem (venda, parcela paga ou manual) | CALCULADO + USUÁRIO |
 | **ManifestaçãoFinal** | nota · tipo (confirmação, desconhecimento, não realizada) · justificativa · registrada em | USUÁRIO |
 | **RegistroHistórico** | id · tipo · nota (opcional) · antes/depois · usuário · data e hora | CALCULADO |
-| **Configuração** | margem global · arredondamento (liga/desliga) · categorias · modo de entrada de estoque · saldo negativo · pedir forma de pagamento · estoque mínimo padrão · modo de ciência · dias de lembrete · regras de identificação de venda restrita · conexão com a SEFAZ | USUÁRIO |
+| **Configuração** | margem global · arredondamento (liga/desliga) · categorias · modo de entrada de estoque · saldo negativo · pedir forma de pagamento · mostrar itens de venda restrita · estoque mínimo padrão · modo de ciência · dias de lembrete · regras de identificação de venda restrita · conexão com a SEFAZ | USUÁRIO |
 
 Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais no XML.
 
@@ -647,11 +651,13 @@ Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais 
 | D11 | Margem individual | Por item, via lista em Configurações e menu ⋯; vence a global (3.1) |
 | D12 | Dispositivos | Somente desktop |
 | D13 | Usuários | Um único usuário |
+| D14 | Item restrito | Tratado como qualquer outro (cadastro, preço, estoque, venda). Só fica escondido das listas e buscas; aparece pelo filtro "Venda restrita" se a opção "Mostrar itens de venda restrita" (C8, ligada por padrão) estiver ligada; desligada, não aparece em lugar nenhum |
+| D15 | Pagamento na venda rápida | Uma forma por venda: Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro. O total inteiro é registrado na forma escolhida; sem divisão. "Outro" e a opção "Pedir forma de pagamento" (C4, ligada por padrão) ficam para casos imprevistos |
 
 ### 9.2 Ainda em aberto
 
-- **D14 — O que fazer com o item restrito na nota.** Hoje ele some da lista. Opções: (a) ignorado por completo (sem cadastro, preço ou estoque); (b) fora das sugestões de preço, mas entrando no estoque; (c) aparece em uma lista separada. E, na venda rápida, qual alerta aparece ao ler um produto restrito.
-- **D15 — Venda rápida.** Forma de pagamento obrigatória ao confirmar (proposta: sim, ligável em C4)? Haverá desconto na venda (proposta: não, por enquanto)?
+- **D14 (detalhe):** com "Mostrar itens de venda restrita" desligada, o que a revisão da nota faz com o item restrito, e se o leitor da venda rápida ainda aceita o código dele.
+- **D15 (detalhe):** haverá desconto na venda (proposta: não)?
 - **D16 — Manifestação final.** Se a loja é obrigada, qual o prazo exato e quem registra (você ou o contador). Depende do texto completo da NT 2020.001 e do contador.
 
 ---

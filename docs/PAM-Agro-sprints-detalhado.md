@@ -202,7 +202,7 @@ Angular. Só telas, nada funcional. Apresentação toda sexta.
   - Aviso "Código 789… não cadastrado" com "Cadastrar produto" e "Ignorar".
   - Linha com "Saldo insuficiente".
   - Linha com selo "Venda restrita".
-  - Modal "Confirmar saída de 4 itens — Total R$ 345,00" com forma de pagamento e observação.
+  - Modal "Confirmar saída de 4 itens — Total R$ 345,00" com forma de pagamento (Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro; uma só, o total todo vai para a forma escolhida) e observação.
   - Aviso "Saída registrada — R$ 345,00".
   - Painel lateral "Últimas saídas de hoje" com "Estornar".
 
@@ -263,12 +263,13 @@ Angular. Só telas, nada funcional. Apresentação toda sexta.
 ### 31. Configurações → Estoque e vendas (C4)
 - Opções de entrada de estoque pela nota (Automática · Por item (recomendado) · Manual), cada uma com seu texto explicativo.
 - Interruptor "Permitir saldo negativo".
+- Interruptor "Pedir forma de pagamento ao confirmar a saída" (ligado por padrão).
 - Estoque mínimo padrão.
-- Interruptor "Pedir forma de pagamento ao confirmar a saída".
 
 ### 32. Configurações → Vendas restritas (C8)
 - 5 regras com interruptor: NCM (lista de códigos), Categoria (lista marcável), Lista importada (botão "Importar CSV"), Palavras na descrição (lista), Fornecedor (lista). Palavras e Fornecedor aparecem desligadas.
 - Texto "A marca manual no produto sempre vence".
+- Interruptor "Mostrar itens de venda restrita" (ligado). Texto: ligado, os itens aparecem pelo filtro "Venda restrita"; desligado, não aparecem em lugar nenhum. O item restrito é cadastrado, precificado, entra no estoque e é vendido como os outros.
 - Modal "Esta regra marcaria 12 produtos já cadastrados. Reaplicar?".
 
 ### 33. Configurações → Loja e conta (C1)

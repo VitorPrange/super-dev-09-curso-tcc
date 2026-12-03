@@ -13,6 +13,12 @@ import { ConfigNav } from './config-nav';
     <app-config-nav />
     <div class="cfg-body">
       <div class="card p24">
+        <h2>Visibilidade</h2>
+        <div class="setting"><div class="grow"><span class="strong">Mostrar itens de venda restrita</span><p>Ligado: os itens restritos ficam fora das listas e buscas, mas aparecem pelo filtro "Venda restrita". Desligado: o filtro some e os itens restritos não podem ser vistos de forma nenhuma.</p></div><span class="toggle on"></span></div>
+        <p class="small mut">Fora isso, o item restrito é tratado como qualquer outro: é cadastrado, recebe sugestão de preço, entra no estoque e é vendido normalmente.</p>
+      </div>
+
+      <div class="card p24">
         <h2>Regras automáticas de venda restrita</h2>
         <p class="small mut">Um produto é marcado como restrito se qualquer regra ligada bater. As regras rodam ao importar uma nota, ao cadastrar um produto e ao salvar uma regra.</p>
 
@@ -26,7 +32,7 @@ import { ConfigNav } from './config-nav';
           <div class="chips"><span class="chip on">Medicamentos</span><span class="chip">Defensivos</span><span class="chip">Pet</span></div>
         </div>
         <div class="option" style="flex-direction:column">
-          <div class="row" style="width:100%"><span class="toggle"></span><div class="grow"><span class="strong">Lista importada (CSV)</span> <span class="badge sm">Precisão alta</span></div><span class="btn sm"><app-icon name="upload" [size]="15" />Importar arquivo</span></div>
+          <div class="row" style="width:100%"><span class="toggle"></span><div class="grow"><span class="strong">Lista importada (CSV)</span> <span class="badge sm">Precisão alta</span></div><span class="btn sm"><app-icon name="upload" [size]="15" />Importar CSV</span></div>
           <span class="small mut">Códigos de barras ou códigos de produto. A fonte e a atualização da lista precisam ser definidas.</span>
         </div>
         <div class="option" style="flex-direction:column">
@@ -48,8 +54,8 @@ import { ConfigNav } from './config-nav';
 
       <div class="card">
         <h3>Transparência</h3>
-        <p class="small mut">Todo produto marcado automaticamente mostra o motivo. Na revisão da nota aparece "N itens ocultos (venda restrita)", e os produtos restritos têm selo na lista de produtos e na venda rápida. A marca manual ("Restrito" ou "Não restrito") sempre vence as regras.</p>
-        <div class="alert warn"><app-icon name="alert" /><span>Em aberto (D14): o que o sistema faz com o item restrito da nota. A regra legal de quem pode vender o quê não foi verificada.</span></div>
+        <p class="small mut">Todo produto marcado automaticamente mostra o motivo. Na revisão da nota aparece "N itens ocultos (venda restrita)", e os produtos restritos têm selo quando aparecem pelo filtro. A marca manual ("Restrito" ou "Não restrito") sempre vence as regras.</p>
+        <div class="alert warn"><app-icon name="alert" /><span>A regra legal de quem pode vender o quê não foi verificada.</span></div>
       </div>
       <div class="save-bar"><span class="btn">Descartar</span><span class="btn primary">Salvar regras</span></div>
     </div>
