@@ -31,9 +31,10 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 6. ✅ **Código de barras só com números** (de 8 a 14 dígitos). Você confirmou que é só número mesmo.
 
-7. ❓ **Código interno (explicação).** Alguns produtos não têm código de barras: ração a granel, produto que você mesmo embala, coisa feita na loja. Para esses, o botão **"Gerar código interno"** no cadastro do produto cria um código de barras próprio da loja, para dar para bipar no leitor da Venda rápida (imprimindo o código numa etiqueta, por exemplo).
-   - O código tem 13 números e começa com **2** (`2000000000015`, `2000000000022`, ...). O padrão de código de barras reserva os códigos que começam com 2 para uso dentro da loja, então nunca vão bater com o código de um produto de fábrica.
-   - **Pergunta:** isso serve para você? Se você nunca vende produto sem código de barras, posso esconder o botão.
+7. ✅ **Código interno: saiu.** Você explicou que não precisa: a ração a granel já sai da balança com etiqueta e código de barras, e o produto embalado na loja sem código é achado pela busca. O botão "Gerar código interno" foi tirado do cadastro do produto e da revisão da nota. Como fica na **Venda rápida**:
+   - Clique em **"Buscar produto pelo nome"** e digite parte do nome.
+   - Cada clique no produto achado soma 1 na venda (a busca fica aberta e mostra "2 na venda", "3 na venda"...).
+   - Para kg ou litro, digite a quantidade direto na linha do item (ex.: 2,5).
 
 8. ✅ **Estoque com casas decimais.** Você aprovou e pediu a opção de trocar para inteiro. Feito:
    - **Configurações > Estoque e vendas > Quantidades só em números inteiros.**
@@ -43,13 +44,9 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 9. ✅ **Selos de estoque.** "Estoque baixo" aparece quando o saldo é maior que zero e menor ou igual ao mínimo. "Sem estoque" aparece com saldo zero ou negativo. Você aprovou.
 
-10. ❓ **Produto de venda restrita escondido** (era a dúvida da "opção C8"). Com o interruptor **Configurações > Vendas restritas > Mostrar itens de venda restrita** desligado:
-    - os produtos restritos (ex.: defensivos agrícolas) somem das listas e da busca;
-    - se alguém abrir o endereço da página do produto direto, aparece "Produto não encontrado".
+10. ✅ **Produto de venda restrita escondido.** Confirmado: com **Configurações > Vendas restritas > Mostrar itens de venda restrita** desligado, os restritos somem das listas e da busca, e o endereço da página do produto mostra "Produto não encontrado".
 
-    **Pergunta:** é isso que você quis dizer com "não podem ser vistos de forma nenhuma"?
-
-11. ❓ **Preço travado.** Em produtos, o cadeado "travar preço" só impede que a nota *sugira* um preço novo. Se você mesma mudar o preço à mão no cadastro do produto, o preço muda. Ok?
+11. ✅ **Preço travado.** Confirmado: o cadeado só impede a sugestão da nota; mudar o preço à mão continua valendo.
 
 12. ℹ️ **Último custo** fica vazio até a primeira nota com esse produto ser aplicada.
 
@@ -59,21 +56,21 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 14. ℹ️ **Fornecedor produtor rural (com CPF):** vira fornecedor do mesmo jeito; o CPF fica no campo onde fica o CNPJ.
 
-15. ❓ **Importar o mesmo XML de novo.** Cada tentativa repetida aparece na lista de notas como uma nota "Com erro" (5 tentativas = 5 linhas). Dá para descartar essas linhas.
-
-    **Pergunta:** prefere que a tela de importação só avise "essa nota já foi importada", sem criar a linha de erro?
+15. ✅ **XML repetido ou com problema só avisa.** Agora o arquivo repetido (ou que não é uma NF-e válida) aparece só no resultado da tela **Notas fiscais > Importar XML** ("NF-e 107 já foi importada em 03/12/2026. Nada foi gravado de novo.", com o link "Ver nota"). Não cria mais nota "Com erro" na lista, e o filtro "Com erro" saiu.
 
 16. ℹ️ **Parcelas da nota** entram como "previstas" e só viram contas a pagar quando você confirma a nota. Se rejeitar a nota, elas são canceladas.
 
 17. ℹ️ **Nota de outra loja.** Se o CNPJ do destinatário for diferente do CNPJ da loja, a nota é importada mesmo assim, com um aviso. O aviso só funciona com o CNPJ preenchido em **Configurações > Loja**.
 
-18. ❓ **XMLs de exemplo** (pasta `back-end/exemplos/xml/`) são inventados, com CNPJs e chaves de mentira. Se você tiver exemplos oficiais da SEFAZ ou notas reais (pode tirar dados sensíveis), troco por eles.
+18. ✅ **XMLs de exemplo.** Você disse que é irrelevante por enquanto (o sistema ainda está em teste).
 
 19. ℹ️ **Limites da importação:** até 50 arquivos por vez, 5 MB cada.
 
 ## Preço sugerido e vendas restritas
 
-20. ❓ **Regra por NCM pega pelo começo.** Em **Configurações > Vendas restritas**, cadastrar o NCM `3808` pega todos os NCMs que começam com 3808 (3808.91.99, 3808.93.24...). Para pegar um só, cadastre os 8 números. Ok?
+20. ❓ **Regra de NCM em Vendas restritas (explicação).** O NCM é o código de 8 números que vem em cada item da nota e diz o tipo de mercadoria (ex.: `3808.91.99` é um inseticida). Em **Configurações > Vendas restritas > NCM** você cadastra os NCMs dos produtos de venda restrita, e todo produto da nota com esse NCM é marcado como restrito sozinho.
+    - **Como funciona hoje:** dá para cadastrar só o começo. Cadastrar `3808` pega **todos** os NCMs que começam com 3808: inseticidas (3808.91...), fungicidas (3808.92...), herbicidas (3808.93...) etc. Cadastrar `3808.93` pega só os herbicidas. Cadastrar os 8 números (`3808.93.24`) pega só aquele.
+    - **Pergunta:** pode ser assim (começo do código), ou você prefere que só valha o NCM completo, de 8 números?
 
 21. ℹ️ **Itens restritos numa nota**, com **Mostrar itens de venda restrita** desligado: não aparecem na lista da nota nem no contador de itens ocultos. Mesmo assim eles são cadastrados, recebem preço e entram no estoque.
 
@@ -92,17 +89,16 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 26. ℹ️ **Escolhas da revisão salvas na hora.** Preço à mão, "terminar em" e "não é restrito" ficam guardados assim que você mexe, sem botão Salvar.
 
-27. ❓ **"Terminar em" pode baixar o preço.** Funciona assim:
-    - R$ 109,85 com "terminar em ,90" vira R$ 109,90.
-    - R$ 109,95 com "terminar em ,50" vira R$ 109,50, que é menor.
-
-    **Pergunta:** está certo, ou deveria sempre subir (R$ 110,50)?
+27. ✅ **Arredondamento automático + "Terminar em".** Entendi a intenção e mudei:
+    - **Configurações > Preços > Arredondar preços sugeridos** agora vem **ligado**: o preço sugerido já sai arredondado (R$ 109,85 → R$ 109,90). Liguei também na sua loja.
+    - Para outro final, use **"Terminar em…"** no menu ⋯ do item da nota (ex.: ,99 → R$ 109,99).
+    - O "Terminar em" agora **sempre sobe**: R$ 109,85 terminar em ,50 vira R$ 110,50 (antes baixava para R$ 109,50).
 
 ## Revisar a nota e confirmar
 
 28. ℹ️ **Nada se perde ao sair da revisão.** Cada clique já fica salvo, por isso não existe a janela "Você tem escolhas não salvas". **"Revisar depois"** só deixa a nota como Rascunho e volta para a lista.
 
-29. ❓ **Quando o botão "Confirmar e aplicar" libera.** O planejado era liberar só com pelo menos 1 mudança de cadastro, vínculo ou preço. Só que uma nota em que nenhum preço muda, mas a mercadoria entra no estoque, ficaria travada. Por isso o botão também libera quando a nota tem **entrada de estoque ou parcelas**. Ok?
+29. ✅ **Quando o botão "Confirmar e aplicar" libera.** Confirmado: libera também quando a nota só tem entrada de estoque ou parcelas.
 
 30. ℹ️ **Item reconhecido pelo código de barras:** ao confirmar, o PAM guarda o vínculo com o código daquele fornecedor, para reconhecer direto na próxima nota. O último custo do produto é atualizado em todo item confirmado (menos nos marcados "Não cadastrar").
 
@@ -115,7 +111,9 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 33. ℹ️ **Parcelas.** As que vieram no XML não podem ser apagadas; as que você adicionou podem, até confirmar a nota. Ao confirmar, viram contas a pagar "Em aberto"; ao rejeitar, "Canceladas".
 
-34. ❓ **Aviso de nome parecido** ("já existe Sal mineral 25 kg" ao cadastrar um produto novo pela nota) não foi feito. Precisa?
+34. ✅ **Aviso de nome parecido: feito.** Quando um item novo da nota tem nome parecido com um produto que já existe (ex.: "SAL MINERAL BOVINO 25KG" na nota e "Sal mineral 25 kg" no catálogo):
+    - na etapa **Entender os itens**, o item mostra "Nome parecido com ...";
+    - na etapa **Revisar e confirmar**, aparece o aviso "Já existe produto com nome parecido. É o mesmo?" com o botão **Vincular a "..."**, que liga o item ao produto existente em vez de cadastrar repetido.
 
 35. ℹ️ **Erro ao confirmar.** Se der erro no meio, nada é gravado (nem os itens que já tinham passado). A tela mostra "Nada foi aplicado" e o botão "Tentar de novo".
 
@@ -123,7 +121,12 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 36. ✅ **Atualizar etiquetas é só um lembrete.** Depois de confirmar uma nota, a etapa **Atualizar etiquetas** lista os produtos que mudaram de preço e os novos, para você trocar a etiqueta de preço na prateleira. Cada produto tem a caixa "Etiqueta trocada", e há "Marcar todas como trocadas" e "Concluir". O PAM não imprime nada e não pede quantidade.
 
-37. ❓ **"Desfazer preços desta nota"** (voltar os preços de antes, a partir da página da nota) não foi feito. Precisa?
+37. ✅ **"Desfazer preços desta nota": feito.** Fica na **página da nota** (Notas fiscais > clicar na nota), no botão **"Desfazer preços desta nota"**, para notas já confirmadas. Exemplo de uso: você confirmou a nota e depois percebeu que esqueceu de trocar a margem.
+    - Antes de desfazer, mostra a lista: produto, preço que a nota colocou e o preço que volta.
+    - Volta só os produtos que já existiam (produto novo não tem "preço de antes").
+    - Se você mudou o preço de algum produto de novo depois da nota, esse fica como está (e a lista avisa).
+    - Fica registrado no histórico ("Preços da NF-e 107 desfeitos (2 produtos)"), com o antes e o depois.
+    - Lembrete: depois de desfazer, as etiquetas da prateleira também precisam voltar.
 
 38. ℹ️ **Histórico:**
     - Em linhas de nota, **"Ver detalhe"** abre a página da nota. Nas outras, abre o painel com o antes e o depois.
@@ -139,64 +142,70 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 40. ℹ️ **Cartão "Itens com preço sugerido" do Início** soma os itens novos, os aumentos e as reduções de todas as notas pendentes, e leva à lista de notas pendentes.
 
-41. ❓ **Cartão de contas no Início.** Coloquei um cartão com as contas atrasadas e as que vencem em 7 dias (ele não estava no Figma). Quer manter?
+41. ✅ **Cartão de contas no Início.** Fica.
 
 42. ℹ️ **Datas em português** ("3 de dezembro de 2026").
 
 ## Venda rápida e estoque
 
-43. ❓ **Leitor e produto restrito.** Com **Configurações > Vendas restritas > Mostrar itens de venda restrita**:
-    - **desligado:** bipar um produto restrito na Venda rápida responde "Código não cadastrado" (ele some de tudo);
-    - **ligado:** vende normalmente.
+43. ✅ **Leitor e produto restrito.** Confirmado.
 
-    Confirma?
-
-44. ❓ **Desconto na venda** não existe: a venda usa o preço de venda atual. Precisa?
+44. ✅ **Sem desconto na venda.** Confirmado.
 
 45. ℹ️ Com **Configurações > Estoque e vendas > Pedir forma de pagamento** desligado, a venda fica sem forma de pagamento.
 
 46. ℹ️ **Mesmo produto bipado duas vezes** vira uma linha só, com as quantidades somadas.
 
-47. ❓ **Estorno de venda (cancelar uma venda).** Devolve todos os itens ao estoque e lança uma despesa de estorno no financeiro, com o mesmo valor. Não dá para estornar só alguns itens. Precisa?
+47. ✅ **Estorno da venda inteira.** Confirmado: não precisa estornar só alguns itens.
 
-48. ❓ **Saída manual** (Estoque > Saída manual):
-    - O motivo "Perda" fica registrado como perda. Os outros (uso interno, devolução, avaria, vencimento, outro) ficam como "Saída manual" com o motivo.
-    - A data é sempre a de hoje. O Figma tinha campo de data; tirei para não registrar saída no passado.
-
-    Ok?
+48. ✅ **Saída manual.** Confirmado.
 
 49. ℹ️ **Ajuste de estoque:** só os produtos com diferença geram registro. Motivos: Contagem, Perda, Avaria, Vencimento, Outro.
 
-50. ❓ **Não feitos.** Precisa de algum destes?
-    - "Exportar" na tela de movimentações;
-    - "Som ao ler um código" na Venda rápida;
-    - "Adicionar categoria inteira" no Ajuste de estoque.
+50. ❓ **O que não foi feito (explicação).**
+    - **"Som ao ler um código":** você disse que não precisa, porque o leitor já apita. ✅ Fica de fora.
+    - **"Exportar" em Produtos > Movimentações:** um botão para baixar a lista de entradas e saídas do estoque como planilha (para abrir no Excel), por exemplo para mandar ao contador. **Precisa?**
+    - **"Adicionar categoria inteira" no Ajuste de estoque:** em **Produtos > Ajuste de estoque**, você conta o que tem na prateleira e o PAM corrige o saldo. Hoje você adiciona os produtos um por um na lista da contagem. O botão colocaria de uma vez todos os produtos de uma categoria (ex.: todas as RAÇÕES), para fazer a contagem daquele corredor. **Precisa?**
 
 51. ✅ **Telas de produto.** O cadastro, a edição e a página do produto já usam o banco. O botão **"Cadastrar produto com este código"** da Venda rápida já abre o cadastro com o código preenchido.
 
 ## Financeiro e fornecedores
 
-52. ❓ **Pagar um valor diferente do da conta** (juros, desconto): aceito. A conta vira "Paga" e a saída no caixa é o valor pago. Não existe pagamento parcial (a conta continuar aberta com o resto). Precisa?
+52. ❓ **Pagar uma conta da nota com valor diferente (explicação).** Isso é em **Financeiro > Contas a pagar**, não na venda. Exemplo: a nota do fornecedor veio com um boleto de R$ 950,00 vencendo dia 10.
+    - Se você paga atrasado, no dia 15, com juros: R$ 960,00. Ou paga adiantado com desconto: R$ 940,00.
+    - Hoje, em "Registrar pagamento", você digita o valor que pagou de verdade (960 ou 940). A conta vira "Paga" e o fluxo de caixa mostra a saída real.
+    - O que **não** existe é pagar só uma parte (ex.: pagar R$ 500 agora e deixar R$ 450 em aberto). **Precisa?**
 
-53. ❓ **Data do pagamento:** pode ser no passado, nunca no futuro. Ok?
+    ✅ **Parcelas no crédito (o que você entendeu e achou interessante): feito.** Na Venda rápida, ao escolher **Cartão de crédito**, aparece "Parcelas no cartão" (à vista, 2x... 12x). Fica guardado na venda e aparece no histórico ("Crédito em 3x").
 
-54. ❓ **Reabrir uma conta paga:** lança a devolução do pagamento (uma entrada) com a data de hoje, e a conta volta para "Em aberto". Ok?
+53. ❓ **Datas.** Duas coisas diferentes:
+    - **Data do pagamento de uma conta** (Financeiro > Contas a pagar > Registrar pagamento): pode ser hoje ou um dia passado (ex.: pagou ontem e só registrou hoje), nunca no futuro. Ok?
+    - **Data na Venda rápida e na Saída manual:** hoje a venda e a saída são sempre registradas com a data e a hora de agora. Você comentou que seria interessante ter data nelas. **Quer poder escolher outra data** (ex.: registrar hoje as vendas de ontem, que ficaram anotadas no papel)?
 
-55. ❓ **Categoria do pagamento:** "Fornecedores" se a conta tem nota ou fornecedor; "Outros" se é uma conta que você lançou sem fornecedor. Uma conta lançada à mão deveria ter campo de categoria (Energia, Aluguel...)?
+    ✅ **Fiado: feito.** Em **Venda rápida > Vendas de hoje**, o botão **"Venda só com valor"** registra uma venda só com o valor (ex.: R$ 200,00), sem passar os produtos e sem mexer no estoque, com forma de pagamento e o nome do cliente (ex.: "Fiado do seu Luiz"). Entra no financeiro como venda e no histórico como "Venda nº 5 só com valor — Fiado do seu Luiz — R$ 200,00 (Dinheiro)".
 
-56. ❓ **Categorias do financeiro** (Vendas, Fornecedores, Energia, Água, Aluguel, Salários, Impostos, Outros, mais as que você digitar) são texto livre. Precisa de uma tela para renomear ou juntar?
+54. ❓ **Reabrir uma conta paga (explicação).** Em **Financeiro > Contas a pagar**, cada conta paga tem o link **"Reabrir"**, para quando você registrou um pagamento por engano (ex.: marcou a parcela de dezembro como paga, mas era a de novembro).
+    - Ao reabrir, a conta volta para "Em aberto".
+    - O pagamento errado não é apagado: o PAM lança uma devolução do mesmo valor no fluxo de caixa, com a data de hoje, e os dois ficam no histórico.
 
-57. ℹ️ **Estorno no financeiro** só vale para lançamentos feitos à mão. Venda se estorna pela Venda rápida; pagamento, reabrindo a conta.
+    Ok assim?
+
+55. ✅ **Financeiro só das notas.** Você explicou que o Financeiro do PAM é só das contas das notas (e das vendas), sem aluguel, luz etc. Por isso saíram: o botão **"Nova conta"**, o formulário de **lançamento à mão** em Financeiro > Lançamentos e o filtro "Origem: da nota / manual" das contas. As perguntas sobre categoria de conta manual (55, 56 e 62) deixaram de existir.
+    - **Atenção:** o seu handout (item 11, Financeiro) ainda diz "mais lançamento manual". Quer que eu ajuste o texto do handout, ou você ajusta?
+
+56. ✅ **Categorias do financeiro.** Não se aplica mais (ver 55).
+
+57. ℹ️ **Estornos no financeiro.** Venda se estorna na Venda rápida; pagamento de conta, reabrindo a conta (54).
 
 58. ℹ️ **Fluxo de caixa** é calculado pelo back-end, não por uma "view" do banco (o volume da loja é pequeno). Contas atrasadas entram no previsto como "a pagar hoje". Se a banca pedir a view, eu faço.
 
-59. ❓ **Fluxo de caixa com estornos.** Hoje a venda estornada aparece como entrada e o estorno como saída. Prefere que a venda estornada simplesmente suma das entradas?
+59. ✅ **Fluxo de caixa com estornos.** Fica como está: a venda estornada continua aparecendo, e o estorno aparece como saída.
 
-60. ❓ **Filtro por origem** (venda, nota, manual) no fluxo de caixa existe no back-end, mas não está na tela. Precisa?
+60. ❓ **Filtro por origem no fluxo de caixa (explicação).** Em **Financeiro > Fluxo de caixa**, a tabela "Movimento do caixa" lista tudo o que entrou e saiu no período, misturado: vendas, vendas estornadas e pagamentos das contas das notas. O filtro seria um seletor em cima dessa tabela para ver só um tipo. Exemplo: "Origem: só vendas" para somar quanto entrou de venda no mês, ou "só contas pagas" para ver quanto saiu para fornecedores. **Precisa?**
 
 61. ℹ️ **Remover vínculo de produto com fornecedor** apaga o vínculo de verdade (fica registrado no histórico). É a única coisa que o sistema apaga, porque o vínculo é só um atalho para a próxima nota.
 
-62. ❓ **Fornecedor em conta lançada à mão** só pode ser um que já veio por nota. Não dá para cadastrar um fornecedor à mão (ex.: a companhia de energia). Precisa?
+62. ✅ **Fornecedor em conta manual.** Não se aplica mais (ver 55).
 
 ## Busca automática de notas na SEFAZ (homologação)
 
@@ -271,3 +280,11 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 ## Pedidos novos já feitos
 
 84. ✅ **Categorias sempre em MAIÚSCULAS.** Tudo o que você digita em **Configurações > Categorias** (criar ou renomear) vira maiúscula. As categorias que já existiam foram convertidas. Como antes, não dá para ter "Pet" e "PET" ao mesmo tempo: as duas viram "PET" e o sistema avisa que já existe.
+
+85. ✅ **Venda no histórico com número e cliente.** Antes o histórico dizia "Venda registrada — 1 item(ns), total 26,00" e depois "Venda nº 3 estornada", sem dizer qual era a venda nº 3. Agora:
+    - **Na Venda rápida**, o campo "Cliente ou observação" fica ao confirmar a venda (ex.: "seu Luiz"). A lista "Vendas de hoje" mostra o número da venda, o cliente e a forma.
+    - **No Histórico**, a venda aparece como "Venda nº 3 — Seu Luiz — 1 item — R$ 26,00 (Dinheiro)" e o estorno como "Estorno da venda nº 3 — Seu Luiz — ...". As vendas que você já tinha feito foram reescritas nesse formato.
+    - **"Ver detalhe"** de uma venda no Histórico abre a venda inteira: cliente, produtos, quantidades, pagamento e se foi estornada.
+    - **A busca do Histórico** acha pelo nome do cliente e pelo nome do produto vendido. Exemplo: buscar "Luiz" mostra as vendas do seu Luiz, a mais recente em cima, e o detalhe diz qual ração ele levou.
+
+86. ✅ **Visual.** Os seletores ("Estado: todos", "Situação", "Fornecedor", "Tipo" etc.) perderam a caixa do Windows e ficaram com a mesma cara dos outros campos. O menu ⋯ dos itens da nota não é mais cortado no fim da tabela (nas últimas linhas ele abre para cima). A busca de produto do Ajuste e da Saída manual e as buscas dos filtros ficaram mais largas. Em **Configurações > Categorias**, "Nova categoria" e "Renomear" já põem o cursor no campo do nome.

@@ -29,7 +29,7 @@
 - Preço sugerido diferente do atual → sugere alteração; **menor que o atual → pede confirmação extra**.
 - Item é "Novo" quando não é encontrado no banco (3.5).
 - **Preços travados** e **margens individuais** são listas em Configurações; a ação por item fica num menu ⋯ ao passar o mouse na linha.
-- Estoque diminui por **leitor de código de barras** (tela de venda rápida); o **financeiro** recebe entradas e saídas do estoque + lançamento manual.
+- Estoque diminui por **leitor de código de barras** (tela de venda rápida); o **financeiro** recebe as entradas das vendas e as saídas das contas das notas (sem lançamento à mão, decisão do TCC 2).
 - Entrada de estoque pela nota é opção em Configurações (3 modos, 3.6).
 - Ciência da nota (manual ou automática) é opção em Configurações, com as implicações explicadas (2.3 e C5).
 
@@ -291,7 +291,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
   - Fator de conversão (USUÁRIO; padrão 1; ajuda: "Quantas unidades de venda vêm em 1 unidade da nota?").
   - Custo unitário (CALCULADO; só leitura) e Preço sugerido (CALCULADO; editável).
   - Estoque mínimo (USUÁRIO; começa com o padrão de C4).
-  - Código de barras (XML, cEAN, quando existir) — **só é preenchido automaticamente se o fator for 1**: o código da nota corresponde à unidade da nota (correspondência a confirmar no layout), e com fator diferente de 1 ele pode não ser o da unidade que você vende (e que o leitor vai ler). Nesse caso a tela pede o código da unidade. Sem código: botão "Gerar código interno" (P3).
+  - Código de barras (XML, cEAN, quando existir) — **só é preenchido automaticamente se o fator for 1**: o código da nota corresponde à unidade da nota (correspondência a confirmar no layout), e com fator diferente de 1 ele pode não ser o da unidade que você vende (e que o leitor vai ler). Nesse caso a tela pede o código da unidade. Sem código: o campo fica vazio e o produto é achado pela busca por nome.
   - NCM e código no fornecedor (XML; só leitura).
   - **Venda restrita:** interruptor **preenchido automaticamente** pelas regras de C8, com o motivo ao lado (ex.: "NCM da lista"); o usuário pode forçar "Restrito" ou "Não restrito".
 - **Aba "Vincular a existente":** busca por nome ou código; resultados com nome, categoria, preço atual e estoque; campo do fator; aviso "As próximas notas deste fornecedor com este código serão reconhecidas automaticamente".
@@ -404,7 +404,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### P3 — Novo produto / Editar produto `[NOVA]` · P1
 
-- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; botão "Gerar código interno" para produto sem código — P3) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
+- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; opcional: produto sem código é achado na venda rápida pela busca por nome) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
 - **Regras:** mudar o preço grava no histórico com origem "manual"; o estoque atual **não** é editável aqui (usar Ajuste, P5); preço travado e margem individual aqui alimentam as mesmas listas de Configurações.
 - **Validações:** código de barras duplicado → aviso com o produto que já o usa.
 
@@ -453,7 +453,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 - **Cartões:** A vencer (7 dias) · Vencem hoje · Atrasadas · Pagas no mês.
 - **Filtros:** período de vencimento, situação, fornecedor, origem (Nota · Manual).
-- **Tabela:** Vencimento · Fornecedor · Nota/Parcela (ex.: "NF 000.123 · 1/3") · Valor · Situação · "Registrar pagamento". Botão "Nova conta".
+- **Tabela:** Vencimento · Fornecedor · Nota/Parcela (ex.: "NF 000.123 · 1/3") · Valor · Situação · "Registrar pagamento". Só as parcelas das notas: não há conta lançada à mão (decisão do TCC 2).
 - **De onde vêm as parcelas:** do grupo de cobrança do XML (duplicatas: número, vencimento, valor — nDup, dVenc, vDup). Esse grupo é **opcional** e, segundo regras de validação citadas em fonte secundária, só é preenchido quando a forma de pagamento é duplicata mercantil. Notas pagas de outra forma (boleto, à vista) podem vir sem parcelas; a etapa 3 oferece "Adicionar parcela" (Dec-4).
 
 #### F2 — Registrar pagamento (modal) `[NOVA]` · P2
@@ -468,10 +468,10 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Origem dos números:** **entradas** = vendas confirmadas na venda rápida + lançamentos manuais; **saídas realizadas** = contas pagas + lançamentos manuais; **saídas previstas** = contas a pagar em aberto.
 - **Estado:** sem lançamentos no período.
 
-#### F4 — Lançamentos manuais `[NOVA]` · P2 · `/financeiro/lancamentos`
+#### F4 — Lançamentos `[NOVA]` · P2 · `/financeiro/lancamentos`
 
-- **Lista + formulário:** Tipo (Receita/Despesa) · Data · Valor · Categoria financeira (editável: Vendas, Fornecedores, Energia, Salários, Outros…) · Descrição · Forma de pagamento.
-- **Regra:** lançamentos automáticos (vendas, pagamentos de contas) aparecem bloqueados com o link para a origem; só os manuais são editáveis, e mesmo esses por estorno ou novo lançamento.
+- **Lista:** Data · Descrição · Categoria · Forma de pagamento · Valor, com link para a origem (venda ou conta paga).
+- **Regra (TCC 2):** o financeiro é só das notas e das vendas: não há formulário de lançamento à mão. Venda se estorna na Venda rápida; pagamento, reabrindo a conta.
 
 ### 5.D Histórico e fornecedores
 
@@ -638,7 +638,7 @@ Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais 
 | # | Assunto | Resultado |
 |---|---|---|
 | D1 | Como o estoque diminui | Venda rápida por leitor (P7) + saída manual para perda e uso (P6) |
-| D2 | Financeiro | Entra: entradas das vendas e saídas das contas pagas, mais lançamento manual |
+| D2 | Financeiro | Entra: entradas das vendas e saídas das contas pagas (lançamento manual saiu no TCC 2) |
 | D3 | Identificação de venda restrita | Regras **automáticas** (NCM, categoria, lista importada, palavras, fornecedor) + marca manual que vence (C8) |
 | D4 | Arredondamento | Opcional; **,00 permanece**; regra de 3.3; menu "Terminar em…" por item (N8) |
 | D5 | Preço travado | Lista em Configurações; sem sugestão na revisão, só edição manual |
