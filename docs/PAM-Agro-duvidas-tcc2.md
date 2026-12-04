@@ -1,125 +1,273 @@
 # PAM Agro — Dúvidas e decisões provisórias do TCC 2
 
-Tudo o que decidi sozinho enquanto fazia os encontros. Cada item diz **o que ficou no código** e **o que preciso que você confirme**. Responda embaixo de cada um (ou só "ok") que eu corrijo.
+Aqui estão as coisas que decidi sozinho durante os encontros. Cada item diz **como ficou** e, quando precisa, **o que eu pergunto**. Os números seguem os mesmos de antes, para você poder responder "a 12 está ok".
 
-Para achar no código, procure por `PLACEHOLDER` ou pelo arquivo citado.
+Legenda:
+- ✅ **Respondida**: você já respondeu e o sistema está de acordo.
+- ❓ **Falta responder**: preciso da sua resposta.
+- ℹ️ **Só aviso**: não precisa responder, é só para você saber como ficou.
 
-## Encontro 2 — Login e configurações
+Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Vendas restritas > Mostrar itens de venda restrita** é o interruptor "Mostrar itens de venda restrita" dentro da aba "Vendas restritas" das Configurações.
 
-1. **As telas de demonstração do TCC 1 agora pedem login.** A guarda `exigeLogin` protege todas as rotas dentro do layout. A rota `/login/erro` continua mostrando a variação estática do erro. Quer uma forma de ver as telas sem login (para a banca do TCC 1)?
-2. **Sessão de 8 horas, sem renovação.** `JWT_EXPIRA_MINUTOS=480` no `.env`. Depois disso a tela volta ao login. "Manter conectado" guarda o token no `localStorage` (sobrevive a fechar o navegador); desmarcado, no `sessionStorage`. Está bom?
-3. **"Esqueci minha senha" virou um texto** dizendo para trocar a senha pelo script `criar_usuario` do back-end, porque não há e-mail no sistema. Ok?
-4. **Login aceita usuário ou e-mail.** O e-mail é opcional no cadastro do usuário.
-5. **Configurações de preço e categorias:** a API está pronta, mas as telas C2 (aba 1) e C3 ainda mostram dados fixos. Ficou para depois porque cada encontro só exigia uma tela.
+---
 
-## Encontro 3 — Produtos
+## Entrar no sistema e conta
 
-6. **Código de barras aceita só dígitos, de 8 a 14** (EAN-8, EAN-13, GTIN-14). Algum produto seu usa código com letras?
-7. **Código interno:** EAN-13 começando com `2` (faixa de uso interno das lojas), em sequência: `2000000000015`, `2000000000022`… Ok?
-8. **Estoque com casas decimais (até 3)**, para vender por kg ou litro. Se tudo for vendido por unidade, dá para trocar para inteiro.
-9. **Baixo estoque:** saldo maior que 0 e menor ou igual ao mínimo. **Sem estoque:** saldo 0 ou negativo. (O mapa diz "saldo menor ou igual ao mínimo"; separei o zero para os dois selos não aparecerem juntos.)
-10. **Produto restrito com a opção de C8 desligada:** além de sumir das listas, o detalhe dele (`/produtos/{id}`) responde "não encontrado". É isso que "não podem ser vistos de forma nenhuma" quer dizer?
-11. **Preço travado e edição manual:** se você muda à mão o preço de um produto travado, o valor travado acompanha (o cadeado só impede a *sugestão* nas notas). Ok?
-12. **Último custo:** fica vazio até a primeira nota aplicada com o produto.
+1. ✅ **Ver as telas sem login.** Você respondeu que não precisa: é só criar uma conta e entrar.
 
-## Encontro 4 — Importar XML
+2. ✅ **Ficar conectado no computador.** Você perguntou se dava para deixar uma credencial salva. Agora dá:
+   - Com a caixa **"Manter conectado neste computador (30 dias)"** marcada no Entrar, o PAM lembra de você por 30 dias, mesmo fechando o navegador ou desligando o computador.
+   - Sem a caixa marcada, a sessão vale 8 horas e acaba ao fechar o navegador.
+   - Clicar em **Sair** ou trocar a senha encerra antes do prazo.
+   - Os 30 dias podem mudar no arquivo de configuração do back-end (`JWT_EXPIRA_DIAS_MANTER`).
 
-13. **Campos do cabeçalho ainda "não verificados" no layout:** usei `ide/nNF` (número), `ide/serie`, `ide/dhEmi` (emissão; `dEmi` nas versões antigas), `emit/CNPJ` ou `emit/CPF`, `emit/xNome`, `dest/CNPJ` e `protNFe/infProt/dhRecbto` (autorização). Os nomes são os do layout 4.00 que eu conheço, mas a sua lista de pendências pede conferir no Manual do Contribuinte. Está em `back-end/app/servicos/nfe.py` (procure `PLACEHOLDER`).
-14. **Fornecedor produtor rural (CPF):** se o emitente tiver CPF em vez de CNPJ, ele vira fornecedor do mesmo jeito; a coluna se chama `cnpj`, mas guarda os 11 dígitos do CPF.
-15. **Cada tentativa duplicada vira uma nota "Com erro"**, como manda o plano (N6). Se você importar o mesmo XML 5 vezes, aparecem 5 linhas de erro. Elas podem ser descartadas (somem da lista, mas ficam no banco). Prefere só mostrar o aviso na tela de importação, sem gravar?
-16. **Parcelas da nota entram como "previstas"** e só viram contas a pagar quando a nota é aplicada (encontro 6). Se a nota for rejeitada, ficam canceladas.
-17. **Destinatário diferente da loja** só gera aviso (a nota é importada). O aviso só aparece se o CNPJ da loja estiver preenchido em Configurações → Loja.
-18. **XMLs de exemplo** ficam em `back-end/exemplos/xml/` (gerados por `python -m scripts.xml_exemplo`). São fictícios, com CNPJs e chaves inventados. Não procurei exemplos oficiais (o mapa pedia conferir se existem antes de inventar): se você achar os da SEFAZ, troco.
-19. **Limites:** até 50 arquivos por envio e 5 MB por arquivo.
+3. ✅ **"Esqueci minha senha".** O texto antigo (dizia para trocar a senha por um script) estava desatualizado. Hoje o botão **Esqueci minha senha** do Entrar pede o seu e-mail e manda um link para criar uma senha nova. O link vale 1 hora e só pode ser usado uma vez. Veja também as dúvidas 77 a 83.
 
-## Encontro 5 — Motor de preço e vendas restritas
+4. ✅ **Entrar com usuário ou e-mail.** Você marcou como relevante: os dois funcionam no Entrar. O e-mail agora é obrigatório ao criar a conta, porque é para ele que vai o link de "Esqueci minha senha".
 
-20. **NCM restrito casa pelo começo:** cadastrar `3808` pega todo NCM que começa com 3808 (3808.91.99, 3808.93.24…). Para pegar só um NCM, cadastre os 8 dígitos. Ok?
-21. **Opção de C8 desligada (não mostrar restritos):** os itens restritos da nota não aparecem nem na lista nem no contador "X ocultos". Eles continuam sendo cadastrados, precificados e entrando no estoque.
-22. **Produto novo ignora margem individual:** item novo ainda não tem produto, então usa a margem da nota (se houver) ou a global. Depois de cadastrado, você pode dar margem individual.
-23. **Redução começa como "Manter":** quando o preço sugerido é menor que o atual, a decisão inicial é manter o preço; para reduzir, é preciso escolher "Atualizar" e confirmar (Dec-11). Ao mudar o preço do item pelo menu ⋯, a confirmação é pedida de novo.
-24. **Lista importada (CSV):** uma coluna com o código de barras; separador `;` ou `,`; a primeira linha é ignorada se não tiver número (cabeçalho). Importar uma lista nova **substitui** a anterior e liga a regra A3.
-25. **Regras "palavra na descrição" e "fornecedor" começam desligadas** (as outras três, ligadas). Mudar regras não remarca produtos sozinho: é preciso "Reaplicar" (há uma prévia de quantos mudam).
-26. **Rascunho da revisão:** as escolhas por item (preço manual, terminar em, marca "não é restrito" de item novo) ficam salvas no banco desde já, sem botão "Salvar". O estado da nota só vira "Rascunho" quando você salvar a decisão (encontro 6).
-27. **"Terminar em" usa o preço calculado (sem arredondamento):** R$ 109,85 terminar em ,90 → R$ 109,90. Se o calculado for R$ 109,95 e você escolher ,50, fica R$ 109,50 (pode ser menor). Ok, ou deve sempre subir?
+5. ✅ **Telas de Preços e de Categorias.** Você marcou como relevante. As duas já estão ligadas ao banco: **Configurações > Preços** salva a margem e **Configurações > Categorias** cria, renomeia, desativa e exclui de verdade.
 
-## Encontro 6 — Você decide e aplicar
+## Produtos
 
-28. **Escolhas salvas na hora:** cada clique da etapa 3 (cadastrar, vincular, manter, quantidade…) já fica no rascunho do banco. Por isso a janela "Você tem escolhas não salvas" (N7) não existe: nada se perde ao sair. "Revisar depois" só muda o estado para Rascunho e volta à lista com o aviso. Ok?
-29. **Quando "Confirmar e aplicar" habilita:** o mapa diz "pelo menos 1 alteração" (cadastro, vínculo ou preço). Uma nota em que nada muda de preço mas a mercadoria entra no estoque ficaria presa. Deixei habilitar também quando há **entrada de estoque ou parcelas**. O número do botão continua contando só cadastros + vínculos + preços. (`app/servicos/aplicar.py`, procure `PLACEHOLDER`.)
-30. **Item casado pelo código de barras:** ao aplicar, o sistema cria o vínculo fornecedor + código do fornecedor, para a próxima nota casar pelo vínculo. O último custo do produto é atualizado em todo item aplicado (exceto "Não cadastrar").
-31. **Item vinculado a produto existente:** o preço **não** muda por padrão; há uma caixa "Atualizar também o preço". Reduzir exige confirmação, como nos outros.
-32. **Cadastro rápido:** o preço do produto novo é o sugerido (ou o manual, se você editar pelo menu ⋯ na etapa 2). A unidade de venda vem da unidade da nota quando o fator é 1; com outro fator vem "UN". O código de barras da nota só é usado sozinho com fator 1 (N2).
-33. **Parcelas:** as que vieram no XML não podem ser removidas; as adicionadas à mão podem, até aplicar. Ao aplicar viram contas "Abertas"; ao rejeitar, "Canceladas".
-34. **Aviso de "nome parecido"** do N2 (já existe "Sal mineral 25 kg") ainda **não** foi feito. Precisa?
-35. **Falha ao aplicar:** a transação é desfeita inteira (testado: erro no 2º item desfaz o preço do 1º). A tela mostra "Nada foi aplicado" com "Tentar de novo".
+6. ✅ **Código de barras só com números** (de 8 a 14 dígitos). Você confirmou que é só número mesmo.
 
-## Encontro 7 — Etiquetas, detalhe, histórico, início e sino
+7. ❓ **Código interno (explicação).** Alguns produtos não têm código de barras: ração a granel, produto que você mesmo embala, coisa feita na loja. Para esses, o botão **"Gerar código interno"** no cadastro do produto cria um código de barras próprio da loja, para dar para bipar no leitor da Venda rápida (imprimindo o código numa etiqueta, por exemplo).
+   - O código tem 13 números e começa com **2** (`2000000000015`, `2000000000022`, ...). O padrão de código de barras reserva os códigos que começam com 2 para uso dentro da loja, então nunca vão bater com o código de um produto de fábrica.
+   - **Pergunta:** isso serve para você? Se você nunca vende produto sem código de barras, posso esconder o botão.
 
-36. **Etiquetas:** entram os produtos cujo preço mudou pela nota e os novos (mesmo um produto novo com o preço sugerido). A marcação "atualizada" e a quantidade ficam guardadas por nota. A impressão usa a impressão do navegador (Ctrl+P), uma etiqueta por unidade pedida; o tamanho da etiqueta não foi definido (hoje 190 px de largura). Tem impressora de etiquetas específica?
-37. **"Desfazer preços desta nota"** (N4, P3) **não** foi feito.
-38. **Histórico:** "Ver detalhe" de nota leva ao detalhe da nota; os outros abrem o painel com antes/depois. O filtro "Notas (todas)" junta importada, aplicada, concluída e rejeitada. Coloquei também o tipo "Nota aplicada" (quando você confirma), além de "Nota concluída" (quando fecha as etiquetas).
-39. **Sino:** os avisos são calculados na hora (não são gravados). "Marcar todos como lidos" guarda a hora; avisos que surgirem depois voltam a contar. "Estoque baixo" e "contas" contam como novos a cada dia, até resolver. "Notas novas" = notas pendentes recebidas depois do **acesso anterior** (o login guarda o anterior para o aviso não sumir na hora de entrar). Erro da busca na SEFAZ entra no encontro 10.
-40. **Cartão "Itens com preço sugerido"** do Início soma novos + aumentos + reduções de todas as notas pendentes e leva à lista de notas pendentes (o mapa deixou o destino em aberto, I-1).
-41. **Contas no Início:** coloquei um cartão de contas atrasadas / que vencem em 7 dias (não estava no Figma). Quer manter?
-42. **Datas em português:** registrei o idioma pt-BR no Angular (as datas viram "3 de dezembro de 2026").
+8. ✅ **Estoque com casas decimais.** Você aprovou e pediu a opção de trocar para inteiro. Feito:
+   - **Configurações > Estoque e vendas > Quantidades só em números inteiros.**
+   - **Ligado:** Venda rápida, Saída manual e Ajuste de estoque só aceitam 1, 2, 3... (recusam 1,5).
+   - **Exceção:** produtos vendidos por kg, g, litro, ml ou metro continuam aceitando decimais (ex.: 1,5 kg de milho a granel).
+   - **Desligado (padrão):** aceita até 3 casas decimais em tudo.
 
-## Encontro 8 — Venda rápida e estoque
+9. ✅ **Selos de estoque.** "Estoque baixo" aparece quando o saldo é maior que zero e menor ou igual ao mínimo. "Sem estoque" aparece com saldo zero ou negativo. Você aprovou.
 
-43. **Leitor e produto restrito (D14, detalhe):** com a opção de C8 desligada, o leitor responde "Código não cadastrado" para o produto restrito (ele some de tudo). Com a opção ligada, vende normalmente. Confirma? (`app/routers/vendas.py`, `PLACEHOLDER`.)
-44. **Desconto na venda (D15, detalhe):** não existe. A venda usa o preço de venda atual.
-45. **"Pedir forma de pagamento" desligado:** a venda grava a forma vazia, mesmo que a tela mande uma.
-46. **Mesmo produto em linhas diferentes** na venda vira uma linha só (as quantidades somam).
-47. **Estorno de venda:** devolve tudo ao estoque (movimento "Estorno") e lança uma **despesa** de estorno no financeiro, com o mesmo valor. Não há estorno parcial (só alguns itens). Precisa?
-48. **Saída manual com tipo "Perda"** vira movimento "Perda"; os outros tipos (uso interno, devolução, avaria, vencimento, outro) viram "Saída manual" com o motivo. A data é sempre a de hoje (o Figma tinha campo de data; deixei de fora para não registrar saída no passado). Ok?
-49. **Ajuste:** só as linhas com diferença geram movimento. Motivos: Contagem, Perda, Avaria, Vencimento, Outro (todos viram "Ajuste" com o motivo).
-50. **Ainda não feitos:** "Exportar" movimentações (P3), "Som ao ler um código" (P3), "Adicionar categoria inteira" no ajuste.
-51. **Telas de produto ainda estáticas:** o formulário de produto (P3) e o detalhe (P2) ainda não chamam a API (a lista P1 chama). O botão "Cadastrar produto com este código" da venda manda o código na URL (`?codigo=`), mas o formulário ainda não lê. Faço no fechamento se der tempo.
+10. ❓ **Produto de venda restrita escondido** (era a dúvida da "opção C8"). Com o interruptor **Configurações > Vendas restritas > Mostrar itens de venda restrita** desligado:
+    - os produtos restritos (ex.: defensivos agrícolas) somem das listas e da busca;
+    - se alguém abrir o endereço da página do produto direto, aparece "Produto não encontrado".
 
-## Encontro 9 — Financeiro e fornecedores
+    **Pergunta:** é isso que você quis dizer com "não podem ser vistos de forma nenhuma"?
 
-52. **Valor pago diferente do valor da conta** (juros, desconto): aceito, a conta vira "Paga" mesmo assim e a saída no caixa é o valor pago. Não existe pagamento parcial (a conta continua aberta com o resto). Precisa?
-53. **Data do pagamento:** pode ser no passado, não no futuro. Ok?
-54. **Reabrir conta paga** gera um estorno (receita) do pagamento, com a data de hoje, e a conta volta a "Em aberto". Ok?
-55. **Categoria do pagamento:** "Fornecedores" se a conta tem nota ou fornecedor; "Outros" se é conta manual sem fornecedor. A conta manual deveria ter campo de categoria (Energia, Aluguel…)?
-56. **Categorias financeiras** são texto livre: as padrão (Vendas, Fornecedores, Energia, Água, Aluguel, Salários, Impostos, Outros) mais as que você digitar. Precisa de uma tela para gerenciar (renomear, juntar)?
-57. **Estorno de lançamento** só vale para os manuais. Venda se estorna na Venda rápida; pagamento, reabrindo a conta.
-58. **Fluxo de caixa:** calculado em Python, sem view no MySQL (o .md dizia "pode ser uma view"). O volume da loja é pequeno; se a banca pedir a view, faço. Contas atrasadas entram no previsto como "a pagar hoje".
-59. **Fluxo com estornos:** estorno de venda aparece como saída e estorno de pagamento como entrada (valores brutos). Prefere mostrar o líquido (venda estornada some das entradas)?
-60. **Filtro "Origem" do fluxo** existe no back (`origem=`), mas não coloquei na tela. Precisa?
-61. **Remover vínculo** apaga o vínculo de verdade (fica no histórico com o antes). É a única exclusão do sistema: o vínculo é só um atalho para a próxima nota. Ok?
-62. **Conta manual sem fornecedor** aparece com "—" na coluna Fornecedor. Fornecedor de conta manual só pode ser um dos fornecedores de nota (não dá para cadastrar fornecedor à mão, ex.: Celesc). Precisa?
+11. ❓ **Preço travado.** Em produtos, o cadeado "travar preço" só impede que a nota *sugira* um preço novo. Se você mesma mudar o preço à mão no cadastro do produto, o preço muda. Ok?
 
-## Encontro 10 — SEFAZ (homologação)
+12. ℹ️ **Último custo** fica vazio até a primeira nota com esse produto ser aplicada.
 
-> Nada aqui foi testado contra a SEFAZ de verdade: não tenho o certificado da loja. Os testes usam um certificado autoassinado gerado na hora e respostas de exemplo no formato da NT 2014.002. Quando você tiver o .pfx de homologação, o primeiro teste real é o botão "Buscar notas agora" em Configurações > Conexão com a SEFAZ.
+## Importar nota (XML)
 
-63. **UF de quem consulta (`cUFAutor`)** está fixa em 42 (Santa Catarina) em `app/servicos/sefaz.py`. Qual é a UF da loja? Coloco um campo UF em Configurações > Loja?
-64. **Senha do certificado:** quando enviada pela tela, fica no arquivo `back-end/secrets/certificado.senha` (fora do git e do banco). Se `CERTIFICADO_SENHA` estiver no `.env`, ela vence. Pode ser assim ou prefere só pelo `.env` (aí a tela não pede senha)?
-65. **Cadeia de certificados da SEFAZ (ICP-Brasil):** o Python pode recusar o HTTPS da SEFAZ se a cadeia ICP-Brasil não estiver instalada. Deixei `SEFAZ_CA_BUNDLE` no `.env` para apontar o arquivo .pem da cadeia. Não verificado.
-66. **Assinatura dos eventos (ciência e manifestação):** **não implementada** (é o risco do .md). A ciência e a manifestação ficam gravadas no PAM como "pendente de envio" e a tela avisa. Isso também significa que, em homologação, a nota que chegou só com resumo **não recebe os itens** (a SEFAZ só libera o XML completo depois da ciência aceita). Para a banca: mostrar o fluxo com "Importar XML" e explicar a limitação, ou tento a assinatura com a biblioteca `signxml` no tempo que sobrar?
-67. **Endereços da SEFAZ** (`hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/...` e `.../NFeRecepcaoEvento4/...`) vieram da documentação, não testados.
-68. **Produção** está bloqueada na tela (só homologação). Ok até falar com o contador (D16)?
-69. **Agendador:** busca a cada 61 minutos dentro do processo do FastAPI (APScheduler), só se houver certificado. Funciona com um worker só (`fastapi run` padrão). Ok?
-70. **CNPJ do certificado:** lido do nome do titular (`RAZÃO SOCIAL:CNPJ`), padrão do e-CNPJ. Se o seu certificado vier diferente, a busca usa o CNPJ de Configurações > Loja.
-71. **Eventos de cancelamento** que chegam pela distribuição (`resEvento`, `procEventoNFe`) são ignorados por enquanto. A nota cancelada pelo fornecedor continua aparecendo normal. Precisa tratar?
-72. **Justificativa da "Operação não realizada":** 15 a 255 caracteres (NT 2020.001, não conferido).
-73. **Nota importada à mão** (sem ciência) também pode receber manifestação final pela tela `/notas/:id/manifestacao`. Ok?
+13. ℹ️ **Campos da nota ainda não conferidos no manual oficial:** número, série, data de emissão, CNPJ/CPF e nome do fornecedor, CNPJ do destinatário e data de autorização. Usei os nomes que conheço do layout 4.00 da NF-e. Falta conferir no Manual do Contribuinte (está na sua lista de pendências).
 
-## Telas ligadas à API depois do encontro 11
+14. ℹ️ **Fornecedor produtor rural (com CPF):** vira fornecedor do mesmo jeito; o CPF fica no campo onde fica o CNPJ.
 
-74. **Endereço e logomarca da loja** (Configurações > Loja) não têm campo no banco: a tela mostra os campos, mas eles não são salvos (PLACEHOLDER em `config/loja.ts`). Crio as colunas (endereço em texto, logomarca como arquivo em `uploads/`)? Alterar nome/CNPJ da loja e o perfil (nome, e-mail) também não grava no histórico. Deveria?
-75. **Vendas restritas (C8):** ligar/desligar regra só vale depois de "Salvar regras"; adicionar ou remover um valor (NCM, categoria, palavra, fornecedor, lista CSV) salva na hora. Depois de qualquer mudança aparece o "Reaplicar aos produtos cadastrados?" com a prévia. Ok assim? O NCM vale pelo começo do código ("3808" pega todos os 3808.xx.xx).
-76. **Telas que continuam estáticas (só o desenho):** Configurações > Notificações e o primeiro acesso (assistente). O back não tem rotas para elas ainda. Precisam funcionar para a banca?
+15. ❓ **Importar o mesmo XML de novo.** Cada tentativa repetida aparece na lista de notas como uma nota "Com erro" (5 tentativas = 5 linhas). Dá para descartar essas linhas.
+
+    **Pergunta:** prefere que a tela de importação só avise "essa nota já foi importada", sem criar a linha de erro?
+
+16. ℹ️ **Parcelas da nota** entram como "previstas" e só viram contas a pagar quando você confirma a nota. Se rejeitar a nota, elas são canceladas.
+
+17. ℹ️ **Nota de outra loja.** Se o CNPJ do destinatário for diferente do CNPJ da loja, a nota é importada mesmo assim, com um aviso. O aviso só funciona com o CNPJ preenchido em **Configurações > Loja**.
+
+18. ❓ **XMLs de exemplo** (pasta `back-end/exemplos/xml/`) são inventados, com CNPJs e chaves de mentira. Se você tiver exemplos oficiais da SEFAZ ou notas reais (pode tirar dados sensíveis), troco por eles.
+
+19. ℹ️ **Limites da importação:** até 50 arquivos por vez, 5 MB cada.
+
+## Preço sugerido e vendas restritas
+
+20. ❓ **Regra por NCM pega pelo começo.** Em **Configurações > Vendas restritas**, cadastrar o NCM `3808` pega todos os NCMs que começam com 3808 (3808.91.99, 3808.93.24...). Para pegar um só, cadastre os 8 números. Ok?
+
+21. ℹ️ **Itens restritos numa nota**, com **Mostrar itens de venda restrita** desligado: não aparecem na lista da nota nem no contador de itens ocultos. Mesmo assim eles são cadastrados, recebem preço e entram no estoque.
+
+22. ℹ️ **Produto novo usa a margem da nota ou a margem geral.** Ainda não existe produto para ter margem própria. Depois de cadastrado, você pode dar uma margem só para ele.
+
+23. ℹ️ **Preço menor começa como "Manter".** Quando a sugestão é *menor* que o preço atual, o PAM deixa marcado "Manter o preço". Para baixar, você escolhe "Atualizar" e confirma.
+
+24. ℹ️ **Lista de códigos restritos (arquivo CSV)**, em **Configurações > Vendas restritas > Lista importada**:
+    - uma coluna com o código de barras;
+    - separador `;` ou `,`;
+    - o cabeçalho é ignorado.
+
+    Importar uma lista nova **substitui** a anterior e liga essa regra.
+
+25. ℹ️ **Regras de venda restrita.** "Palavra na descrição" e "Fornecedor" começam desligadas; as outras três começam ligadas. Mudar uma regra não remarca os produtos sozinho: aparece a pergunta "Reaplicar aos produtos cadastrados?", com uma prévia de quantos mudam.
+
+26. ℹ️ **Escolhas da revisão salvas na hora.** Preço à mão, "terminar em" e "não é restrito" ficam guardados assim que você mexe, sem botão Salvar.
+
+27. ❓ **"Terminar em" pode baixar o preço.** Funciona assim:
+    - R$ 109,85 com "terminar em ,90" vira R$ 109,90.
+    - R$ 109,95 com "terminar em ,50" vira R$ 109,50, que é menor.
+
+    **Pergunta:** está certo, ou deveria sempre subir (R$ 110,50)?
+
+## Revisar a nota e confirmar
+
+28. ℹ️ **Nada se perde ao sair da revisão.** Cada clique já fica salvo, por isso não existe a janela "Você tem escolhas não salvas". **"Revisar depois"** só deixa a nota como Rascunho e volta para a lista.
+
+29. ❓ **Quando o botão "Confirmar e aplicar" libera.** O planejado era liberar só com pelo menos 1 mudança de cadastro, vínculo ou preço. Só que uma nota em que nenhum preço muda, mas a mercadoria entra no estoque, ficaria travada. Por isso o botão também libera quando a nota tem **entrada de estoque ou parcelas**. Ok?
+
+30. ℹ️ **Item reconhecido pelo código de barras:** ao confirmar, o PAM guarda o vínculo com o código daquele fornecedor, para reconhecer direto na próxima nota. O último custo do produto é atualizado em todo item confirmado (menos nos marcados "Não cadastrar").
+
+31. ℹ️ **Item ligado a um produto que já existe:** o preço **não** muda, a menos que você marque "Atualizar também o preço". Baixar o preço pede confirmação.
+
+32. ℹ️ **Cadastro rápido pela nota:**
+    - **Preço:** o sugerido, ou o que você digitou.
+    - **Unidade:** a da nota, quando 1 da nota = 1 na loja; senão, "UN".
+    - **Código de barras:** o da nota, só nesse mesmo caso (1 para 1).
+
+33. ℹ️ **Parcelas.** As que vieram no XML não podem ser apagadas; as que você adicionou podem, até confirmar a nota. Ao confirmar, viram contas a pagar "Em aberto"; ao rejeitar, "Canceladas".
+
+34. ❓ **Aviso de nome parecido** ("já existe Sal mineral 25 kg" ao cadastrar um produto novo pela nota) não foi feito. Precisa?
+
+35. ℹ️ **Erro ao confirmar.** Se der erro no meio, nada é gravado (nem os itens que já tinham passado). A tela mostra "Nada foi aplicado" e o botão "Tentar de novo".
+
+## Etiquetas, histórico, Início e sino
+
+36. ✅ **Atualizar etiquetas é só um lembrete.** Depois de confirmar uma nota, a etapa **Atualizar etiquetas** lista os produtos que mudaram de preço e os novos, para você trocar a etiqueta de preço na prateleira. Cada produto tem a caixa "Etiqueta trocada", e há "Marcar todas como trocadas" e "Concluir". O PAM não imprime nada e não pede quantidade.
+
+37. ❓ **"Desfazer preços desta nota"** (voltar os preços de antes, a partir da página da nota) não foi feito. Precisa?
+
+38. ℹ️ **Histórico:**
+    - Em linhas de nota, **"Ver detalhe"** abre a página da nota. Nas outras, abre o painel com o antes e o depois.
+    - O filtro "Notas (todas)" junta importada, aplicada, concluída e rejeitada.
+    - Existem dois registros separados: "Nota aplicada" (ao confirmar) e "Nota concluída" (ao terminar as etiquetas).
+
+39. ℹ️ **Sino de avisos:**
+    - Os avisos são calculados na hora.
+    - "Marcar todos como lidos" guarda o horário; o que surgir depois volta a contar.
+    - "Estoque baixo" e "contas" voltam a aparecer todo dia até resolver.
+    - "Notas novas" são as que chegaram desde o seu acesso anterior.
+    - Dá para desligar cada tipo em **Configurações > Notificações**.
+
+40. ℹ️ **Cartão "Itens com preço sugerido" do Início** soma os itens novos, os aumentos e as reduções de todas as notas pendentes, e leva à lista de notas pendentes.
+
+41. ❓ **Cartão de contas no Início.** Coloquei um cartão com as contas atrasadas e as que vencem em 7 dias (ele não estava no Figma). Quer manter?
+
+42. ℹ️ **Datas em português** ("3 de dezembro de 2026").
+
+## Venda rápida e estoque
+
+43. ❓ **Leitor e produto restrito.** Com **Configurações > Vendas restritas > Mostrar itens de venda restrita**:
+    - **desligado:** bipar um produto restrito na Venda rápida responde "Código não cadastrado" (ele some de tudo);
+    - **ligado:** vende normalmente.
+
+    Confirma?
+
+44. ❓ **Desconto na venda** não existe: a venda usa o preço de venda atual. Precisa?
+
+45. ℹ️ Com **Configurações > Estoque e vendas > Pedir forma de pagamento** desligado, a venda fica sem forma de pagamento.
+
+46. ℹ️ **Mesmo produto bipado duas vezes** vira uma linha só, com as quantidades somadas.
+
+47. ❓ **Estorno de venda (cancelar uma venda).** Devolve todos os itens ao estoque e lança uma despesa de estorno no financeiro, com o mesmo valor. Não dá para estornar só alguns itens. Precisa?
+
+48. ❓ **Saída manual** (Estoque > Saída manual):
+    - O motivo "Perda" fica registrado como perda. Os outros (uso interno, devolução, avaria, vencimento, outro) ficam como "Saída manual" com o motivo.
+    - A data é sempre a de hoje. O Figma tinha campo de data; tirei para não registrar saída no passado.
+
+    Ok?
+
+49. ℹ️ **Ajuste de estoque:** só os produtos com diferença geram registro. Motivos: Contagem, Perda, Avaria, Vencimento, Outro.
+
+50. ❓ **Não feitos.** Precisa de algum destes?
+    - "Exportar" na tela de movimentações;
+    - "Som ao ler um código" na Venda rápida;
+    - "Adicionar categoria inteira" no Ajuste de estoque.
+
+51. ✅ **Telas de produto.** O cadastro, a edição e a página do produto já usam o banco. O botão **"Cadastrar produto com este código"** da Venda rápida já abre o cadastro com o código preenchido.
+
+## Financeiro e fornecedores
+
+52. ❓ **Pagar um valor diferente do da conta** (juros, desconto): aceito. A conta vira "Paga" e a saída no caixa é o valor pago. Não existe pagamento parcial (a conta continuar aberta com o resto). Precisa?
+
+53. ❓ **Data do pagamento:** pode ser no passado, nunca no futuro. Ok?
+
+54. ❓ **Reabrir uma conta paga:** lança a devolução do pagamento (uma entrada) com a data de hoje, e a conta volta para "Em aberto". Ok?
+
+55. ❓ **Categoria do pagamento:** "Fornecedores" se a conta tem nota ou fornecedor; "Outros" se é uma conta que você lançou sem fornecedor. Uma conta lançada à mão deveria ter campo de categoria (Energia, Aluguel...)?
+
+56. ❓ **Categorias do financeiro** (Vendas, Fornecedores, Energia, Água, Aluguel, Salários, Impostos, Outros, mais as que você digitar) são texto livre. Precisa de uma tela para renomear ou juntar?
+
+57. ℹ️ **Estorno no financeiro** só vale para lançamentos feitos à mão. Venda se estorna pela Venda rápida; pagamento, reabrindo a conta.
+
+58. ℹ️ **Fluxo de caixa** é calculado pelo back-end, não por uma "view" do banco (o volume da loja é pequeno). Contas atrasadas entram no previsto como "a pagar hoje". Se a banca pedir a view, eu faço.
+
+59. ❓ **Fluxo de caixa com estornos.** Hoje a venda estornada aparece como entrada e o estorno como saída. Prefere que a venda estornada simplesmente suma das entradas?
+
+60. ❓ **Filtro por origem** (venda, nota, manual) no fluxo de caixa existe no back-end, mas não está na tela. Precisa?
+
+61. ℹ️ **Remover vínculo de produto com fornecedor** apaga o vínculo de verdade (fica registrado no histórico). É a única coisa que o sistema apaga, porque o vínculo é só um atalho para a próxima nota.
+
+62. ❓ **Fornecedor em conta lançada à mão** só pode ser um que já veio por nota. Não dá para cadastrar um fornecedor à mão (ex.: a companhia de energia). Precisa?
+
+## Busca automática de notas na SEFAZ (homologação)
+
+> Nada aqui foi testado com a SEFAZ de verdade, porque ainda não tenho o certificado digital da loja. Quando você tiver o certificado de homologação (arquivo .pfx), o primeiro teste é o botão **"Buscar notas agora"** em **Configurações > Conexão com a SEFAZ**.
+
+63. ❓ **Estado da loja.** A consulta à SEFAZ precisa do estado de quem consulta. Está fixo em Santa Catarina. Qual é o estado da loja? Ponho um campo "Estado" em **Configurações > Loja**?
+
+64. ❓ **Senha do certificado.** Quando enviada pela tela, fica num arquivo separado no computador do back-end, fora do banco e do git. Se ela também estiver no arquivo de configuração (`CERTIFICADO_SENHA`), vale a do arquivo de configuração. Pode ser assim, ou prefere só pelo arquivo de configuração (aí a tela não pede senha)?
+
+65. ℹ️ **Certificados da SEFAZ.** O Python pode recusar a conexão segura com a SEFAZ se os certificados do governo (ICP-Brasil) não estiverem instalados. Deixei uma opção no arquivo de configuração (`SEFAZ_CA_BUNDLE`) para apontar esse arquivo. Não verificado.
+
+66. ❓ **Assinatura da ciência e da manifestação não foi feita.** É a parte mais arriscada.
+    - Hoje a ciência e a manifestação ficam gravadas no PAM como "pendente de envio", e a tela avisa.
+    - Consequência: a nota que chega só com o resumo **não traz os itens**, porque a SEFAZ só libera o XML completo depois da ciência.
+    - **Pergunta:** para a banca, mostro o fluxo com "Importar XML" e explico a limitação, ou tento fazer a assinatura no tempo que sobrar?
+
+67. ℹ️ **Endereços da SEFAZ** vieram da documentação e não foram testados.
+
+68. ❓ **Produção bloqueada.** A tela só deixa usar homologação (o ambiente de teste da SEFAZ). Fica assim até você falar com o contador?
+
+69. ℹ️ **Busca automática** a cada 61 minutos, só com o certificado instalado. Funciona com o back-end rodando normalmente (um processo só).
+
+70. ℹ️ **CNPJ do certificado:** lido do nome do titular, como é o padrão do certificado de empresa. Se não der para ler, a busca usa o CNPJ de **Configurações > Loja**.
+
+71. ❓ **Nota cancelada pelo fornecedor.** O aviso de cancelamento que vem da SEFAZ é ignorado; a nota continua aparecendo normal. Precisa tratar?
+
+72. ℹ️ **Justificativa de "Operação não realizada":** de 15 a 255 letras (não conferido no manual).
+
+73. ❓ **Manifestação de nota importada à mão.** Uma nota que você importou pelo XML (sem ter dado ciência) também pode receber a manifestação final pela página da nota. Ok?
+
+## Telas ligadas ao banco depois do encontro 11
+
+74. ✅ **Endereço e logomarca da loja.**
+    - O endereço é salvo em **Configurações > Loja**.
+    - A logomarca saiu, porque só servia para imprimir etiqueta.
+    - Mudanças nos dados da loja e na sua conta ficam no histórico.
+
+75. ❓ **Como salvar em Configurações > Vendas restritas.**
+    - Ligar ou desligar uma regra só vale depois de clicar em **"Salvar regras"**.
+    - Adicionar ou remover um valor (NCM, categoria, palavra, fornecedor, lista) salva na hora.
+    - Depois de qualquer mudança aparece "Reaplicar aos produtos cadastrados?" com a prévia.
+
+    Ok assim?
+
+76. ✅ **Notificações e primeiro acesso.** **Configurações > Notificações** liga e desliga cada tipo de aviso do sino. O passo a passo do primeiro acesso no Início (Dados da loja, Defina sua margem, Crie suas categorias, Importe sua primeira nota) marca sozinho cada passo feito.
 
 ## Contas: Entrar, Criar conta e Esqueci minha senha
 
-> Feito: o Entrar tem sempre **Criar conta** e **Esqueci minha senha**, como em qualquer sistema. Nada depende de haver ou não usuário no banco e nada "aparece uma vez só". O "Esqueci" manda um link por e-mail (vale 1 hora e uma vez). Também ficaram prontos: endereço da loja, Configurações > Notificações, checklist real do primeiro acesso e a caixa de conexão da barra lateral. Isso responde a dúvida 74 e parte da 76.
+> O Entrar tem sempre **Criar conta** e **Esqueci minha senha**, como em qualquer sistema. Nada aparece "só uma vez" ou depende de haver usuário no banco.
 
-77. **E-mail de verdade:** sem `SMTP_HOST` no `.env`, o e-mail do "Esqueci minha senha" vira arquivo `.eml` em `back-end/emails/`. Para mandar de verdade, preencha `SMTP_*` (Gmail: `smtp.gmail.com`, porta 587 e uma **senha de app**, não a senha da conta). Qual conta de e-mail a loja vai usar para enviar? Não testei com um servidor SMTP real.
-78. **Contas e dados da loja:** qualquer conta criada vê e mexe em tudo (mesmo catálogo, notas e financeiro), porque é uma loja só. Não há papéis (ex.: funcionário que só faz venda rápida). Se o cadastro ficar aberto na rede da loja, qualquer pessoa na rede pode criar conta. Ok para o TCC, ou o "Criar conta" precisa de algum controle (ex.: só alguém logado cria contas, ou aprovação)?
-79. **Seu banco `pam_agro` não tem nenhuma conta** (por isso você não conseguia entrar). Abra o PAM e use "Criar conta".
-80. **Limites:** 10 senhas erradas no login e 5 pedidos de link a cada 15 minutos, por IP, na memória do servidor (reiniciar o back-end zera). O link vale 1 hora; pedir outro invalida o anterior. Trocar a senha derruba as outras sessões abertas. Ok?
-81. **Etiquetas (N3) são só lembrete:** a etapa 4 lista os produtos com preço novo (e os produtos novos) para trocar a etiqueta de preço na prateleira, com "trocada" em cada um, "Marcar todas" e "Concluir". Saíram "Imprimir etiquetas", a prévia de impressão, "Qtd. de etiquetas" e a logomarca da loja (que só existia para a impressão). O mapa de telas (N3) foi atualizado.
-82. **Ainda de demonstração (TCC 1):** o link "Mapa de telas (demonstração)" na barra lateral e as rotas de variação estática (`/login/erro`, `/notas/vazio`, `/venda/vazio` etc.). Funcionam, mas mostram dados fixos. Tiro antes da banca?
-83. **Confirmação de e-mail no cadastro** (mandar um link para confirmar antes de liberar a conta) não existe. Precisa?
+77. ❓ **E-mail de verdade.**
+    - Enquanto o servidor de e-mail não estiver configurado, o e-mail do "Esqueci minha senha" é salvo como arquivo na pasta `back-end/emails/` (dá para abrir e clicar no link).
+    - Para mandar de verdade, preencha as opções `SMTP_*` no arquivo de configuração do back-end. No Gmail: `smtp.gmail.com`, porta 587, e uma **senha de app** (não a senha normal da conta).
+    - **Pergunta:** qual e-mail a loja vai usar para enviar? Ainda não testei com um servidor de e-mail real.
+
+78. ❓ **Quem pode criar conta.** Toda conta vê e mexe em tudo, porque é uma loja só. Não existe "funcionário que só faz venda". Se o PAM ficar aberto na rede da loja, qualquer pessoa da rede consegue criar conta. Ok para o TCC, ou o "Criar conta" precisa de algum controle (ex.: só quem já está logado cria contas)?
+
+79. ℹ️ **Seu banco começou sem nenhuma conta** (por isso você não conseguia entrar). Use "Criar conta" na tela de Entrar.
+
+80. ℹ️ **Proteções da conta:**
+    - Depois de 10 senhas erradas, o login fica bloqueado por 15 minutos naquele computador.
+    - Dá para pedir no máximo 5 links de senha nova a cada 15 minutos.
+    - Pedir um link novo cancela o anterior.
+    - Trocar a senha desconecta os outros computadores.
+
+81. ✅ **Etiquetas são só lembrete** (mesma resposta da dúvida 36).
+
+82. ❓ **Restos da demonstração do TCC 1.** O link "Mapa de telas (demonstração)" na barra lateral e as páginas de exemplo com dados fixos (tela de erro do login, lista de notas vazia, venda vazia...) ainda existem. Tiro antes da banca?
+
+83. ❓ **Confirmar o e-mail ao criar a conta** (mandar um link para confirmar antes de liberar a conta) não existe. Precisa?
+
+## Pedidos novos já feitos
+
+84. ✅ **Categorias sempre em MAIÚSCULAS.** Tudo o que você digita em **Configurações > Categorias** (criar ou renomear) vira maiúscula. As categorias que já existiam foram convertidas. Como antes, não dá para ter "Pet" e "PET" ao mesmo tempo: as duas viram "PET" e o sistema avisa que já existe.
