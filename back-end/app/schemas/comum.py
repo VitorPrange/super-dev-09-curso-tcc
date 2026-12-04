@@ -26,7 +26,7 @@ Centavos = Annotated[int, Field(ge=0, le=2_000_000_000)]
 
 TextoCurto = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 NomeCategoria = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
+    str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=60)
 ]
 Cnpj = Annotated[str, StringConstraints(pattern=r"^\d{14}$")]
 
@@ -82,6 +82,7 @@ class ConfigEstoque(DoBanco):
     permitir_saldo_negativo: bool
     pedir_forma_pagamento: bool
     estoque_minimo_padrao: Annotated[Qtd, Field(ge=0)]
+    quantidade_inteira: bool = False
 
 
 class ConfigLoja(DoBanco):

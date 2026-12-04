@@ -23,7 +23,7 @@ import { ConfigNav } from './config-nav';
           @if (!criando()) { <button type="button" class="btn sm primary" (click)="criando.set(true)"><app-icon name="plus" [size]="15" />Nova categoria</button> }</div>
         @if (criando()) {
           <form class="row" (submit)="$event.preventDefault(); criar(novo)">
-            <label class="input focus grow"><span class="sr-only">Nome da nova categoria</span><input #novo maxlength="60" placeholder="Ex.: Jardinagem" /></label>
+            <label class="input focus grow"><span class="sr-only">Nome da nova categoria</span><input #novo maxlength="60" placeholder="Ex.: JARDINAGEM" style="text-transform:uppercase" /></label>
             <button type="submit" class="btn primary sm">Criar</button><button type="button" class="btn sm ghost" (click)="criando.set(false)">Cancelar</button>
           </form>
         }
@@ -35,7 +35,7 @@ import { ConfigNav } from './config-nav';
                 <td class="strong">
                   @if (renomeando() === c.id) {
                     <form class="row g8" (submit)="$event.preventDefault(); renomear(c, nome.value)">
-                      <label class="input grow"><span class="sr-only">Novo nome</span><input #nome maxlength="60" [value]="c.nome" /></label>
+                      <label class="input grow"><span class="sr-only">Novo nome</span><input #nome maxlength="60" [value]="c.nome" style="text-transform:uppercase" /></label>
                       <button type="submit" class="btn xs primary">Salvar</button><button type="button" class="btn xs" (click)="renomeando.set(null)">Cancelar</button></form>
                   } @else { {{ c.nome }} }
                 </td>
@@ -81,7 +81,7 @@ export class CfgCategorias {
   }
 
   renomear(c: Categoria, nome: string): void {
-    if (!nome.trim() || nome.trim() === c.nome) {
+    if (!nome.trim() || nome.trim().toUpperCase() === c.nome) {
       this.renomeando.set(null);
       return;
     }

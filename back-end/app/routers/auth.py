@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy import or_, select, update
@@ -18,7 +18,9 @@ from app.database import DbSession
 from app.models import TokenSenha, Usuario
 from app.models.enums import TipoHistorico
 from app.schemas import Token, TrocarSenha, UsuarioSaida
-from app.seguranca import UsuarioAtual, agora_utc, criar_token, gerar_hash, limite_login, limite_recuperacao, senha_confere
+from app.seguranca import (
+    UsuarioAtual, agora_utc, criar_token, gerar_hash, limite_login, limite_recuperacao, oauth2, senha_confere, token_manter,
+)
 from app.servicos import email, historico
 
 router = APIRouter(prefix="/api/auth", tags=["login"])
@@ -41,8 +43,12 @@ def _por_login(db: DbSession, login: str) -> Usuario | None:
 
 
 @router.post("/login")
-def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession, request: Request) -> Token:
-    """Recebe `username` (usuário ou e-mail) e `password` como formulário (padrão OAuth2)."""
+def login(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession, request: Request,
+    manter: Annotated[bool, Form()] = False,
+) -> Token:
+    """Recebe `username` (usuário ou e-mail) e `password` como formulário (padrão OAuth2).
+    `manter=true` ("Manter conectado") dá uma sessão de 30 dias em vez de 8 horas."""
     limite_login.conferir(_ip(request))
     usuario = _por_login(db, form.username)
     if not senha_confere(form.password, usuario.senha_hash if usuario else None):
@@ -57,7 +63,7 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbSession, 
     usuario.acesso_anterior = usuario.ultimo_acesso
     usuario.ultimo_acesso = datetime.now()
     db.commit()
-    return Token(access_token=criar_token(usuario))
+    return Token(access_token=criar_token(usuario, manter))
 
 
 # --- Criar conta --------------------------------------------------------------------------
@@ -84,7 +90,7 @@ def cadastrar(dados: Cadastro, db: DbSession) -> Token:
     historico.registrar(db, TipoHistorico.CONFIGURACAO, f"Conta criada: {dados.usuario}", usuario,
                         entidade="usuario", entidade_id=usuario.id)
     db.commit()
-    return Token(access_token=criar_token(usuario))
+    return Token(access_token=criar_token(usuario, manter=True))  # quem acabou de criar a conta fica conectado
 
 
 # --- Esqueci minha senha --------------------------------------------------------------------
@@ -190,7 +196,7 @@ def eu(usuario: UsuarioAtual) -> UsuarioSaida:
 
 
 @router.post("/trocar-senha")
-def trocar_senha(dados: TrocarSenha, usuario: UsuarioAtual, db: DbSession) -> Token:
+def trocar_senha(dados: TrocarSenha, usuario: UsuarioAtual, db: DbSession, token: Annotated[str, Depends(oauth2)]) -> Token:
     """C1, "trocar senha". Devolve um token novo: esta sessão continua e as outras caem."""
     if not senha_confere(dados.senha_atual, usuario.senha_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Senha atual incorreta")
@@ -198,7 +204,7 @@ def trocar_senha(dados: TrocarSenha, usuario: UsuarioAtual, db: DbSession) -> To
     db.execute(update(TokenSenha).where(TokenSenha.usuario_id == usuario.id, TokenSenha.usado_em.is_(None)).values(usado_em=datetime.now()))
     historico.registrar(db, TipoHistorico.CONFIGURACAO, "Senha trocada", usuario, entidade="usuario", entidade_id=usuario.id)
     db.commit()
-    return Token(access_token=criar_token(usuario))
+    return Token(access_token=criar_token(usuario, token_manter(token)))
 
 
 class Perfil(BaseModel):

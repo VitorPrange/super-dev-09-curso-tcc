@@ -83,8 +83,29 @@ def test_movimentacoes_ajuste_e_saida(auth: TestClient, catalogo, db: Session):
 
 def test_config_estoque(auth: TestClient, db: Session):
     c = auth.get("/api/config/estoque").json()
-    assert c == {"modo_entrada_estoque": "POR_ITEM", "permitir_saldo_negativo": False, "pedir_forma_pagamento": True, "estoque_minimo_padrao": 0.0}
+    assert c == {"modo_entrada_estoque": "POR_ITEM", "permitir_saldo_negativo": False, "pedir_forma_pagamento": True, "estoque_minimo_padrao": 0.0, "quantidade_inteira": False}
     assert auth.put("/api/config/estoque", json=c | {"modo_entrada_estoque": "X"}).status_code == 422
     auth.put("/api/config/estoque", json=c | {"modo_entrada_estoque": "MANUAL", "estoque_minimo_padrao": 2})
     db.expire_all()
     assert db.get(Configuracao, 1).modo_entrada_estoque == "MANUAL"
+
+
+def test_quantidade_so_inteira(auth: TestClient, catalogo, db: Session):
+    entrada(auth, catalogo["Ração"], 10)
+    c = auth.get("/api/config/estoque").json()
+    assert auth.put("/api/config/estoque", json=c | {"quantidade_inteira": True}).json()["quantidade_inteira"] is True
+    venda = {"itens": [{"produto_id": catalogo["Ração"], "quantidade": 1.5}], "forma_pagamento": "PIX"}
+    r = auth.post("/api/vendas", json=venda)
+    assert r.status_code == 422 and "só aceita número inteiro" in r.json()["detail"]
+    saida = {"itens": [{"produto_id": catalogo["Ração"], "quantidade": 0.5}]}
+    assert auth.post("/api/estoque/saida", json=saida).status_code == 422
+    ajuste = {"itens": [{"produto_id": catalogo["Ração"], "contado": 9.5}], "autorizado": True}
+    assert auth.post("/api/estoque/ajuste", json=ajuste).status_code == 422
+    venda["itens"][0]["quantidade"] = 2
+    assert auth.post("/api/vendas", json=venda).status_code == 201
+
+    # Produto a granel (kg) continua aceitando decimais.
+    db.get(Produto, catalogo["Ração"]).unidade_venda = "KG"
+    db.flush()
+    venda["itens"][0]["quantidade"] = 1.5
+    assert auth.post("/api/vendas", json=venda).status_code == 201

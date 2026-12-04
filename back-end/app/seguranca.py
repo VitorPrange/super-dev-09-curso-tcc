@@ -41,10 +41,23 @@ def _segredo() -> str:
     return segredo
 
 
-def criar_token(usuario: Usuario) -> str:
+def criar_token(usuario: Usuario, manter: bool = False) -> str:
+    """Sem "Manter conectado": 8 horas. Com: 30 dias (JWT_EXPIRA_DIAS_MANTER)."""
+    config = get_settings()
     agora = datetime.now(UTC)
-    expira = agora + timedelta(minutes=get_settings().jwt_expira_minutos)
-    return jwt.encode({"sub": str(usuario.id), "iat": agora, "exp": expira}, _segredo(), ALGORITMO)
+    validade = timedelta(days=config.jwt_expira_dias_manter) if manter else timedelta(minutes=config.jwt_expira_minutos)
+    dados = {"sub": str(usuario.id), "iat": agora, "exp": agora + validade}
+    if manter:
+        dados["manter"] = True
+    return jwt.encode(dados, _segredo(), ALGORITMO)
+
+
+def token_manter(token: str) -> bool:
+    """O token (já conferido) foi criado com "Manter conectado"? Usado para renovar sem perder a escolha."""
+    try:
+        return bool(jwt.decode(token, _segredo(), algorithms=[ALGORITMO]).get("manter"))
+    except jwt.InvalidTokenError:
+        return False
 
 
 def agora_utc() -> datetime:

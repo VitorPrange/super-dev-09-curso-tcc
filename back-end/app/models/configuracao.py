@@ -41,6 +41,8 @@ class Configuracao(Base):
     permitir_saldo_negativo: Mapped[bool] = mapped_column(default=False)
     pedir_forma_pagamento: Mapped[bool] = mapped_column(default=True)
     estoque_minimo_padrao: Mapped[Quantidade] = mapped_column(default=Decimal("0"))
+    # Vender, dar saída e contar só em números inteiros (produtos a granel, em kg/litro/metro, continuam com decimais).
+    quantidade_inteira: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
     # C5 — SEFAZ
     modo_ciencia: Mapped[ModoCiencia] = mapped_column(

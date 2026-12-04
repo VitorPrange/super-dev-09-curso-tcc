@@ -42,6 +42,8 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
           <input type="checkbox" [checked]="f.permitir_saldo_negativo" (change)="mudar({ permitir_saldo_negativo: $any($event.target).checked })" /></label>
         <label class="setting"><span class="grow"><span class="strong">Pedir forma de pagamento ao confirmar a saída</span><p>Ligado: a venda só é confirmada depois de escolher Dinheiro, Pix, débito, crédito ou outro, e o total inteiro fica registrado nessa forma. Desligado: a venda é registrada sem forma de pagamento.</p></span>
           <input type="checkbox" [checked]="f.pedir_forma_pagamento" (change)="mudar({ pedir_forma_pagamento: $any($event.target).checked })" /></label>
+        <label class="setting"><span class="grow"><span class="strong">Quantidades só em números inteiros</span><p>Ligado: venda rápida, saída manual e ajuste aceitam só 1, 2, 3… (sem 1,5). Produtos vendidos a granel (kg, g, litro, ml, metro) continuam aceitando decimais. Desligado: aceita até 3 casas decimais em tudo.</p></span>
+          <input type="checkbox" [checked]="f.quantidade_inteira" (change)="mudar({ quantidade_inteira: $any($event.target).checked })" /></label>
         <div class="setting"><div class="grow"><label class="strong" for="min-padrao">Estoque mínimo padrão para produtos novos</label><p>"Baixo estoque" = saldo menor ou igual ao mínimo.</p></div>
           <div class="input" style="width:110px"><input id="min-padrao" inputmode="decimal" [value]="f.estoque_minimo_padrao" (input)="mudar({ estoque_minimo_padrao: +$any($event.target).value.replace(',', '.') || 0 })" /><span class="suf">un.</span></div></div>
         <!-- PLACEHOLDER: "Som ao ler um código" (P3) não foi feito -->

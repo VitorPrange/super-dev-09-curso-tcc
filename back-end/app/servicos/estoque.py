@@ -6,7 +6,7 @@ from decimal import Decimal
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.models import MovimentoEstoque, Produto, Usuario
+from app.models import Configuracao, MovimentoEstoque, Produto, Usuario
 from app.models.enums import TipoMovimento
 
 
@@ -20,6 +20,22 @@ class SaldoInsuficiente(HTTPException):
                 "saldo": float(produto.estoque_atual),
                 "pedido": float(pedido),
             },
+        )
+
+
+# Unidades medidas (a granel): continuam aceitando decimais mesmo com "só números inteiros" ligado.
+UNIDADES_FRACIONADAS = {"KG", "G", "L", "LT", "ML", "M", "M2", "M3", "CM"}
+
+
+def conferir_inteiro(config: Configuracao, produto: Produto, quantidade: Decimal) -> None:
+    """Configurações > Estoque e vendas > "Quantidades só em números inteiros"."""
+    if not config.quantidade_inteira or produto.unidade_venda.upper() in UNIDADES_FRACIONADAS:
+        return
+    if Decimal(quantidade) != Decimal(quantidade).to_integral_value():
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{produto.nome} ({produto.unidade_venda}) só aceita número inteiro. "
+            "Para usar decimais, desligue \"Quantidades só em números inteiros\" em Configurações > Estoque e vendas.",
         )
 
 

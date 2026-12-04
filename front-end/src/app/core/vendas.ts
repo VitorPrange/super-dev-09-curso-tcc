@@ -37,6 +37,7 @@ export interface ConfigEstoque {
   permitir_saldo_negativo: boolean;
   pedir_forma_pagamento: boolean;
   estoque_minimo_padrao: number;
+  quantidade_inteira: boolean;
 }
 
 @Service()

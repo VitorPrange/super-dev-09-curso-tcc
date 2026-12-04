@@ -30,15 +30,15 @@ from app.models import Nota, Usuario  # noqa: E402
 from app.seguranca import usuario_atual  # noqa: E402
 from scripts.xml_exemplo import EXEMPLOS, FARELO, MILHO, RACAO, montar  # noqa: E402
 
-CATEGORIAS = ["Rações", "Sementes", "Suplementos", "Pet", "Defensivos", "Granel"]
+CATEGORIAS = ["RAÇÕES", "SEMENTES", "SUPLEMENTOS", "PET", "DEFENSIVOS", "GRANEL"]
 # nome, código de barras, preço (centavos), categoria, saldo inicial
 CATALOGO = [
-    ("Ração bovina engorda 25 kg", RACAO.c_ean, 10400, "Rações", 12),
-    ("Farelo de soja 10 kg", FARELO.c_ean, 5200, "Rações", 8),
-    ("Milho triturado 25 kg", MILHO.c_ean, 7800, "Rações", 15),
+    ("Ração bovina engorda 25 kg", RACAO.c_ean, 10400, "RAÇÕES", 12),
+    ("Farelo de soja 10 kg", FARELO.c_ean, 5200, "RAÇÕES", 8),
+    ("Milho triturado 25 kg", MILHO.c_ean, 7800, "RAÇÕES", 15),
 ]
 # Nota → categoria dos produtos novos dela. As que não estão aqui ficam esperando análise.
-APLICAR = {"01-um-item-novo.xml": "Sementes", "02-custo-maior.xml": "Rações", "04-com-parcelas.xml": "Suplementos"}
+APLICAR = {"01-um-item-novo.xml": "SEMENTES", "02-custo-maior.xml": "RAÇÕES", "04-com-parcelas.xml": "SUPLEMENTOS"}
 
 
 def ok(r, *codigos: int) -> dict:

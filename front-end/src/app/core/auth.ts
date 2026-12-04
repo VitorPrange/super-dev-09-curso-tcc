@@ -21,7 +21,8 @@ export interface Cadastro {
 }
 
 /** Entrar, criar conta e recuperar a senha. O token fica no navegador:
- * localStorage com "Manter conectado", sessionStorage sem. */
+ * com "Manter conectado", fica no localStorage (sobrevive a fechar o navegador) e o servidor dá 30 dias;
+ * sem, fica no sessionStorage (some ao fechar) e vale 8 horas. */
 @Service()
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -32,7 +33,7 @@ export class AuthService {
 
   entrar(usuario: string, senha: string, manterConectado: boolean): Observable<void> {
     // OAuth2 do FastAPI: formulário com username e password.
-    const corpo = new HttpParams().set('username', usuario).set('password', senha);
+    const corpo = new HttpParams().set('username', usuario).set('password', senha).set('manter', manterConectado);
     return this.http.post<{ access_token: string }>(`${API_URL}/auth/login`, corpo).pipe(
       map(({ access_token }) => this.guardar(access_token, manterConectado)),
     );

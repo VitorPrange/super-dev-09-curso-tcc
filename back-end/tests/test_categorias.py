@@ -14,7 +14,7 @@ def test_criar_e_listar_em_ordem(auth: TestClient):
     _criar(auth, "Sementes")
     _criar(auth, "Alimento")
     nomes = [c["nome"] for c in auth.get("/api/categorias").json()]
-    assert nomes == ["Alimento", "Sementes"]
+    assert nomes == ["ALIMENTO", "SEMENTES"]
 
 
 def test_nome_repetido_ignora_maiusculas_e_acentos(auth: TestClient):
@@ -25,6 +25,13 @@ def test_nome_repetido_ignora_maiusculas_e_acentos(auth: TestClient):
         assert r.json()["detail"] == "Já existe uma categoria com esse nome"
 
 
+def test_nome_sempre_em_maiusculas(auth: TestClient):
+    assert _criar(auth, "  ração animal ")["nome"] == "RAÇÃO ANIMAL"
+    c = _criar(auth, "pet")
+    assert auth.put(f"/api/categorias/{c['id']}", json={"nome": "Pet Shop"}).json()["nome"] == "PET SHOP"
+    assert auth.post("/api/categorias", json={"nome": "PET SHOP"}).status_code == 409
+
+
 def test_nome_vazio(auth: TestClient):
     assert auth.post("/api/categorias", json={"nome": "   "}).status_code == 422
 
@@ -32,7 +39,7 @@ def test_nome_vazio(auth: TestClient):
 def test_renomear_e_desativar(auth: TestClient):
     c = _criar(auth, "Suplemento")
     r = auth.put(f"/api/categorias/{c['id']}", json={"nome": "Suplementos"})
-    assert r.json()["nome"] == "Suplementos"
+    assert r.json()["nome"] == "SUPLEMENTOS"
 
     auth.put(f"/api/categorias/{c['id']}", json={"ativa": False})
     assert auth.get("/api/categorias").json() == []

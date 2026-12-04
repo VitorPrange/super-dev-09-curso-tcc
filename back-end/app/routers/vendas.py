@@ -133,6 +133,7 @@ def vender(dados: VendaEntrada, db: DbSession, usuario: UsuarioAtual) -> VendaSa
             p = db.get(Produto, produto_id)
             if p is None or not p.ativo:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Produto {produto_id} não encontrado")
+            estoque.conferir_inteiro(config, p, qtd)
             item = ItemVenda(produto_id=p.id, quantidade=qtd, preco_unitario=p.preco_venda, subtotal=subtotal(qtd, p.preco_venda))
             venda.itens.append(item)
             venda.total += item.subtotal

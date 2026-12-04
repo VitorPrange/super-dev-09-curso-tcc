@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     database_url_test: str = ""
     jwt_secret: str = ""
     jwt_expira_minutos: int = 480
+    # "Manter conectado": a sessão fica no computador por este tempo (trocar a senha ou "Sair" encerram antes).
+    jwt_expira_dias_manter: int = 30
     certificado_path: Path = Path("secrets/certificado.pfx")
     certificado_senha: str = ""
     sefaz_ca_bundle: str = ""  # cadeia ICP-Brasil (arquivo .pem), se o certifi não tiver

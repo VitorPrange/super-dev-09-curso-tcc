@@ -125,3 +125,25 @@ def test_preferencias_de_avisos(auth: TestClient):
 def test_margem_conta_como_passo(auth: TestClient):
     auth.put("/api/config/precos", json={"margem_global": "35", "arredondar_precos": False})
     assert auth.get("/api/inicio").json()["passos"]["margem"] is True
+
+
+def test_manter_conectado_da_30_dias(client):
+    import jwt as pyjwt
+
+    client.post("/api/auth/cadastro", json={"nome": "Ana", "usuario": "ana30", "email": "ana30@exemplo.com", "senha": "senha-forte-1"})
+
+    def validade(manter: bool) -> tuple[float, str]:
+        r = client.post("/api/auth/login", data={"username": "ana30", "password": "senha-forte-1", "manter": manter})
+        token = r.json()["access_token"]
+        dados = pyjwt.decode(token, options={"verify_signature": False})
+        return (dados["exp"] - dados["iat"]) / 3600, token
+
+    horas, _ = validade(False)
+    assert horas == 8
+    horas, token = validade(True)
+    assert horas == 30 * 24
+    # Trocar a senha renova o token sem perder o "Manter conectado".
+    r = client.post("/api/auth/trocar-senha", json={"senha_atual": "senha-forte-1", "senha_nova": "senha-forte-2"},
+                    headers={"Authorization": f"Bearer {token}"})
+    novo = pyjwt.decode(r.json()["access_token"], options={"verify_signature": False})
+    assert (novo["exp"] - novo["iat"]) / 3600 == 30 * 24

@@ -129,9 +129,12 @@ def ajustar(dados: Ajuste, db: DbSession, usuario: UsuarioAtual) -> ResultadoEst
     """Contagem física: a diferença (contado − saldo) vira um movimento "Ajuste". Sem diferença, nada é gravado."""
     if not dados.autorizado:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Marque a autorização para ajustar")
+    config = db.get(Configuracao, 1)
+    assert config is not None
     ids: list[int] = []
     for linha in dados.itens:
         p = _produto(db, linha.produto_id)
+        estoque.conferir_inteiro(config, p, linha.contado)
         diferenca = linha.contado - p.estoque_atual
         if diferenca == 0:
             continue
@@ -172,6 +175,7 @@ def saida_manual(dados: SaidaManual, db: DbSession, usuario: UsuarioAtual) -> Re
     try:
         for linha in dados.itens:
             p = _produto(db, linha.produto_id)
+            estoque.conferir_inteiro(config, p, linha.quantidade)
             tipo = TipoMovimento.PERDA if linha.motivo == "Perda" else TipoMovimento.SAIDA_MANUAL
             m = estoque.movimentar(
                 db, p, tipo, -Decimal(linha.quantidade), usuario,
