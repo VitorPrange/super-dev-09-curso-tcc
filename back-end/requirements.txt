@@ -1,3 +1,6 @@
+# Versões travadas em constraints.txt (para atualizar: pip install -U ..., testar, e pip freeze de novo).
+-c constraints.txt
+
 # API
 fastapi[standard]
 pydantic-settings

@@ -2,7 +2,7 @@
 #   .\instalar-pam.ps1
 # Precisa ter instalado antes: Python 3.12+, Node 22+ e MySQL 8 (rodando, com a senha do root em mãos).
 # Pode rodar de novo sem estragar nada: o que já está pronto é pulado.
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"  # os erros são conferidos pelo código de saída de cada passo
 $raiz = $PSScriptRoot
 $back = Join-Path $raiz "back-end"
 $front = Join-Path $raiz "front-end"
@@ -30,7 +30,9 @@ if (-not (Test-Path $py)) {
     if ($python -eq "py") { & py -3 -m venv (Join-Path $back ".venv") } else { & python -m venv (Join-Path $back ".venv") }
 }
 & $py -m pip install --upgrade pip --quiet
-& $py -m pip install -r (Join-Path $back "requirements.txt") --quiet
+Push-Location $back
+& $py -m pip install -r requirements.txt --quiet
+Pop-Location
 if ($LASTEXITCODE -ne 0) { Falhar "pip install falhou (veja a mensagem acima)." }
 
 # 2. Banco de dados e arquivo .env
