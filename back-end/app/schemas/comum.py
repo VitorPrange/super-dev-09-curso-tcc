@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Annotated, Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer, StringConstraints
 
 from app.models.enums import ModoEntradaEstoque
 
@@ -92,6 +92,7 @@ class ConfigLoja(DoBanco):
     cnpj_loja: Cnpj | None = None
     contato_loja: TextoCurto | None = None
     endereco_loja: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    uf_loja: Annotated[str, BeforeValidator(lambda v: v.strip().upper() if isinstance(v, str) else v), StringConstraints(pattern=r"^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$")] | None = None
 
 
 # --- Categorias ---

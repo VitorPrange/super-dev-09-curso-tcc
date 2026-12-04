@@ -50,8 +50,14 @@ URL_EVENTO = {
     1: "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
 }
 
-# PLACEHOLDER (dúvida 63): UF de quem consulta (cUFAutor). 42 = Santa Catarina. A loja não tem UF no cadastro ainda.
-UF_AUTOR = "42"
+# UF de quem consulta (cUFAutor): o código do IBGE do estado da loja (Configurações > Loja, dúvida 63).
+# Sem estado preenchido, usa Santa Catarina (42), que é onde fica a loja do TCC.
+CODIGO_UF = {
+    "RO": "11", "AC": "12", "AM": "13", "RR": "14", "PA": "15", "AP": "16", "TO": "17", "MA": "21", "PI": "22",
+    "CE": "23", "RN": "24", "PB": "25", "PE": "26", "AL": "27", "SE": "28", "BA": "29", "MG": "31", "ES": "32",
+    "RJ": "33", "SP": "35", "PR": "41", "SC": "42", "RS": "43", "MS": "50", "MT": "51", "GO": "52", "DF": "53",
+}
+UF_PADRAO = "SC"
 
 INTERVALO_MINIMO = timedelta(hours=1)  # no máximo uma busca por hora
 BLOQUEIO = timedelta(hours=1)  # depois de cStat 137 (nada novo) ou 656 (consumo indevido)
@@ -168,9 +174,10 @@ def tem_certificado() -> bool:
 # ---------------------------------------------------------------- distribuição DF-e
 
 
-def xml_dist_dfe(cnpj: str, ult_nsu: str, ambiente: int) -> str:
+def xml_dist_dfe(cnpj: str, ult_nsu: str, ambiente: int, uf: str | None = None) -> str:
+    codigo = CODIGO_UF.get((uf or UF_PADRAO).upper(), CODIGO_UF[UF_PADRAO])
     return (
-        f'<distDFeInt xmlns="{NS}" versao="1.01"><tpAmb>{ambiente}</tpAmb><cUFAutor>{UF_AUTOR}</cUFAutor>'
+        f'<distDFeInt xmlns="{NS}" versao="1.01"><tpAmb>{ambiente}</tpAmb><cUFAutor>{codigo}</cUFAutor>'
         f"<CNPJ>{cnpj}</CNPJ><distNSU><ultNSU>{ult_nsu.zfill(15)}</ultNSU></distNSU></distDFeInt>"
     )
 
@@ -399,10 +406,12 @@ def buscar(db: Session, usuario: Usuario | None = None) -> ResultadoBusca:
     cnpj = e.certificado_cnpj or (db.get(Configuracao, 1).cnpj_loja if db.get(Configuracao, 1) else None)
     if not cnpj:
         raise ErroSefaz("CNPJ da loja não encontrado no certificado nem em Configurações > Loja")
+    config = db.get(Configuracao, 1)
+    uf = config.uf_loja if config else None
     total = ResultadoBusca("?", "")
     try:
         for _ in range(MAX_LOTES_POR_BUSCA):
-            xml = envelope(xml_dist_dfe(cnpj, e.ult_nsu, e.ambiente), "nfeDistDFeInteresse", NS_WSDL_DIST)
+            xml = envelope(xml_dist_dfe(cnpj, e.ult_nsu, e.ambiente, uf), "nfeDistDFeInteresse", NS_WSDL_DIST)
             resposta = _postar(URL_DISTRIBUICAO[e.ambiente], xml, f"{NS_WSDL_DIST}/nfeDistDFeInteresse")
             r = processar_resposta(db, resposta, usuario)
             e = estado(db)

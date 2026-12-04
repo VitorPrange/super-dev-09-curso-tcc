@@ -13,6 +13,7 @@ interface Loja {
   cnpj_loja: string | null;
   contato_loja: string | null;
   endereco_loja: string | null;
+  uf_loja: string | null;
 }
 
 /** C1 — Loja e conta. */
@@ -36,7 +37,12 @@ interface Loja {
             @if (sefazCnpj()) { <span class="hint">No certificado digital: {{ sefazCnpj() }}</span> }</div>
           <div class="field"><label for="l-contato">Telefone / WhatsApp</label><div class="input"><input id="l-contato" maxlength="120" [value]="contato()" (input)="contato.set($any($event.target).value)" /></div></div>
         </div>
-        <div class="field"><label for="l-end">Endereço</label><div class="input"><input id="l-end" maxlength="255" placeholder="Rua, número, bairro, cidade/UF" [value]="endereco()" (input)="endereco.set($any($event.target).value)" /></div></div>
+        <div class="field"><label for="l-end">Endereço</label><div class="input"><input id="l-end" maxlength="255" placeholder="Rua, número, bairro, cidade" [value]="endereco()" (input)="endereco.set($any($event.target).value)" /></div></div>
+        <div class="field"><label for="l-uf">Estado</label><div class="input"><select id="l-uf" [value]="uf()" (change)="uf.set($any($event.target).value)">
+          <option value="">Escolha…</option>
+          @for (u of ufs; track u) { <option [value]="u">{{ u }}</option> }
+        </select></div>
+          <span class="small mut">Usado quando o sistema busca as notas no site do governo.</span></div>
       </div>
       <div class="card p24">
         <h2>Sua conta</h2>
@@ -76,6 +82,8 @@ export class CfgLoja {
   readonly cnpj = signal('');
   readonly contato = signal('');
   readonly endereco = signal('');
+  readonly uf = signal('');
+  protected readonly ufs = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
   readonly nome = signal('');
   readonly email = signal('');
   readonly salvando = signal(false);
@@ -105,6 +113,7 @@ export class CfgLoja {
     this.cnpj.set(l.cnpj_loja ? formatarCnpj(l.cnpj_loja) : '');
     this.contato.set(l.contato_loja ?? '');
     this.endereco.set(l.endereco_loja ?? '');
+    this.uf.set(l.uf_loja ?? '');
   }
 
   descartar(): void {
@@ -124,7 +133,7 @@ export class CfgLoja {
     this.erro.set(null);
     this.mensagem.set(null);
     forkJoin([
-      this.http.put<Loja>(`${API_URL}/config/loja`, { nome_loja: this.nomeLoja().trim(), cnpj_loja: cnpj || null, contato_loja: this.contato().trim() || null, endereco_loja: this.endereco().trim() || null }),
+      this.http.put<Loja>(`${API_URL}/config/loja`, { nome_loja: this.nomeLoja().trim(), cnpj_loja: cnpj || null, contato_loja: this.contato().trim() || null, endereco_loja: this.endereco().trim() || null, uf_loja: this.uf() || null }),
       this.auth.alterarPerfil(this.nome().trim(), this.email().trim()),
     ]).subscribe({
       next: ([l, u]) => {

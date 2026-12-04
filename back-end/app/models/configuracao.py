@@ -25,6 +25,7 @@ class Configuracao(Base):
     cnpj_loja: Mapped[str | None] = mapped_column(String(14))
     contato_loja: Mapped[str | None] = mapped_column(String(120))
     endereco_loja: Mapped[str | None] = mapped_column(String(255))
+    uf_loja: Mapped[str | None] = mapped_column(String(2))  # sigla do estado (SC); vai na busca de notas
 
     # C2 — Preços
     margem_global: Mapped[Percentual] = mapped_column(default=Decimal("30.00"))

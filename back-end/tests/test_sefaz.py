@@ -91,6 +91,8 @@ def test_certificado(auth: TestClient, segredos, db: Session):
 
 def test_xml_da_consulta():
     xml = sefaz.xml_dist_dfe("12345678000190", "17", 2)
+    assert "<cUFAutor>42</cUFAutor>" in xml  # sem estado na loja: SC
+    assert "<cUFAutor>41</cUFAutor>" in sefaz.xml_dist_dfe("12345678000190", "17", 2, "PR")
     assert "<tpAmb>2</tpAmb>" in xml and "<ultNSU>000000000000017</ultNSU>" in xml and 'versao="1.01"' in xml
     ev = sefaz.xml_evento("4" * 44, "12345678000190", sefaz.TipoEvento.CIENCIA, 1, None, 2)
     assert 'Id="ID210210' + "4" * 44 + '01"' in ev and "<cOrgao>91</cOrgao>" in ev

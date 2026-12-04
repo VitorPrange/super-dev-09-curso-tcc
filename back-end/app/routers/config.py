@@ -47,7 +47,7 @@ def ler_loja(db: DbSession) -> ConfigLoja:
     return _loja(_config(db))
 
 
-CAMPOS_LOJA = ("nome_loja", "cnpj_loja", "contato_loja", "endereco_loja")
+CAMPOS_LOJA = ("nome_loja", "cnpj_loja", "contato_loja", "endereco_loja", "uf_loja")
 
 
 @router.put("/loja")
