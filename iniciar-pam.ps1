@@ -3,6 +3,11 @@
 # Cada servidor abre na sua própria janela do PowerShell; feche a janela para desligar aquele servidor.
 $raiz = $PSScriptRoot
 
+if (-not (Test-Path "$raiz\back-end\.venv\Scripts\python.exe") -or -not (Test-Path "$raiz\front-end\node_modules")) {
+    Write-Host "Falta instalar. Rode primeiro: .\instalar-pam.ps1" -ForegroundColor Yellow
+    exit 1
+}
+
 # 1. MySQL (não é serviço do Windows nesta máquina: precisa subir depois de ligar o PC)
 & "$raiz\back-end\scripts\mysql-iniciar.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }
