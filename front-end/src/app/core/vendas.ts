@@ -123,6 +123,10 @@ export class EstoqueService {
   movimentacoes(filtro: FiltroMovimentos): Observable<Pagina<Movimento>> {
     return this.http.get<Pagina<Movimento>>(`${this.url}/movimentacoes`, { params: semVazios(filtro) });
   }
+  exportarMovimentacoes(filtro: FiltroMovimentos): Observable<Blob> {
+    const { pagina: _p, por_pagina: _pp, ...resto } = filtro;
+    return this.http.get(`${this.url}/movimentacoes/exportar`, { params: semVazios(resto), responseType: 'blob' });
+  }
   ajustar(itens: { produto_id: number; contado: number; motivo: string }[], observacao: string | null): Observable<{ movimentos: number }> {
     return this.http.post<{ movimentos: number }>(`${this.url}/ajuste`, { itens, observacao, autorizado: true });
   }

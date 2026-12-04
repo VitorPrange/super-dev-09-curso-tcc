@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated
@@ -34,7 +35,7 @@ from app.schemas.produto import (
     situacao_estoque,
 )
 from app.seguranca import UsuarioAtual, usuario_atual
-from app.servicos import estoque, historico, restrita
+from app.servicos import estoque, historico, planilha, restrita
 
 router = APIRouter(
     prefix="/api/produtos", tags=["produtos"], dependencies=[Depends(usuario_atual)]
@@ -154,6 +155,36 @@ def listar(
     ).unique()
     return Pagina(
         itens=[linha(p) for p in produtos], total=total, pagina=pagina, por_pagina=por_pagina
+    )
+
+
+@router.get("/exportar")
+def exportar(
+    db: DbSession,
+    q: Annotated[str | None, Query(max_length=120)] = None,
+    categoria_id: int | None = None,
+    estoque: SituacaoEstoque | None = None,
+    restrita_: Annotated[bool | None, Query(alias="restrita")] = None,
+    travado: bool | None = None,
+    margem_individual: bool | None = None,
+    incluir_inativos: bool = False,
+    ordenar: Ordem = Ordem.NOME,
+):
+    """"Exportar lista" do catálogo: os produtos com os mesmos filtros da tela, como planilha."""
+    itens = planilha.todas_as_paginas(lambda pagina, por_pagina: listar(
+        db, q, categoria_id, estoque, restrita_, travado, margem_individual, incluir_inativos, ordenar, pagina, por_pagina,
+    ))
+    situacao = {"NORMAL": "Normal", "BAIXO": "Estoque baixo", "SEM": "Sem estoque"}
+    return planilha.resposta(
+        f"produtos-{date.today():%Y-%m-%d}.csv",
+        ["Produto", "Categoria", "Código de barras", "Unidade", "Estoque", "Mínimo", "Situação", "Preço de venda (R$)",
+         "Último custo (R$)", "Preço travado", "Margem individual (%)", "Venda restrita", "Ativo"],
+        (
+            [p.nome, p.categoria.nome, p.codigo_barras, p.unidade_venda, p.estoque_atual, p.estoque_minimo,
+             situacao.get(p.situacao_estoque, p.situacao_estoque), planilha.reais(p.preco_venda),
+             p.ultimo_custo, p.preco_travado, p.margem_individual, p.restrita, p.ativo]
+            for p in itens
+        ),
     )
 
 

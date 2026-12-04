@@ -4,7 +4,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { mensagemDeErro, reais } from '../../core/api';
-import { FiltroProdutos, ProdutosService, SituacaoEstoque } from '../../core/produtos';
+import { FiltroProdutos, ProdutosService, SituacaoEstoque, hojeArquivo, salvarArquivo } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
 
 type Chip = 'todos' | 'baixo' | 'sem' | 'restrita' | 'travado' | 'margem';
@@ -48,6 +48,19 @@ export class Produtos {
       por_pagina: this.porPagina,
     };
   });
+
+  readonly exportando = signal(false);
+  readonly erroExportar = signal<string | null>(null);
+
+  /** "Exportar lista": o catálogo inteiro com os filtros de agora, numa planilha que abre no Excel. */
+  exportar(): void {
+    this.exportando.set(true);
+    this.erroExportar.set(null);
+    this.api.exportar(this.filtro()).subscribe({
+      next: (blob) => { salvarArquivo(blob, `produtos-${hojeArquivo()}.csv`); this.exportando.set(false); },
+      error: (e) => { this.erroExportar.set(mensagemDeErro(e)); this.exportando.set(false); },
+    });
+  }
 
   readonly produtos = rxResource({ params: () => this.filtro(), stream: ({ params }) => this.api.listar(params) });
   readonly erro = computed(() => (this.produtos.error() ? mensagemDeErro(this.produtos.error()) : null));

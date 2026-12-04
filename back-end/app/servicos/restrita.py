@@ -62,7 +62,7 @@ def avaliar(d: Dados, r: RegrasAtivas) -> Resultado:
     """Função pura. Ordem dos motivos: do mais preciso (NCM) ao menos (fornecedor)."""
     if d.ncm:
         for ncm in r.ncms:
-            if d.ncm.startswith(ncm):  # aceita capítulo/posição: "3808" pega 3808xxxx
+            if d.ncm == ncm:  # só o código completo, de 8 números (decisão do TCC 2, dúvida 20)
                 return Resultado(True, f"NCM da lista ({ncm})")
     if d.categoria_id is not None and d.categoria_id in r.categorias:
         return Resultado(True, f"Categoria restrita ({r.categorias[d.categoria_id]})")

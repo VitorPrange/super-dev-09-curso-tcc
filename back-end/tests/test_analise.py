@@ -13,8 +13,9 @@ from scripts.xml_exemplo import EXEMPLOS, montar
 
 
 def test_cada_regra_isolada():
-    r = RegrasAtivas(ncms=["3808"], categorias={7: "Defensivos"}, lista={"789"}, palavras=["veneno"], fornecedores={3: "X"})
-    assert avaliar(Dados(ncm="38089199"), r).motivo == "NCM da lista (3808)"
+    r = RegrasAtivas(ncms=["38089199"], categorias={7: "Defensivos"}, lista={"789"}, palavras=["veneno"], fornecedores={3: "X"})
+    assert avaliar(Dados(ncm="38089199"), r).motivo == "NCM da lista (38089199)"
+    assert not avaliar(Dados(ncm="38089190"), r).restrita  # só o código completo
     assert avaliar(Dados(categoria_id=7), r).motivo == "Categoria restrita (Defensivos)"
     assert avaliar(Dados(codigos={"789"}), r).motivo == "Lista importada (789)"
     assert avaliar(Dados(descricao="Isca VENENÔ rato"), RegrasAtivas(palavras=["Veneno"])).restrita
@@ -110,11 +111,12 @@ def test_menu_preco_manual_terminar_em_e_restaurar(auth: TestClient, catalogo):
 
 
 def test_ncm_restrito_fica_oculto_e_pode_ser_liberado(auth: TestClient, catalogo, db: Session):
-    auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "3808"})
+    assert auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "3808"}).status_code == 422
+    auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "3808.91.99"})
     nota = importar(auth, 7)
     a = auth.get(f"/api/notas/{nota}/analise").json()
     assert [i["x_prod"] for i in a["itens"]] == ["FARELO DE SOJA 10KG"]
-    assert a["ocultos"][0]["restrita_motivo"] == "NCM da lista (3808)"
+    assert a["ocultos"][0]["restrita_motivo"] == "NCM da lista (38089199)"
     assert a["ocultos"][0]["preco_sugerido"] == 8450  # processado como os outros
 
     oculto = a["ocultos"][0]["item_id"]
@@ -157,8 +159,8 @@ def test_lista_csv(auth: TestClient, catalogo):
 def test_validacao_dos_valores(auth: TestClient):
     assert auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "1"}).status_code == 422
     assert auth.post("/api/restritas/valores", json={"tipo": "CATEGORIA", "valor": "999999"}).status_code == 422
-    auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "3808.91"})
-    assert auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "380891"}).status_code == 409
+    auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "3808.91.99"})
+    assert auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "38089199"}).status_code == 409
 
 
 def test_analise_so_para_nota_pendente(auth: TestClient, db):

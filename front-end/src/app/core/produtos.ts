@@ -92,6 +92,11 @@ export class ProdutosService {
   listar(filtro: FiltroProdutos): Observable<Pagina<ProdutoLinha>> {
     return this.http.get<Pagina<ProdutoLinha>>(`${API_URL}/produtos`, { params: semVazios(filtro) });
   }
+  /** Planilha com a lista inteira (mesmos filtros da tela). */
+  exportar(filtro: FiltroProdutos): Observable<Blob> {
+    const { pagina: _p, por_pagina: _pp, ...resto } = filtro;
+    return this.http.get(`${API_URL}/produtos/exportar`, { params: semVazios(resto), responseType: 'blob' });
+  }
 
   detalhe(id: number): Observable<ProdutoDetalheApi> {
     return this.http.get<ProdutoDetalheApi>(`${API_URL}/produtos/${id}`);
@@ -142,4 +147,18 @@ export class PrecosService {
   removerMargem(produtoId: number): Observable<void> {
     return this.http.delete<void>(`${API_URL}/margens-individuais/${produtoId}`);
   }
+}
+
+/** Salva um arquivo vindo da API (planilha, XML) no computador. */
+export function salvarArquivo(blob: Blob, nome: string): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export function hojeArquivo(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

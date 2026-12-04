@@ -114,8 +114,8 @@ def salvar_opcoes(dados: Opcoes, db: DbSession, usuario: UsuarioAtual) -> Restri
 def _validar_valor(db: DbSession, tipo: TipoRegraRestrita, valor: str) -> str:
     if tipo is TipoRegraRestrita.NCM:
         ncm = re.sub(r"\D", "", valor)
-        if not 2 <= len(ncm) <= 8:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "NCM deve ter de 2 a 8 dígitos")
+        if len(ncm) != 8:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Digite o NCM completo, com 8 números (ex.: 3808.93.24)")
         return ncm
     if tipo is TipoRegraRestrita.CATEGORIA:
         if not valor.isdigit() or db.get(Categoria, int(valor)) is None:

@@ -143,3 +143,20 @@ def test_movimento_guarda_saldo(auth: TestClient, cat: int, db: Session):
     p = novo(auth, cat, estoque_inicial=3)
     m = db.scalar(select(MovimentoEstoque).where(MovimentoEstoque.produto_id == p["id"]))
     assert m.tipo is TipoMovimento.SALDO_INICIAL and m.usuario_id is not None
+
+
+def test_exportar_planilhas_com_filtros(auth: TestClient, cat: int):
+    novo(auth, cat, nome="Ração 25 kg", estoque_inicial=10, preco_venda=12990)
+    novo(auth, cat, nome="Adubo 1 kg", preco_venda=1550)
+    r = auth.get("/api/produtos/exportar", params={"q": "ração"})
+    assert r.status_code == 200, r.text
+    assert "attachment" in r.headers["content-disposition"]
+    texto = r.content.decode("utf-8-sig")
+    linhas = texto.strip().split("\r\n")
+    assert linhas[0].startswith("Produto;Categoria")
+    assert len(linhas) == 2 and "Ração 25 kg" in linhas[1] and "129,90" in linhas[1] and "Adubo" not in texto
+
+    r = auth.get("/api/estoque/movimentacoes/exportar")
+    assert r.status_code == 200, r.text
+    texto = r.content.decode("utf-8-sig")
+    assert texto.startswith("Data;Produto") and "Saldo inicial" in texto and "Ração 25 kg" in texto

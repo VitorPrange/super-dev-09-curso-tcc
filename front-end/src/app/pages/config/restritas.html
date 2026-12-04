@@ -60,7 +60,7 @@
                   } @else {
                     <form class="row" (submit)="$event.preventDefault(); adicionar(r.tipo, campoValor)">
                       <label class="input grow"><span class="sr-only">{{ r.tipo === 'NCM' ? 'Novo NCM' : 'Nova palavra' }}</span>
-                        <input #campoValor maxlength="120" [attr.inputmode]="r.tipo === 'NCM' ? 'numeric' : null" [placeholder]="r.tipo === 'NCM' ? 'Ex.: 3808.93.24 ou 3808' : 'Ex.: inseticida'" /></label>
+                        <input #campoValor maxlength="120" [attr.inputmode]="r.tipo === 'NCM' ? 'numeric' : null" [placeholder]="r.tipo === 'NCM' ? 'Ex.: 3808.93.24' : 'Ex.: inseticida'" /></label>
                       <button type="submit" class="btn sm">Adicionar</button>
                     </form>
                   }

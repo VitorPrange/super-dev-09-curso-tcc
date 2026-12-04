@@ -1,10 +1,11 @@
 <div class="page">
   <div class="page-head">
     <div class="grow"><h1>Produtos</h1><p>Seu catálogo, estoque e preços em um só lugar.</p></div>
-    <span class="btn"><app-icon name="download" />Exportar lista</span>
+    <button class="btn" type="button" [disabled]="exportando()" (click)="exportar()"><app-icon name="download" />{{ exportando() ? 'Gerando…' : 'Exportar lista' }}</button>
     <a class="btn primary" routerLink="/produtos/novo"><app-icon name="plus" />Novo produto</a>
   </div>
 
+  @if (erroExportar(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   <div class="tabs">
     <a class="on" routerLink="/produtos">Catálogo</a>
     <a routerLink="/estoque/movimentacoes">Movimentações</a>

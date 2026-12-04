@@ -30,7 +30,7 @@ const CAMPO: Record<TipoRegra, keyof Opcoes> = {
   FORNECEDOR: 'regra_fornecedor_ativa',
 };
 const INFO: Record<TipoRegra, { nome: string; precisao: string; classe: string; aviso: string }> = {
-  NCM: { nome: 'NCM', precisao: 'Precisão alta', classe: '', aviso: 'Cuidado: um NCM pode misturar produtos restritos e livres. Vale o começo do código (ex.: 3808 pega todos os 3808.xx.xx).' },
+  NCM: { nome: 'NCM', precisao: 'Precisão alta', classe: '', aviso: 'Digite o NCM completo, com os 8 números (ex.: 3808.93.24). Só o produto com exatamente esse NCM é marcado.' },
   CATEGORIA: { nome: 'Categoria', precisao: 'Precisão alta', classe: '', aviso: 'Clique numa categoria para marcar ou desmarcar.' },
   LISTA: { nome: 'Lista importada (CSV)', precisao: 'Precisão alta', classe: '', aviso: 'Códigos de barras ou códigos de produto na primeira coluna. Importar um arquivo novo substitui a lista e liga a regra.' },
   PALAVRA: { nome: 'Palavras na descrição', precisao: 'Precisão média', classe: 'amb', aviso: 'Falsos positivos podem esconder um item que não é restrito.' },

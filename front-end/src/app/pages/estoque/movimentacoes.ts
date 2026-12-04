@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { mensagemDeErro } from '../../core/api';
+import { hojeArquivo, salvarArquivo } from '../../core/produtos';
 import { EstoqueService, Movimento, NOME_MOVIMENTO, TipoMovimento } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { AbasEstoque } from './abas';
@@ -18,9 +20,10 @@ const COR: Record<TipoMovimento, string> = {
 <div class="page">
   <div class="page-head">
     <div class="grow"><h1>Movimentações de estoque</h1><p>Toda entrada e saída, com a origem. Erros se corrigem com ajuste ou estorno.</p></div>
-    <!-- PLACEHOLDER: "Exportar" (P3) não foi feito -->
+    <button class="btn" type="button" [disabled]="exportando()" (click)="exportar()"><app-icon name="download" />{{ exportando() ? 'Gerando…' : 'Exportar planilha' }}</button>
   </div>
   <app-abas-estoque atual="mov" />
+  @if (erroExportar(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   <div class="card">
     <div class="row" style="flex-wrap:wrap">
       <label class="input white"><span class="small mut">De</span><input type="date" [value]="de()" (change)="mudar(de, $any($event.target).value)" /></label>
@@ -80,6 +83,8 @@ export class Movimentacoes {
   readonly busca = signal('');
   readonly tipo = signal('');
   readonly pagina = signal(1);
+  readonly exportando = signal(false);
+  readonly erroExportar = signal<string | null>(null);
 
   readonly movs = rxResource({
     params: () => ({
@@ -90,6 +95,20 @@ export class Movimentacoes {
     stream: ({ params }) => this.api.movimentacoes(params),
   });
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.movs.value()?.total ?? 0) / this.porPagina)));
+
+  /** Baixa a lista inteira com os filtros de agora, numa planilha que abre no Excel. */
+  exportar(): void {
+    this.exportando.set(true);
+    this.erroExportar.set(null);
+    this.api.exportarMovimentacoes({
+      produto_id: this.produto_id() ? Number(this.produto_id()) : undefined,
+      tipo: (this.tipo() || undefined) as TipoMovimento | undefined,
+      de: this.de(), ate: this.ate(), q: this.busca().trim(),
+    }).subscribe({
+      next: (blob) => { salvarArquivo(blob, `movimentacoes-${hojeArquivo()}.csv`); this.exportando.set(false); },
+      error: (e) => { this.erroExportar.set(mensagemDeErro(e)); this.exportando.set(false); },
+    });
+  }
 
   mudar(s: { set(v: string): void }, v: string): void {
     s.set(v);

@@ -14,7 +14,7 @@ from app.models import Configuracao, MovimentoEstoque, Nota, Produto, Usuario
 from app.models.enums import TipoHistorico, TipoMovimento
 from app.schemas.comum import Pagina, Qtd
 from app.seguranca import UsuarioAtual, usuario_atual
-from app.servicos import estoque, historico, restrita
+from app.servicos import estoque, historico, planilha, restrita
 
 router = APIRouter(prefix="/api/estoque", tags=["estoque"], dependencies=[Depends(usuario_atual)])
 
@@ -87,6 +87,37 @@ def movimentacoes(
             for m, nome, un, numero, quem in linhas
         ],
         total=total, pagina=pagina, por_pagina=por_pagina,
+    )
+
+
+NOME_TIPO = {
+    "ENTRADA_NOTA": "Entrada por nota", "SAIDA_VENDA": "Venda", "SAIDA_MANUAL": "Saída manual", "AJUSTE": "Ajuste",
+    "PERDA": "Perda", "SALDO_INICIAL": "Saldo inicial", "ESTORNO": "Estorno",
+}
+
+
+@router.get("/movimentacoes/exportar")
+def exportar_movimentacoes(
+    db: DbSession,
+    produto_id: int | None = None,
+    tipo: Annotated[list[TipoMovimento] | None, Query()] = None,
+    de: date | None = None,
+    ate: date | None = None,
+    q: str | None = None,
+):
+    """Botão "Exportar": a lista inteira, com os mesmos filtros da tela, como planilha."""
+    itens = planilha.todas_as_paginas(
+        lambda pagina, por_pagina: movimentacoes(db, produto_id, tipo, de, ate, q, pagina, por_pagina)
+    )
+    return planilha.resposta(
+        f"movimentacoes-{date.today():%Y-%m-%d}.csv",
+        ["Data", "Produto", "Unidade", "Tipo", "Quantidade", "Saldo depois", "Origem", "Motivo", "Observação", "Feito por"],
+        (
+            [m.em, m.produto_nome, m.unidade_venda, NOME_TIPO.get(m.tipo, m.tipo), m.quantidade, m.saldo_apos,
+             f"NF-e {m.nota_numero}" if m.nota_id else f"Venda nº {m.venda_id}" if m.venda_id else "",
+             m.motivo, m.observacao, m.usuario_nome]
+            for m in itens
+        ),
     )
 
 
