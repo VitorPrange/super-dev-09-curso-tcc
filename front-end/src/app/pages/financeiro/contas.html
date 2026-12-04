@@ -1,49 +1,133 @@
 <div class="page">
   <div class="page-head">
-    <div class="grow"><h1>Financeiro</h1><p>Contas a pagar, fluxo de caixa e lançamentos da loja.</p></div>
-    <span class="btn primary"><app-icon name="plus" />Nova conta</span>
+    <div class="grow"><h1>Contas a pagar</h1><p>As parcelas das notas fiscais, com vencimento e pagamento.</p></div>
   </div>
-  <div class="tabs"><a class="on">Contas a pagar</a><a routerLink="/financeiro/fluxo">Fluxo de caixa</a><a routerLink="/financeiro/lancamentos">Lançamentos</a></div>
+  <app-abas-financeiro atual="contas" />
 
-  <div class="totals">
-    <div class="card metric"><span class="small mut">A vencer (7 dias)</span><span class="num">R$ 1.890,00</span><span class="small mut">3 parcelas</span></div>
-    <div class="card metric"><span class="small mut">Vencem hoje</span><span class="num amb">R$ 1.240,00</span><span class="small mut">1 parcela</span></div>
-    <div class="card metric"><span class="small mut">Atrasadas</span><span class="num red">R$ 320,00</span><span class="small mut">1 parcela</span></div>
-    <div class="card metric"><span class="small mut">Pagas no mês</span><span class="num acc">R$ 6.410,50</span><span class="small mut">9 parcelas</span></div>
-  </div>
+  @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span class="grow">{{ a }}</span>
+    <button type="button" class="icon-btn" aria-label="Fechar aviso" (click)="aviso.set(null)"><app-icon name="x" [size]="16" /></button></div> }
+
+  @if (resumo.value(); as r) {
+    <div class="totals">
+      <button type="button" appTotal rotulo="A vencer (7 dias)" icone="calendar" [valor]="reais(r.a_vencer_7_dias.valor)" [legenda]="r.a_vencer_7_dias.quantidade + ' parcela(s), a partir de amanhã'"
+        [ativo]="totalAtivo() === 'proximos7'" (click)="usarTotal('proximos7')"></button>
+      <button type="button" appTotal rotulo="Vencem hoje" icone="clock" tom="amb" [valor]="reais(r.vencem_hoje.valor)" [tomValor]="r.vencem_hoje.quantidade ? 'amb' : null" [legenda]="r.vencem_hoje.quantidade + ' parcela(s)'"
+        [ativo]="totalAtivo() === 'hoje'" (click)="usarTotal('hoje')"></button>
+      <button type="button" appTotal rotulo="Atrasadas" icone="alert" tom="red" [valor]="reais(r.atrasadas.valor)" [tomValor]="r.atrasadas.quantidade ? 'red' : null" [legenda]="r.atrasadas.quantidade + ' parcela(s)'"
+        [ativo]="totalAtivo() === 'atrasadas'" (click)="usarTotal('atrasadas')"></button>
+      <a appTotal routerLink="/financeiro/fluxo" [queryParams]="{ so: 'contas' }" rotulo="Pagas no mês" icone="check-circle" tom="ok" [valor]="reais(r.pagas_no_mes.valor)" [legenda]="r.pagas_no_mes.quantidade + ' parcela(s) · ver no fluxo de caixa'"></a>
+    </div>
+  }
 
   <div class="card">
-    <div class="row">
-      <span class="btn"><app-icon name="calendar" [size]="16" />Vencimento: próximos 30 dias</span>
-      <span class="btn">Situação: em aberto<app-icon name="chevron-down" [size]="16" /></span>
-      <span class="btn">Fornecedor: todos<app-icon name="chevron-down" [size]="16" /></span>
-      <span class="btn">Origem: todas<app-icon name="chevron-down" [size]="16" /></span>
+    <div class="row" style="flex-wrap:wrap">
+      <app-escolha class="white" rotulo="Situação" [valor]="situacao()" (valorChange)="filtrar(situacao, $any($event))">
+        <app-opcao valor="ABERTAS" rotulo="Situação: em aberto" />
+        <app-opcao valor="ATRASADAS" rotulo="Só atrasadas" />
+        <app-opcao valor="PAGAS" rotulo="Pagas" />
+        <app-opcao valor="TODAS" rotulo="Todas" />
+      </app-escolha>
+      <app-escolha class="white" rotulo="Fornecedor" [valor]="fornecedor() ?? ''" (valorChange)="filtrar(fornecedor, $event === '' ? null : +$any($event))">
+        <app-opcao valor="" rotulo="Fornecedor: todos" />
+        @for (f of fornecedores.value()?.itens ?? []; track f.id) { <app-opcao [valor]="f.id" [rotulo]="f.apelido || f.nome" /> }
+      </app-escolha>
+      <app-data class="white" prefixo="Vence de" [valor]="de()" (valorChange)="filtrar(de, $event)" />
+      <app-data class="white" prefixo="Até" [valor]="ate()" (valorChange)="filtrar(ate, $event)" />
+      <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar conta</span>
+        <input placeholder="Fornecedor, nota ou descrição" [value]="busca()" (input)="filtrar(busca, $any($event.target).value)" /></label>
     </div>
+
     <table class="table">
-      <thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Nota / parcela</th><th class="r">Valor</th><th>Situação</th><th class="r"></th></tr></thead>
+      <thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Nota / parcela</th><th class="r">Valor</th><th>Situação</th><th class="r"><span class="sr-only">Ações</span></th></tr></thead>
       <tbody>
-        <tr class="hl"><td class="strong">20/11/2026</td><td>Casa do Campo</td><td>NF 000.115 · 2/2</td><td class="r strong">R$ 320,00</td><td><span class="badge red">Atrasada · 5 dias</span></td><td class="r"><a class="btn sm" routerLink="/financeiro/contas/pagar">Registrar pagamento</a></td></tr>
-        <tr><td class="strong">25/11/2026</td><td>AgroVale Distribuidora</td><td>NF 000.118 · 1/3</td><td class="r strong">R$ 1.240,00</td><td><span class="badge amb">Vence hoje</span></td><td class="r"><a class="btn sm primary" routerLink="/financeiro/contas/pagar">Registrar pagamento</a></td></tr>
-        <tr><td>28/11/2026</td><td>Pet Center Atacado</td><td>NF 004.540 · 2/2</td><td class="r">R$ 430,00</td><td><span class="badge neu">Em aberto</span></td><td class="r"><a class="btn sm" routerLink="/financeiro/contas/pagar">Registrar pagamento</a></td></tr>
-        <tr><td>30/11/2026</td><td>Celesc (energia)</td><td><span class="badge blu sm">Manual</span></td><td class="r">R$ 220,00</td><td><span class="badge neu">Em aberto</span></td><td class="r"><a class="btn sm" routerLink="/financeiro/contas/pagar">Registrar pagamento</a></td></tr>
-        <tr><td>24/12/2026</td><td>AgroVale Distribuidora</td><td>NF 000.123 · 1/3</td><td class="r">R$ 1.240,00</td><td><span class="badge neu">Em aberto</span></td><td class="r"><a class="btn sm" routerLink="/financeiro/contas/pagar">Registrar pagamento</a></td></tr>
-        <tr class="muted"><td>18/11/2026</td><td>Rural Sul Insumos</td><td>NF 000.110 · 1/1</td><td class="r">R$ 980,00</td><td><span class="badge">Paga em 18/11 · Pix</span></td><td class="r"><span class="small acc">Reabrir</span></td></tr>
+        @for (c of lista.value()?.itens ?? []; track c.id) {
+          <tr [class.hl]="c.situacao === 'ATRASADA'" [class.muted]="c.situacao === 'PAGA'">
+            <td [class.strong]="c.situacao === 'ATRASADA' || c.situacao === 'VENCE_HOJE'">{{ c.vencimento | date: 'dd/MM/yyyy' }}</td>
+            <td>@if (c.fornecedor_id) { <a [routerLink]="['/fornecedores', c.fornecedor_id]">{{ c.fornecedor_nome }}</a> } @else { {{ c.fornecedor_nome ?? '—' }} }</td>
+            <td>
+              @if (c.manual) { <span class="badge blu sm">Manual</span> {{ c.descricao }} }
+              @else { <a [routerLink]="['/notas', c.nota_id]">NF {{ numeroNota(c.nota_numero) }}</a>{{ c.parcela_de ? ' · ' + c.parcela_de : '' }} }
+            </td>
+            <td class="r strong">{{ reais(c.valor) }}@if (c.situacao !== 'PAGA' && c.valor_pago) { <br /><span class="small mut">falta {{ reais(c.falta) }}</span> }</td>
+            <td>
+              @switch (c.situacao) {
+                @case ('ATRASADA') { <span class="badge red">Atrasada · {{ c.dias_atraso }} dia(s)</span> }
+                @case ('VENCE_HOJE') { <span class="badge amb">Vence hoje</span> }
+                @case ('PAGA') { <span class="badge">Paga em {{ c.paga_em | date: 'dd/MM' }}{{ c.forma_pagamento ? ' · ' + nomeForma[c.forma_pagamento] : '' }}{{ c.valor_pago !== c.valor ? ' · ' + reais(c.valor_pago) : '' }}</span> }
+                @default { @if (c.valor_pago) { <span class="badge blu">Paga em parte · {{ reais(c.valor_pago) }}</span> } @else { <span class="badge neu">Em aberto</span> } }
+              }
+            </td>
+            <td class="r">
+              @if (c.situacao === 'PAGA') {
+                <button type="button" class="small acc link" (click)="erro.set(null); reabrindo.set(c)">Reabrir</button>
+              } @else {
+                @if (c.valor_pago) { <button type="button" class="small acc link" (click)="erro.set(null); reabrindo.set(c)">Desfazer</button> }
+                <button type="button" class="btn sm" [class.primary]="c.situacao === 'VENCE_HOJE'" (click)="abrirPagamento(c)">Registrar pagamento</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (!lista.isLoading()) {
+            <tr><td colspan="6"><div class="empty"><span class="ico"><app-icon name="cash" [size]="30" /></span><h3>Nenhuma conta aqui</h3><p>As parcelas das notas confirmadas aparecem aqui sozinhas.</p></div></td></tr>
+          } @else { <tr><td colspan="6" class="mut">Carregando…</td></tr> }
+        }
       </tbody>
     </table>
-    <div class="alert"><app-icon name="info" /><span>As parcelas vêm das duplicatas do XML (número, vencimento, valor). Notas pagas à vista ou por boleto podem vir sem parcelas — aí você adiciona na revisão da nota.</span></div>
+    @if (lista.error()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>Não foi possível carregar as contas.</span></div> }
+
+    <div class="pager">
+      <span>{{ lista.value()?.total ?? 0 }} conta(s)</span>
+      <div class="pages">
+        <button type="button" aria-label="Página anterior" (click)="irPara(pagina() - 1)" [disabled]="pagina() === 1"><app-icon name="chevron-left" [size]="16" /></button>
+        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button type="button" aria-label="Próxima página" (click)="irPara(pagina() + 1)" [disabled]="pagina() >= totalPaginas()"><app-icon name="chevron-right" [size]="16" /></button>
+      </div>
+    </div>
+    <div class="alert"><app-icon name="info" /><span>As parcelas vêm das duplicatas do XML (número, vencimento, valor) e viram conta a pagar quando a nota é aplicada. Notas pagas à vista podem vir sem parcelas: aí você adiciona na revisão da nota.</span></div>
   </div>
 </div>
 
-@if (estado() === 'pagar') {
-  <div class="overlay"><div class="modal">
-    <div class="modal-head"><div class="grow"><h2>Registrar pagamento</h2><p>AgroVale Distribuidora · NF 000.118 · parcela 1/3 · vence hoje</p></div><a class="icon-btn" aria-label="Fechar" routerLink="/financeiro/contas"><app-icon name="x" /></a></div>
+@if (pagando(); as c) {
+  <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-pagar">
+    <div class="modal-head"><div class="grow"><h2 id="titulo-pagar">Registrar pagamento</h2>
+      <p>{{ c.fornecedor_nome ?? 'Sem fornecedor' }} · {{ origemTexto(c) }} · vence {{ c.vencimento | date: 'dd/MM/yyyy' }}</p>
+      @if (c.valor_pago) { <p class="small">Valor da conta {{ reais(c.valor) }} · já pago {{ reais(c.valor_pago) }} · <strong>falta {{ reais(c.falta) }}</strong></p> }</div>
+      <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
     <div class="grid-2">
-      <div class="field"><label>Data do pagamento</label><div class="input"><input value="25/11/2026" /><app-icon name="calendar" [size]="16" class="mut" /></div></div>
-      <div class="field"><label>Valor pago</label><div class="input"><span class="suf">R$</span><input value="1.240,00" /></div></div>
+      <div class="field"><label for="pg-data">Data do pagamento</label><app-data idCampo="pg-data" [max]="hoje" [valor]="dataPg()" (valorChange)="dataPg.set($event)" /></div>
+      <div class="field"><label for="pg-valor">Valor pago</label><div class="input"><span class="suf">R$</span><input id="pg-valor" inputmode="decimal" [value]="valorPg()" (input)="valorPg.set($any($event.target).value)" /></div></div>
     </div>
-    <div class="field"><label>Forma</label><div class="chips"><span class="chip">Dinheiro</span><span class="chip on">Pix</span><span class="chip">Boleto</span><span class="chip">Transferência</span><span class="chip">Cartão</span><span class="chip">Outro</span></div></div>
-    <div class="field"><label>Observação</label><div class="input"><input placeholder="Opcional" /></div></div>
-    <p class="small mut">A parcela vira "Paga", gera uma saída no fluxo de caixa e entra no histórico.</p>
-    <div class="modal-foot"><a class="btn" routerLink="/financeiro/contas">Cancelar</a><a class="btn primary" routerLink="/financeiro/contas">Registrar pagamento</a></div>
+    @if (menorQueFalta()) {
+      <div class="field" role="radiogroup" aria-labelledby="pg-tipo"><span class="lbl" id="pg-tipo">Esse valor é menor do que falta ({{ reais(c.falta) }}). O que fazer?</span>
+        <div class="chips">
+          <button type="button" class="chip" role="radio" [class.on]="!quitarPg()" [attr.aria-checked]="!quitarPg()" (click)="quitarPg.set(false)">Pagar só uma parte (o resto fica em aberto)</button>
+          <button type="button" class="chip" role="radio" [class.on]="quitarPg()" [attr.aria-checked]="quitarPg()" (click)="quitarPg.set(true)">Quitar a conta (ganhei desconto)</button>
+        </div></div>
+    }
+    <div class="field" role="radiogroup" aria-labelledby="pg-forma"><span class="lbl" id="pg-forma">Forma</span>
+      <div class="chips">
+        @for (f of formas; track f) { <button type="button" class="chip" role="radio" [class.on]="formaPg() === f" [attr.aria-checked]="formaPg() === f" (click)="formaPg.set(f)">{{ nomeForma[f] }}</button> }
+      </div></div>
+    <div class="field"><label for="pg-obs">Observação</label><div class="input"><input id="pg-obs" maxlength="300" placeholder="Opcional" [value]="obsPg()" (input)="obsPg.set($any($event.target).value)" /></div></div>
+    @if (menorQueFalta() && !quitarPg()) {
+      <p class="small mut">Esta parte vira uma saída no fluxo de caixa e a conta continua em aberto, mostrando quanto falta. Se errar, use "Desfazer".</p>
+    } @else {
+      <p class="small mut">A parcela vira "Paga", gera uma saída no fluxo de caixa e entra no histórico. Se errar, use "Reabrir".</p>
+    }
+    @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
+      <button type="button" class="btn primary" [disabled]="enviando()" (click)="pagar(c)">{{ enviando() ? 'Registrando…' : 'Registrar pagamento' }}</button></div>
+  </div></div>
+}
+
+@if (reabrindo(); as c) {
+  <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-reabrir">
+    <div class="modal-head"><div class="grow"><h2 id="titulo-reabrir">{{ c.situacao === 'PAGA' ? 'Reabrir esta conta?' : 'Desfazer os pagamentos desta conta?' }}</h2><p>{{ c.fornecedor_nome ?? '' }} · {{ origemTexto(c) }} · pago {{ reais(c.valor_pago) }}@if (c.paga_em) { em {{ c.paga_em | date: 'dd/MM/yyyy' }} }</p></div>
+      <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
+    <p>A conta volta para "Em aberto", sem nada pago. Cada saída de pagamento (a inteira e as partes) ganha um estorno no fluxo de caixa. Os pagamentos originais continuam registrados.</p>
+    <div class="field"><label for="motivo-reabrir">Motivo (opcional)</label><div class="input"><input #motivo id="motivo-reabrir" maxlength="300" /></div></div>
+    @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
+      <button type="button" class="btn danger" [disabled]="enviando()" (click)="reabrir(c, motivo.value)">{{ c.situacao === 'PAGA' ? 'Reabrir conta' : 'Desfazer pagamentos' }}</button></div>
   </div></div>
 }

@@ -1,62 +1,97 @@
 <div class="page">
   <div class="page-head">
-    <div class="grow"><h1>Produtos</h1><p>Seu catálogo, estoque e preços em um só lugar.</p></div>
-    <span class="btn"><app-icon name="download" />Exportar lista</span>
+    <div class="grow"><h1>Catálogo de produtos</h1><p>Tudo o que a loja vende, com estoque, preço e situação de cada produto.</p></div>
+    <button class="btn" type="button" [disabled]="exportando()" (click)="exportar()"><app-icon name="download" />{{ exportando() ? 'Gerando…' : 'Exportar lista' }}</button>
     <a class="btn primary" routerLink="/produtos/novo"><app-icon name="plus" />Novo produto</a>
   </div>
 
-  <div class="tabs">
-    <a class="on" routerLink="/produtos">Catálogo</a>
-    <a routerLink="/estoque/movimentacoes">Movimentações</a>
-    <a routerLink="/estoque/ajuste">Ajuste de estoque</a>
-    <a routerLink="/estoque/saida">Saída manual</a>
-    <a routerLink="/fornecedores">Fornecedores</a>
-  </div>
+  <app-abas-estoque atual="catalogo" />
+  @if (erroExportar(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
 
-  @if (estado() === 'vazio') {
+
+  @if (produtos.value()?.total === 0 && semFiltro() && !incluirInativos()) {
     <div class="card p24"><div class="empty">
       <span class="ico"><app-icon name="package" [size]="34" /></span>
-      <h2 style="color:var(--ink)">Nenhum produto cadastrado ainda</h2>
+      <h3>Nenhum produto cadastrado ainda</h3>
       <p>Cadastre o primeiro produto ou importe uma nota: os itens novos viram produtos com a sua aprovação.</p>
       <div class="row"><a class="btn" routerLink="/produtos/novo">Novo produto</a><a class="btn primary" routerLink="/notas/importar">Importar nota</a></div>
     </div></div>
   } @else {
   <div class="card">
     <div class="row">
-      <div class="input white search"><app-icon name="search" class="mut" /><input placeholder="Buscar por nome, código de barras ou código do fornecedor" /></div>
-      <span class="btn">Categoria: todas<app-icon name="chevron-down" [size]="16" /></span>
-      <span class="btn">Ordenar: nome A–Z<app-icon name="chevron-down" [size]="16" /></span>
+      <div class="input white search">
+        <app-icon name="search" class="mut" />
+        <input aria-label="Buscar produto" placeholder="Buscar por nome, código de barras ou código do fornecedor" [value]="busca()" (input)="buscar($any($event.target).value)" />
+      </div>
+      <app-escolha class="white" style="width:220px" rotulo="Categoria" [valor]="categoriaId() ?? ''" (valorChange)="escolherCategoria($any($event))">
+        <app-opcao valor="" rotulo="Categoria: todas" />
+        @for (c of categorias(); track c.id) { <app-opcao [valor]="c.id" [rotulo]="c.nome" /> }
+      </app-escolha>
+      <app-escolha class="white" style="width:220px" rotulo="Ordenar" [valor]="ordenar()" (valorChange)="ordenar.set($any($event))">
+        <app-opcao valor="nome" rotulo="Ordenar: nome A–Z" />
+        <app-opcao valor="-nome" rotulo="Nome Z–A" />
+        <app-opcao valor="estoque" rotulo="Menor estoque" />
+        <app-opcao valor="-estoque" rotulo="Maior estoque" />
+        <app-opcao valor="-preco" rotulo="Maior preço" />
+        <app-opcao valor="preco" rotulo="Menor preço" />
+        <app-opcao valor="-atualizado" rotulo="Atualizados por último" />
+      </app-escolha>
     </div>
     <div class="row sb">
-      <div class="chips">
-        <a class="chip" [class.on]="estado() !== 'baixo-estoque'" routerLink="/produtos">Todos · 128</a>
-        <a class="chip" [class.on]="estado() === 'baixo-estoque'" routerLink="/produtos/baixo-estoque">Baixo estoque · 4</a>
-        <span class="chip">Sem estoque · 1</span>
-        <span class="chip">Venda restrita · 6</span>
-        <span class="chip">Preço travado · 3</span>
-        <span class="chip">Margem individual · 2</span>
+      <div class="chips" role="group" aria-label="Filtros">
+        <button type="button" class="chip" [class.on]="chip() === 'todos'" (click)="escolherChip('todos')">Todos</button>
+        <button type="button" class="chip" [class.on]="chip() === 'baixo'" (click)="escolherChip('baixo')">Baixo estoque</button>
+        <button type="button" class="chip" [class.on]="chip() === 'sem'" (click)="escolherChip('sem')">Sem estoque</button>
+        <button type="button" class="chip" [class.on]="chip() === 'restrita'" (click)="escolherChip('restrita')">Venda restrita</button>
+        <button type="button" class="chip" [class.on]="chip() === 'travado'" (click)="escolherChip('travado')">Preço travado</button>
+        <button type="button" class="chip" [class.on]="chip() === 'margem'" (click)="escolherChip('margem')">Margem individual</button>
       </div>
-      <span class="check small mut"><span class="box"></span>Mostrar desativados</span>
+      <label class="check small mut"><input type="checkbox" [checked]="incluirInativos()" (change)="incluirInativos.set($any($event.target).checked); pagina.set(1)" />Mostrar desativados</label>
     </div>
 
-    <table class="table">
-      <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Estoque</th><th class="r">Mínimo</th><th class="r">Preço de venda</th><th class="r">Último custo</th><th>Atualizado em</th><th>Situação</th><th class="menu-cell"></th></tr></thead>
+    @if (erro(); as msg) {
+      <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ msg }}</span></div>
+    }
+
+    <table class="table" [attr.aria-busy]="produtos.isLoading()">
+      <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Estoque</th><th class="r">Mínimo</th><th class="r">Preço de venda</th><th class="r">Último custo</th><th>Atualizado em</th><th>Situação</th><th class="r"><span class="sr-only">Ações</span></th></tr></thead>
       <tbody>
-        <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Ração bovina 25 kg</a></td><td class="mut">Alimento</td><td class="r amb strong">3</td><td class="r mut">10</td><td class="r">R$ 104,00</td><td class="r mut">R$ 80,00</td><td class="mut">24/11/2026</td><td><span class="badge amb">Baixo estoque</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-        <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Semente de capim 1 kg</a></td><td class="mut">Sementes</td><td class="r amb strong">2</td><td class="r mut">8</td><td class="r">R$ 28,00</td><td class="r mut">R$ 20,00</td><td class="mut">24/11/2026</td><td><div class="row g6"><span class="badge amb">Baixo estoque</span><span class="badge blu sm">Margem 40%</span></div></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-        <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Milho triturado 25 kg</a></td><td class="mut">Alimento</td><td class="r amb strong">4</td><td class="r mut">6</td><td class="r">R$ 78,00</td><td class="r mut">R$ 60,00</td><td class="mut">22/11/2026</td><td><span class="badge amb">Baixo estoque</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-        <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Coleira antipulgas M</a></td><td class="mut">Pet</td><td class="r red strong">0</td><td class="r mut">4</td><td class="r">R$ 39,90</td><td class="r mut">R$ 28,00</td><td class="mut">20/11/2026</td><td><span class="badge red">Sem estoque</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-        @if (estado() !== 'baixo-estoque') {
-          <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Farelo de soja 10 kg</a></td><td class="mut">Alimento</td><td class="r">22</td><td class="r mut">8</td><td class="r">R$ 52,00</td><td class="r mut">R$ 40,00</td><td class="mut">18/11/2026</td><td><span class="badge neu"><app-icon name="lock" [size]="13" />Preço travado</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-          <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Fertilizante NPK 5 kg</a></td><td class="mut">Fertilizantes</td><td class="r">14</td><td class="r mut">5</td><td class="r">R$ 99,90</td><td class="r mut">R$ 75,00</td><td class="mut">15/11/2026</td><td><span class="badge">Normal</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-          <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Vermífugo bovino 50 ml</a></td><td class="mut">Medicamentos</td><td class="r">9</td><td class="r mut">3</td><td class="r">R$ 24,90</td><td class="r mut">R$ 18,50</td><td class="mut">12/11/2026</td><td><span class="badge red"><app-icon name="shield" [size]="13" />Venda restrita</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-          <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Ração gato adulto 10 kg</a></td><td class="mut">Pet</td><td class="r">11</td><td class="r mut">4</td><td class="r">R$ 124,90</td><td class="r mut">R$ 96,00</td><td class="mut">20/11/2026</td><td><span class="badge">Normal</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
-          <tr><td><a class="strong" routerLink="/produtos/racao-bovina">Bebedouro plástico 5 litros</a></td><td class="mut">Equipamento</td><td class="r">3</td><td class="r mut">2</td><td class="r">R$ 64,90</td><td class="r mut">R$ 50,00</td><td class="mut">10/11/2026</td><td><span class="badge">Normal</span></td><td class="menu-cell"><span class="icon-btn row-menu"><app-icon name="more" /></span></td></tr>
+        @for (p of produtos.value()?.itens ?? []; track p.id) {
+          <tr [class.mut]="!p.ativo">
+            <td><a class="strong" [routerLink]="['/produtos', p.id]">{{ p.nome }}</a></td>
+            <td class="mut">{{ p.categoria.nome }}</td>
+            <td class="r strong" [class.amb]="p.situacao_estoque === 'BAIXO'" [class.red]="p.situacao_estoque === 'SEM'">{{ p.estoque_atual }}</td>
+            <td class="r mut">{{ p.estoque_minimo }}</td>
+            <td class="r">{{ reais(p.preco_venda) }}</td>
+            <td class="r mut">{{ p.ultimo_custo === null ? '—' : reais(p.ultimo_custo * 100) }}</td>
+            <td class="mut">{{ p.atualizado_em | date: 'dd/MM/yyyy' }}</td>
+            <td><div class="row g6">
+              @if (p.situacao_estoque === 'BAIXO') { <span class="badge amb">Baixo estoque</span> }
+              @if (p.situacao_estoque === 'SEM') { <span class="badge red">Sem estoque</span> }
+              @if (p.preco_travado) { <span class="badge neu"><app-icon name="lock" [size]="13" />Preço travado</span> }
+              @if (p.margem_individual !== null) { <span class="badge blu sm">Margem {{ p.margem_individual }}%</span> }
+              @if (p.restrita) { <span class="badge red"><app-icon name="shield" [size]="13" />Venda restrita</span> }
+              @if (!p.ativo) { <span class="badge neu">Desativado</span> }
+              @if (p.situacao_estoque === 'NORMAL' && !p.preco_travado && p.margem_individual === null && !p.restrita && p.ativo) { <span class="badge">Normal</span> }
+            </div></td>
+            <td class="r nowrap">
+              <a class="small acc" [routerLink]="['/produtos', p.id, 'editar']">Editar</a> ·
+              <button type="button" class="small link" (click)="alternarAtivo(p.id, p.ativo)">{{ p.ativo ? 'Desativar' : 'Reativar' }}</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="mut">{{ produtos.isLoading() ? 'Carregando…' : 'Nenhum produto encontrado com esses filtros.' }}</td></tr>
         }
       </tbody>
     </table>
-    <div class="pager"><span>{{ estado() === 'baixo-estoque' ? '1–4 de 4 produtos' : '1–9 de 128 produtos' }}</span><div class="pages"><a><app-icon name="chevron-left" [size]="16" /></a><a class="on">1</a><a>2</a><a>3</a><span>…</span><a>15</a><a><app-icon name="chevron-right" [size]="16" /></a></div></div>
-    <p class="small mut">Passe o mouse na linha para ver o menu ⋯: Editar · Ajustar estoque · Ver movimentações · Desativar.</p>
+    <div class="pager">
+      <span>{{ faixa() }}</span>
+      <div class="pages">
+        <button type="button" aria-label="Página anterior" (click)="irPara(pagina() - 1)" [disabled]="pagina() === 1"><app-icon name="chevron-left" [size]="16" /></button>
+        <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <button type="button" aria-label="Próxima página" (click)="irPara(pagina() + 1)" [disabled]="pagina() >= totalPaginas()"><app-icon name="chevron-right" [size]="16" /></button>
+      </div>
+    </div>
   </div>
   }
 </div>

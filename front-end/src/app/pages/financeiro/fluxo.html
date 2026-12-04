@@ -1,52 +1,83 @@
 <div class="page">
   <div class="page-head">
-    <div class="grow"><h1>Financeiro</h1><p>Contas a pagar, fluxo de caixa e lançamentos da loja.</p></div>
+    <div class="grow"><h1>Fluxo de caixa</h1><p>O que entrou e saiu do caixa no período, e o que ainda vai sair.</p></div>
   </div>
-  <div class="tabs"><a routerLink="/financeiro/contas">Contas a pagar</a><a class="on">Fluxo de caixa</a><a routerLink="/financeiro/lancamentos">Lançamentos</a></div>
+  <app-abas-financeiro atual="fluxo" />
 
-  <div class="row sb">
-    <div class="chips"><span class="chip">7 dias</span><span class="chip">30 dias</span><span class="chip on">Este mês</span><span class="chip">Personalizado</span></div>
-    <div class="row">
-      <div class="chips"><span class="chip on">Realizado + previsto</span><span class="chip">Só realizado</span></div>
-      <span class="btn sm">Origem: todas<app-icon name="chevron-down" [size]="14" /></span>
-    </div>
-  </div>
-
-  <div class="totals">
-    <div class="card metric"><span class="small mut">Entradas</span><span class="num acc">R$ 18.420,30</span><span class="small mut">Vendas + lançamentos</span></div>
-    <div class="card metric"><span class="small mut">Saídas</span><span class="num red">R$ 9.870,50</span><span class="small mut">Contas pagas + lançamentos</span></div>
-    <div class="card metric"><span class="small mut">Saldo do período</span><span class="num">R$ 8.549,80</span><span class="small mut">01/11 a 25/11</span></div>
-    <div class="card metric"><span class="small mut">Saldo previsto (30/11)</span><span class="num">R$ 6.339,80</span><span class="small mut">− R$ 2.210,00 em contas abertas</span></div>
-  </div>
-
-  <div class="card">
-    <div class="row sb"><h2>Entradas e saídas por dia</h2>
-      <div class="legend"><span><i class="in"></i>Entradas</span><span><i class="out"></i>Saídas</span><span><i class="prev"></i>Saídas previstas</span></div>
-    </div>
-    <div class="chart">
-      @for (d of dias; track d[0]) {
-        <div class="day">
-          <div class="bars">
-            @if (d[1]) { <div class="bar in" [style.height.%]="d[1]"></div> }
-            @if (d[2]) { <div class="bar" [class.out]="!d[3]" [class.prev]="d[3]" [style.height.%]="d[2]"></div> }
-          </div>
-          <span class="lbl">{{ d[0] }}</span>
-        </div>
+  <div class="row sb" style="flex-wrap:wrap">
+    <div class="chips" role="radiogroup" aria-label="Período">
+      @for (p of [['7', '7 dias'], ['30', '30 dias'], ['mes', 'Este mês'], ['custom', 'Personalizado']]; track p[0]) {
+        <button type="button" class="chip" role="radio" [class.on]="periodo() === p[0]" [attr.aria-checked]="periodo() === p[0]" (click)="escolher($any(p[0]))">{{ p[1] }}</button>
       }
     </div>
+    <app-escolha class="white" style="min-width:220px" rotulo="De onde veio" [valor]="grupo()" (valorChange)="grupo.set($any($event))">
+      <app-opcao valor="" rotulo="De onde veio: tudo" />
+      <app-opcao valor="VENDAS" rotulo="Só vendas" />
+      <app-opcao valor="CONTAS" rotulo="Só contas pagas" />
+    </app-escolha>
+    @if (grupo() !== 'VENDAS') {
+    <div class="chips" role="radiogroup" aria-label="Previsto">
+      <button type="button" class="chip" role="radio" [class.on]="previsto()" [attr.aria-checked]="previsto()" (click)="previsto.set(true)">Realizado + previsto</button>
+      <button type="button" class="chip" role="radio" [class.on]="!previsto()" [attr.aria-checked]="!previsto()" (click)="previsto.set(false)">Só realizado</button>
+    </div>
+    }
   </div>
+  @if (periodo() === 'custom') {
+    <div class="row">
+      <app-data class="white" prefixo="De" [valor]="de()" (valorChange)="de.set($event)" />
+      <app-data class="white" prefixo="Até" [valor]="ate()" (valorChange)="ate.set($event)" />
+    </div>
+  }
+  @if (fluxo.error()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>Não foi possível calcular o fluxo. Confira o período (no máximo um ano).</span></div> }
 
-  <div class="card">
-    <h2>Movimento do caixa</h2>
-    <table class="table">
-      <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Origem</th><th class="r">Entrada</th><th class="r">Saída</th><th class="r">Saldo acumulado</th></tr></thead>
-      <tbody>
-        <tr><td>24/11</td><td>Venda rápida 16:42 · Pix</td><td>Vendas</td><td><span class="badge sm">Venda</span></td><td class="r acc">R$ 345,00</td><td class="r"></td><td class="r strong">R$ 8.549,80</td></tr>
-        <tr><td>24/11</td><td>Venda rápida 14:10 · Dinheiro</td><td>Vendas</td><td><span class="badge sm">Venda</span></td><td class="r acc">R$ 129,90</td><td class="r"></td><td class="r strong">R$ 8.204,80</td></tr>
-        <tr><td>23/11</td><td>Embalagens e sacolas</td><td>Outros</td><td><span class="badge blu sm">Manual</span></td><td class="r"></td><td class="r red">R$ 86,00</td><td class="r strong">R$ 8.074,90</td></tr>
-        <tr><td>22/11</td><td>Pagamento NF 000.110 · Rural Sul</td><td>Fornecedores</td><td><span class="badge amb sm">Conta paga</span></td><td class="r"></td><td class="r red">R$ 980,00</td><td class="r strong">R$ 8.160,90</td></tr>
-        <tr class="muted"><td>25/11</td><td>Previsto: NF 000.118 · 1/3 · AgroVale</td><td>Fornecedores</td><td><span class="badge neu sm">Previsto</span></td><td class="r"></td><td class="r">R$ 1.240,00</td><td class="r">R$ 7.309,80</td></tr>
-      </tbody>
-    </table>
-  </div>
+  @if (fluxo.value(); as f) {
+    <div class="totals">
+      <div appTotal rotulo="Entradas" icone="arrow-down" tom="ok" tomValor="ok" [valor]="reais(f.entradas)" legenda="Vendas + lançamentos"></div>
+      <div appTotal rotulo="Saídas" icone="arrow-up" tom="red" tomValor="red" [valor]="reais(f.saidas)" legenda="Contas pagas + lançamentos"></div>
+      <div appTotal rotulo="Saldo do período" icone="wallet" [valor]="reais(f.saldo_periodo)" [legenda]="(f.de | date: 'dd/MM') + ' a ' + (f.ate | date: 'dd/MM') + ' · caixa antes: ' + reais(f.saldo_inicial)"></div>
+      @if (comPrevisto()) {
+        <div appTotal [rotulo]="'Saldo previsto (' + (f.ate | date: 'dd/MM') + ')'" icone="calendar" [valor]="reais(f.saldo_previsto)" [legenda]="'− ' + reais(f.previsto_saidas) + ' em contas abertas'"></div>
+      }
+    </div>
+
+    <div class="card">
+      <div class="row sb"><h2>Entradas e saídas por dia</h2>
+        <div class="legend" aria-hidden="true"><span><i class="in"></i>Entradas</span><span><i class="out"></i>Saídas</span>@if (comPrevisto()) { <span><i class="prev"></i>Saídas previstas</span> }</div>
+      </div>
+      <div class="chart" role="img" [attr.aria-label]="'Gráfico de entradas e saídas por dia. Entradas ' + reais(f.entradas) + ', saídas ' + reais(f.saidas) + '. Os valores estão na tabela abaixo.'">
+        @for (d of dias(); track d.dia) {
+          <div class="day" [title]="(d.dia | date: 'dd/MM') + ' · entradas ' + reais(d.entradas) + ' · saídas ' + reais(d.saidas + d.saidas_previstas)">
+            <div class="bars">
+              @if (d.entradas) { <div class="bar in" [style.height.%]="d.hEntrada"></div> }
+              @if (d.saidas) { <div class="bar out" [style.height.%]="d.hSaida"></div> }
+              @if (d.saidas_previstas) { <div class="bar prev" [style.height.%]="d.hPrevista"></div> }
+            </div>
+            <span class="lbl">{{ d.rotulo ? (d.dia | date: 'dd/MM') : '' }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Movimento do caixa</h2>
+      <table class="table">
+        <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Origem</th><th class="r">Entrada</th><th class="r">Saída</th><th class="r">Saldo acumulado</th></tr></thead>
+        <tbody>
+          @for (m of f.movimentos; track $index) {
+            <tr [class.muted]="m.origem === 'PREVISTO'">
+              <td>{{ m.data | date: 'dd/MM' }}</td>
+              <td>@if (m.origem === 'PREVISTO' && m.parcela_id) { <a routerLink="/financeiro/contas" [queryParams]="{ conta: m.parcela_id }">{{ m.descricao }}</a> } @else { {{ m.descricao }} }</td>
+              <td>{{ m.categoria }}</td>
+              <td><span class="badge sm" [class.blu]="m.origem === 'MANUAL'" [class.amb]="m.origem === 'PAGAMENTO'" [class.neu]="m.origem === 'PREVISTO' || m.origem === 'ESTORNO'">{{ nomeOrigem[m.origem] }}</span></td>
+              <td class="r ok">{{ m.entrada ? reais(m.entrada) : '' }}</td>
+              <td class="r" [class.red]="m.origem !== 'PREVISTO'">{{ m.saida ? reais(m.saida) : '' }}</td>
+              <td class="r" [class.strong]="m.origem !== 'PREVISTO'">{{ reais(m.saldo) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="mut">Nenhuma entrada ou saída no período.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 </div>

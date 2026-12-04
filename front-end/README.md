@@ -47,6 +47,6 @@ Referência: https://angular.dev/api/router/withComponentInputBinding
 
 ## Pendências conhecidas
 
-- Decisões em aberto mostradas nas telas: D14 (item restrito), D15 (pagamento/desconto na venda), D16 (manifestação).
+- D14 e D15 foram fechadas (ver `docs/PAM-Agro-mapa-de-telas.md`, seção 9.1) e as telas C4 e C8 já refletem isso. D16 (manifestação) segue em aberto.
 - Prazo da manifestação final: 90 dias após a autorização usado como alerta (não verificado; as fontes divergem).
 - Acessibilidade: falta uma auditoria AXE completa (muitos controles são `span` estáticos e os campos usam texto de rótulo sem `for`/`id`).

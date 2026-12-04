@@ -1,32 +1,44 @@
-import { Component, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, inject, input } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { catchError, of, switchMap, timer } from 'rxjs';
+import { SefazService, classeSelo } from '../core/sefaz';
 import { Icon } from '../shared/icon';
+import { Sino } from './sino';
 
 /** Barra superior: caminho da página, atalho de venda, selo de conexão (X5), data e sino (X4). */
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, Sino, DatePipe],
   template: `
     <header class="top">
       <div class="crumb">{{ crumb() }}</div>
       <div class="row g16">
         <a class="btn sm" routerLink="/venda"><app-icon name="scan" [size]="16" />Venda rápida</a>
-        <a class="badge" routerLink="/configuracoes/sefaz" title="Conexão com a SEFAZ">XML conectado</a>
-        <span class="mut small">25 de novembro de 2026</span>
-        <a class="bell" routerLink="/inicio/avisos" title="Avisos">
-          <app-icon name="bell" [size]="22" [stroke]="1.6" />
-          <span class="count">3</span>
-        </a>
+        @if (selo.value(); as s) {
+          <a class="badge {{ classe(s.selo) }}" routerLink="/configuracoes/sefaz" title="Conexão com a SEFAZ">
+            @if (s.selo === 'AGUARDANDO') { <app-icon name="clock" [size]="13" /> } @else if (s.selo === 'CERTIFICADO_INVALIDO') { <app-icon name="alert" [size]="13" /> } @else if (s.selo === 'SEM_CONEXAO') { <app-icon name="refresh" [size]="13" /> }
+            {{ s.selo_texto }}</a>
+        }
+        <span class="mut small">{{ hoje | date: "d 'de' MMMM 'de' y" }}</span>
+        <app-sino />
       </div>
     </header>
   `,
   styles: `
     .top { height: 72px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 20; }
     .crumb { color: var(--muted); font-size: 14px; font-weight: 600; }
-    .bell { position: relative; color: var(--muted); display: inline-flex; }
-    .count { position: absolute; top: -6px; right: -8px; background: var(--danger); color: var(--surface); font-size: 11px; font-weight: 600; line-height: 16px; min-width: 16px; text-align: center; border-radius: 3px; padding: 0 4px; }
   `,
 })
 export class Topbar {
   readonly crumb = input('');
+  protected readonly hoje = new Date();
+  protected readonly classe = classeSelo;
+  private readonly sefaz = inject(SefazService);
+
+  /** Selo X5: atualiza a cada 5 minutos; se a API cair, o selo some. */
+  readonly selo = rxResource({
+    stream: () => timer(0, 5 * 60_000).pipe(switchMap(() => this.sefaz.status().pipe(catchError(() => of(undefined))))),
+  });
 }

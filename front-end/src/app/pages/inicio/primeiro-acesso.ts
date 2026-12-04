@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { PassosPrimeiroAcesso } from '../../core/acompanhamento';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
 
@@ -8,31 +9,24 @@ import { Icon } from '../../shared/icon';
   imports: [RouterLink, Icon],
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Boas-vindas ao PAM Agro, João.</h1><p>Três passos e sua loja está pronta para receber as notas.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Boas-vindas ao PAM Agro{{ nome() ? ', ' + nome() : '' }}.</h1><p>Quatro passos e sua loja está pronta para receber as notas.</p></div></div>
   <div class="split">
     <div class="card p24 g16">
-      <div class="row sb"><h2>Comece por aqui</h2><span class="small mut">1 de 3 concluído</span></div>
-      <div class="progress"><span style="width:33%"></span></div>
-      <div class="option on">
-        <span class="stepn done"><app-icon name="check" [size]="18" [stroke]="2.4" /></span>
-        <div class="grow col g4"><h3>Defina sua margem</h3><p class="mut">Quanto o PAM acrescenta sobre o custo para sugerir o preço. Ex.: 30% → R$ 80,00 vira R$ 104,00.</p></div>
-        <span class="badge">Feito</span>
-      </div>
-      <div class="option">
-        <span class="stepn">2</span>
-        <div class="grow col g4"><h3>Importe sua primeira nota</h3><p class="mut">Envie o arquivo XML de uma NF-e de entrada. O PAM separa os itens e compara com o catálogo.</p></div>
-        <a class="btn primary sm" routerLink="/notas/importar">Importar XML</a>
-      </div>
-      <div class="option">
-        <span class="stepn">3</span>
-        <div class="grow col g4"><h3>Confira os produtos</h3><p class="mut">Revise os produtos cadastrados a partir da nota, as categorias e o estoque mínimo.</p></div>
-        <a class="btn sm" routerLink="/produtos/vazio">Ver produtos</a>
-      </div>
+      <div class="row sb"><h2>Comece por aqui</h2><span class="small mut">{{ feitos() }} de {{ lista().length }} concluído(s)</span></div>
+      <div class="progress" role="progressbar" aria-label="Passos do primeiro acesso" [attr.aria-valuenow]="feitos()" aria-valuemin="0" [attr.aria-valuemax]="lista().length"><span [style.width.%]="feitos() / lista().length * 100"></span></div>
+      @for (p of lista(); track p.titulo; let i = $index) {
+        <div class="option" [class.on]="p.feito">
+          @if (p.feito) { <span class="stepn done"><app-icon name="check" [size]="18" [stroke]="2.4" /></span> } @else { <span class="stepn">{{ i + 1 }}</span> }
+          <div class="grow col g4"><h3>{{ p.titulo }}</h3><p class="mut">{{ p.texto }}</p></div>
+          @if (p.feito) { <span class="badge">Feito</span> }
+          <a class="btn sm" [class.primary]="!p.feito && p === proximo()" [routerLink]="p.link">{{ p.feito ? 'Rever' : p.acao }}</a>
+        </div>
+      }
     </div>
     <div class="col g20">
       <div class="card p24">
         <h2>Como o PAM funciona</h2>
-        @for (p of passos; track p[0]; let i = $index) {
+        @for (p of comoFunciona; track p[0]; let i = $index) {
           <div class="row top"><span class="badge sm" style="width:25px;justify-content:center">{{ i + 1 }}</span><div class="col g4"><span class="strong">{{ p[0] }}</span><span class="small mut">{{ p[1] }}</span></div></div>
         }
       </div>
@@ -43,7 +37,23 @@ import { Icon } from '../../shared/icon';
   styles: `.stepn { width: 40px; height: 40px; border-radius: var(--r); background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 20px; flex: none; } .stepn.done { background: var(--accent); color: var(--surface); }`,
 })
 export class PrimeiroAcesso {
-  readonly passos = [
+  readonly nome = input('');
+  readonly passos = input<PassosPrimeiroAcesso>({ loja: false, margem: false, categorias: false, nota: false });
+  readonly margem = input<number | string>(30);
+
+  readonly lista = computed(() => {
+    const p = this.passos();
+    const m = Number(this.margem());
+    return [
+      { titulo: 'Dados da loja', texto: 'Nome, CNPJ, telefone e endereço. O CNPJ confere se as notas importadas são mesmo para a sua loja.', feito: p.loja, link: '/configuracoes/loja', acao: 'Preencher' },
+      { titulo: 'Defina sua margem', texto: `Quanto o PAM acrescenta sobre o custo para sugerir o preço. Hoje: ${m}% → R$ 80,00 vira R$ ${(80 * (1 + m / 100)).toFixed(2).replace('.', ',')}.`, feito: p.margem, link: '/configuracoes/precos', acao: 'Definir margem' },
+      { titulo: 'Crie suas categorias', texto: 'Rações, Sementes, Pet… Todo produto novo pede uma categoria.', feito: p.categorias, link: '/configuracoes/categorias', acao: 'Criar categorias' },
+      { titulo: 'Importe sua primeira nota', texto: 'Envie o XML de uma NF-e de entrada. O PAM separa os itens e compara com o catálogo.', feito: p.nota, link: '/notas/importar', acao: 'Importar XML' },
+    ];
+  });
+  readonly feitos = computed(() => this.lista().filter((p) => p.feito).length);
+  readonly proximo = computed(() => this.lista().find((p) => !p.feito));
+  readonly comoFunciona = [
     ['A nota chega', 'Por XML ou pela SEFAZ.'],
     ['Você entende os itens', 'Novos, preços alterados e sem mudança.'],
     ['Você decide', 'Nada é aplicado sem confirmação.'],

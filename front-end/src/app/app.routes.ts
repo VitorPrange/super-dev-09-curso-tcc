@@ -1,5 +1,6 @@
 import { Route, Routes } from '@angular/router';
 import { Shell } from './layout/shell';
+import { exigeLogin, paraEntrar } from './core/auth';
 
 /**
  * Rotas do PAM Agro (TCC 1 — telas estáticas).
@@ -37,11 +38,16 @@ const IT = 'Notas fiscais / Entenda os itens da nota';
 const DE = 'Notas fiscais / Você decide';
 
 export const routes: Routes = [
-  { path: 'login', loadComponent: () => import('./pages/sistema/login').then((m) => m.Login) },
+  { path: 'login', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/login').then((m) => m.Login) },
+  { path: 'cadastro', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/cadastro').then((m) => m.Cadastro) },
+  { path: 'esqueci-senha', canActivate: [paraEntrar], loadComponent: () => import('./pages/sistema/senha').then((m) => m.EsqueciSenha) },
+  // Link do e-mail: abre mesmo logado (pode ser outra conta).
+  { path: 'redefinir-senha', loadComponent: () => import('./pages/sistema/senha').then((m) => m.RedefinirSenha) },
   { path: 'login/erro', loadComponent: () => import('./pages/sistema/login').then((m) => m.Login), data: { estado: 'erro' } },
   {
     path: '',
     component: Shell,
+    canActivate: [exigeLogin],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       r('telas', () => import('./pages/sistema/telas').then((m) => m.Telas), 'Mapa de telas'),
@@ -86,19 +92,19 @@ export const routes: Routes = [
       r('venda/registrada', venda, 'Venda rápida', 'registrada'),
       r('venda/nao-encontrado', venda, 'Venda rápida', 'nao-encontrado'),
       r('venda/vazio', venda, 'Venda rápida', 'vazio'),
-      r('produtos', produtos, 'Produtos'),
-      r('produtos/baixo-estoque', produtos, 'Produtos', 'baixo-estoque'),
-      r('produtos/vazio', produtos, 'Produtos', 'vazio'),
-      r('produtos/novo', form, 'Produtos / Novo produto'),
-      r('produtos/:id/editar', form, 'Produtos / Editar produto', 'editar'),
-      r('produtos/:id/estoque', produto, 'Produtos / Detalhe do produto', 'estoque'),
-      r('produtos/:id/precos', produto, 'Produtos / Detalhe do produto', 'precos'),
-      r('produtos/:id/fornecedores', produto, 'Produtos / Detalhe do produto', 'fornecedores'),
-      r('produtos/:id', produto, 'Produtos / Detalhe do produto'),
+      r('produtos', produtos, 'Produtos e estoque / Catálogo'),
+      r('produtos/baixo-estoque', produtos, 'Produtos e estoque / Catálogo', 'baixo-estoque'),
+      r('produtos/vazio', produtos, 'Produtos e estoque / Catálogo', 'vazio'),
+      r('produtos/novo', form, 'Produtos e estoque / Novo produto'),
+      r('produtos/:id/editar', form, 'Produtos e estoque / Editar produto', 'editar'),
+      r('produtos/:id/estoque', produto, 'Produtos e estoque / Detalhe do produto', 'estoque'),
+      r('produtos/:id/precos', produto, 'Produtos e estoque / Detalhe do produto', 'precos'),
+      r('produtos/:id/fornecedores', produto, 'Produtos e estoque / Detalhe do produto', 'fornecedores'),
+      r('produtos/:id', produto, 'Produtos e estoque / Detalhe do produto'),
       { path: 'estoque', pathMatch: 'full', redirectTo: 'estoque/movimentacoes' },
-      r('estoque/movimentacoes', () => import('./pages/estoque/movimentacoes').then((m) => m.Movimentacoes), 'Produtos / Movimentações de estoque'),
-      r('estoque/ajuste', () => import('./pages/estoque/ajuste').then((m) => m.Ajuste), 'Produtos / Ajuste de estoque'),
-      r('estoque/saida', () => import('./pages/estoque/saida').then((m) => m.Saida), 'Produtos / Saída manual'),
+      r('estoque/movimentacoes', () => import('./pages/estoque/movimentacoes').then((m) => m.Movimentacoes), 'Produtos e estoque / Movimentações de estoque'),
+      r('estoque/ajuste', () => import('./pages/estoque/ajuste').then((m) => m.Ajuste), 'Produtos e estoque / Ajuste de estoque'),
+      r('estoque/saida', () => import('./pages/estoque/saida').then((m) => m.Saida), 'Produtos e estoque / Saída manual'),
 
       // ---------- Financeiro ----------
       { path: 'financeiro', pathMatch: 'full', redirectTo: 'financeiro/contas' },
@@ -110,8 +116,8 @@ export const routes: Routes = [
       // ---------- Histórico e fornecedores ----------
       r('historico', historico, 'Histórico'),
       r('historico/detalhe', historico, 'Histórico', 'detalhe'),
-      r('fornecedores', () => import('./pages/fornecedores/lista').then((m) => m.Fornecedores), 'Produtos / Fornecedores'),
-      r('fornecedores/:id', () => import('./pages/fornecedores/detalhe').then((m) => m.FornecedorDetalhe), 'Produtos / Fornecedores / Detalhe'),
+      r('fornecedores', () => import('./pages/fornecedores/lista').then((m) => m.Fornecedores), 'Produtos e estoque / Fornecedores'),
+      r('fornecedores/:id', () => import('./pages/fornecedores/detalhe').then((m) => m.FornecedorDetalhe), 'Produtos e estoque / Fornecedores / Detalhe'),
 
       // ---------- Configurações ----------
       { path: 'configuracoes', pathMatch: 'full', redirectTo: 'configuracoes/precos' },

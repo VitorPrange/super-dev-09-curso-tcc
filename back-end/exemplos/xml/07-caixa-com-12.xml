@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+ <NFe>
+  <infNFe Id="NFe41261144555666000181550010000001071000007490" versao="4.00">
+    <ide><cUF>41</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>107</nNF>
+      <dhEmi>2026-11-24T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
+    <emit><CNPJ>44555666000181</CNPJ><xNome>NUTRICAO ANIMAL MODELO S.A.</xNome></emit>
+    <dest><CNPJ>12345678000195</CNPJ><xNome>LOJA DE EXEMPLO</xNome></dest>
+    <det nItem="1">
+      <prod>
+        <cProd>VM-CX12</cProd><cEAN>17891000100155</cEAN><xProd>VERMIFUGO PET CX C/12</xProd>
+        <NCM>30049099</NCM><CFOP>5102</CFOP><uCom>CX</uCom>
+        <qCom>2.0000</qCom><vUnCom>180.0000000000</vUnCom>
+        <vProd>360.00</vProd><cEANTrib>17891000100155</cEANTrib><uTrib>CX</uTrib>
+        <qTrib>2.0000</qTrib><vUnTrib>180.0000000000</vUnTrib>
+        <indTot>1</indTot>
+      </prod>
+    </det>
+    <total><ICMSTot><vProd>360.00</vProd><vNF>360.00</vNF></ICMSTot></total>
+  </infNFe>
+ </NFe>
+ <protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><chNFe>41261144555666000181550010000001071000007490</chNFe>
+   <dhRecbto>2026-11-24T10:16:02-03:00</dhRecbto><nProt>141260000000107</nProt><cStat>100</cStat></infProt></protNFe>
+</nfeProc>

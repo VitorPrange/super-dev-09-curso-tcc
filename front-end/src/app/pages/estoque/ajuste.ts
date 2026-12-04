@@ -1,47 +1,132 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
+import { mensagemDeErro } from '../../core/api';
+import { ProdutoLinha, ProdutosService } from '../../core/produtos';
+import { EstoqueService, MOTIVOS_AJUSTE } from '../../core/vendas';
+import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
+import { AbasEstoque } from './abas';
+
+interface Linha {
+  produto: ProdutoLinha;
+  contado: number | null;
+  motivo: string;
+}
 
 /** P5 — Ajuste de estoque (contagem). Também é a entrada de estoque no modo "Manual". */
 @Component({
   selector: 'app-ajuste',
-  imports: [RouterLink, Icon],
+  imports: [Icon, AbasEstoque, BuscaProduto, Escolha, Opcao],
   template: `
 <div class="page">
   <div class="page-head">
     <div class="grow"><h1>Ajuste de estoque</h1><p>Conte os produtos na prateleira e registre a diferença.</p></div>
   </div>
-  <div class="tabs">
-    <a routerLink="/produtos">Catálogo</a><a routerLink="/estoque/movimentacoes">Movimentações</a><a class="on">Ajuste de estoque</a><a routerLink="/estoque/saida">Saída manual</a><a routerLink="/fornecedores">Fornecedores</a>
-  </div>
+  <app-abas-estoque atual="ajuste" />
+  @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
   <div class="split">
     <div class="card">
-      <div class="row">
-        <div class="input white search"><app-icon name="search" class="mut" /><input placeholder="Adicionar produto pelo nome ou código" /></div>
-        <span class="btn">Adicionar categoria inteira<app-icon name="chevron-down" [size]="16" /></span>
-      </div>
+      <div class="row"><app-busca-produto (escolhido)="adicionar($event)" /></div>
       <table class="table">
-        <thead><tr><th>Produto</th><th class="r">No sistema</th><th>Contagem</th><th class="r">Diferença</th><th>Motivo</th><th class="menu-cell"></th></tr></thead>
+        <thead><tr><th>Produto</th><th class="r">No sistema</th><th>Contagem</th><th class="r">Diferença</th><th>Motivo</th><th class="menu-cell"><span class="sr-only">Remover</span></th></tr></thead>
         <tbody>
-          <tr><td class="strong">Ração bovina 25 kg</td><td class="r">3</td><td><div class="input" style="width:90px;height:36px"><input value="2" /></div></td><td class="r red strong">−1</td><td><div class="input" style="width:150px;height:36px"><input value="Avaria" /><app-icon name="chevron-down" [size]="14" /></div></td><td class="menu-cell"><span class="icon-btn"><app-icon name="x" [size]="16" /></span></td></tr>
-          <tr><td class="strong">Milho triturado 25 kg</td><td class="r">4</td><td><div class="input" style="width:90px;height:36px"><input value="4" /></div></td><td class="r mut">0</td><td class="mut">—</td><td class="menu-cell"><span class="icon-btn"><app-icon name="x" [size]="16" /></span></td></tr>
-          <tr><td class="strong">Farelo de soja 10 kg</td><td class="r">22</td><td><div class="input focus" style="width:90px;height:36px"><input value="24" /></div></td><td class="r acc strong">+2</td><td><div class="input" style="width:150px;height:36px"><input value="Contagem" /><app-icon name="chevron-down" [size]="14" /></div></td><td class="menu-cell"><span class="icon-btn"><app-icon name="x" [size]="16" /></span></td></tr>
-          <tr><td class="strong">Areia sanitária 4 kg</td><td class="r">10</td><td><div class="input" style="width:90px;height:36px"><input value="7" /></div></td><td class="r red strong">−3</td><td><div class="input" style="width:150px;height:36px"><input value="Vencimento" /><app-icon name="chevron-down" [size]="14" /></div></td><td class="menu-cell"><span class="icon-btn"><app-icon name="x" [size]="16" /></span></td></tr>
+          @for (l of linhas(); track l.produto.id; let i = $index) {
+            @let d = diferenca(l);
+            <tr>
+              <td class="strong">{{ l.produto.nome }}</td>
+              <td class="r">{{ l.produto.estoque_atual }}</td>
+              <td><label class="input" style="width:100px;height:36px"><span class="sr-only">Contagem de {{ l.produto.nome }}</span>
+                <input inputmode="decimal" [value]="l.contado ?? ''" (input)="contar(i, $any($event.target).value)" /></label></td>
+              <td class="r strong" [class.ok]="d > 0" [class.red]="d < 0" [class.mut]="!d">{{ d > 0 ? '+' : d < 0 ? '−' : '' }}{{ abs(d) }}</td>
+              <td>@if (d) {
+                <app-escolha style="width:170px" [compacto]="true" [rotulo]="'Motivo de ' + l.produto.nome" [valor]="l.motivo" (valorChange)="motivo(i, $any($event))">
+                    @for (m of motivos; track m) { <app-opcao [valor]="m" [rotulo]="m" /> }
+                  </app-escolha>
+              } @else { <span class="mut">—</span> }</td>
+              <td class="menu-cell"><button type="button" class="icon-btn" [attr.aria-label]="'Remover ' + l.produto.nome" (click)="remover(i)"><app-icon name="x" [size]="16" /></button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="mut">Adicione os produtos que você contou.</td></tr>
+          }
         </tbody>
       </table>
+      <div class="field"><label for="obs-aj">Observação (opcional)</label><div class="input"><input id="obs-aj" maxlength="300" [value]="obs()" (input)="obs.set($any($event.target).value)" /></div></div>
     </div>
     <div class="card">
       <h2>Resumo</h2>
-      <div class="kv"><span>Produtos contados</span><span>4</span></div>
-      <div class="kv"><span>Com diferença</span><span>3</span></div>
-      <div class="kv"><span>Entradas</span><span class="acc">+2</span></div>
-      <div class="kv"><span>Saídas</span><span class="red">−4</span></div>
+      <div class="kv"><span>Produtos contados</span><span>{{ linhas().length }}</span></div>
+      <div class="kv"><span>Com diferença</span><span>{{ comDiferenca().length }}</span></div>
+      <div class="kv"><span>Entradas</span><span class="ok">+{{ entradas() }}</span></div>
+      <div class="kv"><span>Saídas</span><span class="red">−{{ saidas() }}</span></div>
       <div class="divider"></div>
-      <div class="inner row top"><span class="box on"><app-icon name="check" [size]="14" [stroke]="3" /></span><span class="small">Conferi a contagem e autorizo o ajuste.</span></div>
-      <a class="btn primary block" routerLink="/estoque/movimentacoes">Confirmar ajuste</a>
-      <p class="small mut">Gera movimentações do tipo "Ajuste" e registra no histórico. Sem diferenças, aparece "Nada a ajustar".</p>
+      @if (linhas().length && !comDiferenca().length) { <p class="mut">Nada a ajustar: a contagem bate com o sistema.</p> }
+      <label class="inner row top"><input type="checkbox" [checked]="autorizado()" (change)="autorizado.set($any($event.target).checked)" /><span class="small">Conferi a contagem e autorizo o ajuste.</span></label>
+      <button type="button" class="btn primary block" [disabled]="!autorizado() || !comDiferenca().length || enviando()" (click)="confirmar()">Confirmar ajuste</button>
+      <p class="small mut">Gera movimentações do tipo "Ajuste" e registra no histórico.</p>
     </div>
   </div>
 </div>`,
 })
-export class Ajuste {}
+export class Ajuste {
+  private readonly api = inject(EstoqueService);
+  private readonly router = inject(Router);
+  protected readonly motivos = MOTIVOS_AJUSTE;
+  protected readonly abs = Math.abs;
+
+  /** ?produto=<id>: vindo do detalhe do produto ("Ajustar estoque"), já entra na lista. */
+  readonly produto = input<string>();
+  private readonly produtos = inject(ProdutosService);
+
+  readonly linhas = signal<Linha[]>([]);
+  readonly obs = signal('');
+  readonly autorizado = signal(false);
+  readonly enviando = signal(false);
+  readonly erro = signal<string | null>(null);
+  readonly aviso = signal<string | null>(null);
+
+  readonly comDiferenca = computed(() => this.linhas().filter((l) => this.diferenca(l) !== 0));
+  readonly entradas = computed(() => this.comDiferenca().reduce((s, l) => s + Math.max(0, this.diferenca(l)), 0));
+  readonly saidas = computed(() => this.comDiferenca().reduce((s, l) => s + Math.max(0, -this.diferenca(l)), 0));
+
+  constructor() {
+    effect(() => {
+      const id = Number(this.produto());
+      if (id) untracked(() => this.produtos.detalhe(id).subscribe((p) => this.adicionar(p)));
+    });
+  }
+
+  diferenca(l: Linha): number {
+    return l.contado === null ? 0 : Math.round((l.contado - l.produto.estoque_atual) * 1000) / 1000;
+  }
+
+  adicionar(p: ProdutoLinha): void {
+    this.aviso.set(null);
+    if (this.linhas().some((l) => l.produto.id === p.id)) return;
+    this.linhas.update((ls) => [...ls, { produto: p, contado: null, motivo: 'Contagem' }]);
+  }
+  contar(i: number, texto: string): void {
+    const v = texto.trim() === '' ? null : Number(texto.replace(',', '.'));
+    this.linhas.update((ls) => ls.map((l, j) => (j === i ? { ...l, contado: v === null || isNaN(v) || v < 0 ? null : v } : l)));
+  }
+  motivo(i: number, m: string): void {
+    this.linhas.update((ls) => ls.map((l, j) => (j === i ? { ...l, motivo: m } : l)));
+  }
+  remover(i: number): void {
+    this.linhas.update((ls) => ls.filter((_, j) => j !== i));
+  }
+
+  confirmar(): void {
+    this.enviando.set(true);
+    this.erro.set(null);
+    const itens = this.comDiferenca().map((l) => ({ produto_id: l.produto.id, contado: l.contado!, motivo: l.motivo }));
+    this.api.ajustar(itens, this.obs().trim() || null).subscribe({
+      next: () => this.router.navigate(['/estoque/movimentacoes']),
+      error: (e) => {
+        this.enviando.set(false);
+        this.erro.set(mensagemDeErro(e));
+      },
+    });
+  }
+}

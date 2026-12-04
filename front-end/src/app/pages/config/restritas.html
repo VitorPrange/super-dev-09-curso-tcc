@@ -1,0 +1,101 @@
+<div class="page">
+  <div class="page-head"><div class="grow"><h1>Vendas restritas</h1><p>Quais produtos pedem cuidado na hora da venda e como o PAM os marca.</p></div></div>
+  <div class="cfg">
+    <app-config-nav />
+    <div class="cfg-body">
+      @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+
+      @if (dados.value(); as d) {
+        @let o = opcoes();
+        <div class="card p24">
+          <h2>Visibilidade</h2>
+          <div class="setting"><div class="grow"><span class="strong" id="lbl-mostrar">Mostrar itens de venda restrita</span><p>Ligado: os itens restritos ficam fora das listas e buscas, mas aparecem pelo filtro "Venda restrita". Desligado: o filtro some e os itens restritos não podem ser vistos de forma nenhuma.</p></div>
+            <button type="button" role="switch" class="toggle" aria-label="Mostrar itens de venda restrita" [class.on]="o?.mostrar_restritos" [attr.aria-checked]="!!o?.mostrar_restritos" (click)="alternar('mostrar_restritos')"></button></div>
+          <p class="small mut">Hoje há <span class="strong">{{ d.produtos_restritos }}</span> produto(s) marcado(s) como restrito(s). Fora isso, o item restrito é tratado como qualquer outro: é cadastrado, recebe sugestão de preço, entra no estoque e é vendido normalmente.</p>
+        </div>
+
+        <div class="card p24">
+          <h2>Regras automáticas de venda restrita</h2>
+          <p class="small mut">Um produto é marcado como restrito se qualquer regra ligada bater. As regras rodam ao importar uma nota e ao cadastrar um produto. Para os produtos já cadastrados, use "Reaplicar".</p>
+
+          @for (r of d.regras; track r.tipo) {
+            @let ligada = !!o?.[campo[r.tipo]];
+            <div class="option" [class.on]="ligada" style="flex-direction:column">
+              <div class="row" style="width:100%">
+                <button type="button" role="switch" class="toggle" [class.on]="ligada" [attr.aria-checked]="ligada" [attr.aria-label]="'Regra ' + info[r.tipo].nome" (click)="alternar(campo[r.tipo])"></button>
+                <div class="grow"><span class="strong" [id]="'lbl-' + r.tipo">{{ info[r.tipo].nome }}</span> <span class="badge sm {{ info[r.tipo].classe }}">{{ info[r.tipo].precisao }}</span></div>
+                <span class="small mut">{{ r.valores.length }} {{ r.tipo === 'LISTA' ? 'código(s)' : 'valor(es)' }}</span>
+              </div>
+
+              @switch (r.tipo) {
+                @case ('CATEGORIA') {
+                  <div class="chips">
+                    @for (c of categorias.value() ?? []; track c.id) {
+                      <button type="button" class="chip" [class.on]="categoriasMarcadas().has('' + c.id)" [attr.aria-pressed]="categoriasMarcadas().has('' + c.id)" (click)="marcarCategoria(c)">{{ c.nome }}</button>
+                    } @empty { <span class="small mut">Nenhuma categoria cadastrada.</span> }
+                  </div>
+                }
+                @case ('LISTA') {
+                  <div class="row">
+                    <label class="btn sm"><app-icon name="upload" [size]="15" />Importar CSV
+                      <input #csv type="file" accept=".csv,.txt" class="sr-only" (change)="importarLista(csv)" /></label>
+                    @if (r.valores.length) { <span class="small mut">Primeiros: {{ r.valores.slice(0, 5).map(v => v.valor).join(', ') }}{{ r.valores.length > 5 ? '…' : '' }}</span> }
+                  </div>
+                }
+                @default {
+                  <div class="chips">
+                    @for (v of r.valores; track v.id) {
+                      <button type="button" class="chip" [attr.aria-label]="'Remover ' + v.rotulo" (click)="remover(v)">{{ v.rotulo }} ✕</button>
+                    }
+                  </div>
+                  @if (r.tipo === 'FORNECEDOR') {
+                    <form class="row" (submit)="$event.preventDefault(); adicionarFornecedor()">
+                      <app-escolha class="grow" rotulo="Fornecedor" placeholder="Escolha um fornecedor…" [valor]="fornEscolhido()" (valorChange)="fornEscolhido.set($any($event) ?? '')">
+                        @for (f of fornecedores.value()?.itens ?? []; track f.id) { <app-opcao [valor]="f.id" [rotulo]="f.apelido || f.nome" /> }
+                      </app-escolha>
+                      <button type="submit" class="btn sm">Adicionar</button>
+                    </form>
+                  } @else {
+                    <form class="row" (submit)="$event.preventDefault(); adicionar(r.tipo, campoValor)">
+                      <label class="input grow"><span class="sr-only">{{ r.tipo === 'NCM' ? 'Novo NCM' : 'Nova palavra' }}</span>
+                        <input #campoValor maxlength="120" [attr.inputmode]="r.tipo === 'NCM' ? 'numeric' : null" [placeholder]="r.tipo === 'NCM' ? 'Ex.: 3808.93.24' : 'Ex.: inseticida'" /></label>
+                      <button type="submit" class="btn sm">Adicionar</button>
+                    </form>
+                  }
+                }
+              }
+              <span class="small mut">{{ info[r.tipo].aviso }}</span>
+            </div>
+          }
+          <div class="save-bar">
+            <button type="button" class="btn" [disabled]="!alterado()" (click)="descartar()">Descartar</button>
+            <button type="button" class="btn primary" [disabled]="!alterado() || salvando()" (click)="salvar()">Salvar regras</button>
+          </div>
+          @if (alterado()) { <p class="small amb">Ligar ou desligar regras só vale depois de "Salvar regras".</p> }
+        </div>
+
+        @if (previa.value(); as p) {
+          @if (mudancas() && !dispensado()) {
+            <div class="card warn" role="status">
+              <div class="row top"><app-icon name="alert" class="amb" /><div class="col g4 grow">
+                <span class="strong">Reaplicar aos produtos cadastrados?</span>
+                <span class="small">Com as regras salvas, {{ p.passam_a_restritos }} produto(s) passariam a ser restritos e {{ p.deixam_de_ser }} deixariam de ser. A marca manual não muda.</span>
+              </div>
+                <button type="button" class="btn sm" (click)="dispensado.set(true)">Só para os próximos</button>
+                <button type="button" class="btn sm primary" (click)="reaplicar()">Reaplicar</button></div>
+            </div>
+          }
+        }
+
+        <div class="card">
+          <h3>Transparência</h3>
+          <p class="small mut">Todo produto marcado automaticamente mostra o motivo. Na revisão da nota aparece "N itens ocultos (venda restrita)", e os produtos restritos têm selo quando aparecem pelo filtro. A marca manual ("Restrito" ou "Não restrito"), no cadastro do produto, sempre vence as regras.</p>
+          <div class="alert warn"><app-icon name="alert" /><span>A regra legal de quem pode vender o quê não foi verificada.</span></div>
+        </div>
+      } @else if (dados.error()) {
+        <div class="alert err" role="alert"><app-icon name="alert" /><span>Não foi possível ler as regras de venda restrita.</span></div>
+      }
+    </div>
+  </div>
+</div>

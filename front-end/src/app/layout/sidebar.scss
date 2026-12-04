@@ -18,3 +18,4 @@
 .avatar { width: 40px; height: 40px; border-radius: var(--r); background: var(--corn); color: var(--stamp); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 17px; }
 .soft { color: var(--stamp-text); }
 .map { display: block; margin-top: 12px; font-size: 13px; color: var(--stamp-text); text-decoration: underline; text-underline-offset: 3px; }
+.sair { background: none; border: 0; cursor: pointer; font: inherit; text-align: left; padding: 0; }

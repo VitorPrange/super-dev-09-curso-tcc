@@ -1,83 +1,168 @@
+@let n = nota.value();
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      @if (estado() === 'erro') {
-        <h1>Nota com erro</h1><p>Não foi possível ler este arquivo. Nada foi alterado no sistema.</p>
+      @if (n?.estado === 'COM_ERRO') {
+        <h1>Nota com erro</h1><p>Não foi possível usar este arquivo. Nada foi alterado no sistema.</p>
+      } @else if (n) {
+        <h1>NF-e {{ numeroNota(n.numero) }} · {{ n.fornecedor_nome ?? '—' }}</h1><p>Somente leitura. Tudo o que foi decidido nesta nota.</p>
       } @else {
-        <h1>NF-e 000.115 · Casa do Campo</h1><p>Somente leitura. Tudo o que foi decidido nesta nota.</p>
+        <h1>Nota fiscal</h1>
       }
     </div>
     <a class="btn" routerLink="/notas"><app-icon name="arrow-left" />Notas fiscais</a>
-    @if (estado() !== 'erro') { <span class="btn"><app-icon name="download" />Baixar XML</span> }
+    @if (n && n.estado !== 'COM_ERRO') { <button type="button" class="btn" (click)="baixarXml()"><app-icon name="download" />Baixar XML</button> }
+    @if (n && (n.estado === 'APLICADA' || n.estado === 'CONCLUIDA')) { <button type="button" class="btn" (click)="abrirDesfazer()"><app-icon name="refresh" />Desfazer preços desta nota</button> }
+    @if (proximo(); as p) { <a class="btn primary" [routerLink]="p.link">{{ p.texto }}</a> }
   </div>
+  @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
 
-  @if (estado() === 'erro') {
-    <!-- N6 -->
-    <div class="card danger p24">
-      <div class="row top g16">
-        <app-icon name="alert" class="red" [size]="28" />
-        <div class="grow col g8">
-          <h2 class="red">Este arquivo não parece ser uma NF-e</h2>
-          <p>O arquivo <span class="strong">nota-dez.xml</span> é um XML válido, mas não tem a estrutura de uma nota fiscal eletrônica (não encontramos o grupo da NF-e nem a chave de acesso).</p>
-          <div class="small mut">Enviado por João em 21/11/2026 às 16:48</div>
+  @if (nota.error()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>Nota não encontrada.</span></div> }
+  @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+
+  @if (n?.cancelada_em) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ n?.cancelada_em ? ' em ' + (n?.cancelada_em | date: 'dd/MM/yyyy') : '' }}. O PAM não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
+  @if (n) {
+    @if (n.estado === 'COM_ERRO') {
+      <!-- N6 -->
+      <div class="card danger p24">
+        <div class="row top g16">
+          <app-icon name="alert" class="red" [size]="28" />
+          <div class="grow col g8">
+            <h2 class="red">{{ nomeErro[n.erro_codigo ?? ''] ?? 'Erro ao ler a nota' }}</h2>
+            <p>O arquivo <span class="strong">{{ n.arquivo_nome ?? '—' }}</span>: {{ n.erro_detalhe }}</p>
+            @if (n.duplicada_de_id) { <p><a class="acc" [routerLink]="['/notas', n.duplicada_de_id]">Ver a nota já importada</a></p> }
+            <div class="small mut">Enviado em {{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }}</div>
+          </div>
         </div>
+        <div class="row"><a class="btn primary" routerLink="/notas/importar"><app-icon name="upload" />Enviar de novo</a>
+          <button type="button" class="btn danger-ghost" (click)="descartar()"><app-icon name="trash" />Descartar</button></div>
       </div>
-      <div class="row"><a class="btn primary" routerLink="/notas/importar"><app-icon name="upload" />Enviar de novo</a><span class="btn danger-ghost"><app-icon name="trash" />Descartar</span></div>
-    </div>
-    <div class="card">
-      <h3>Outros erros possíveis</h3>
-      <div class="grid-2">
-        <div class="inner col g4"><span class="strong">O arquivo não é um XML válido</span><span class="small mut">O conteúdo está corrompido ou não é XML.</span></div>
-        <div class="inner col g4"><span class="strong">Esta nota já foi importada em 22/11</span><span class="small mut">Mesma chave de acesso. <a class="acc" routerLink="/notas/000118">Ver a nota</a></span></div>
-        <div class="inner col g4"><span class="strong">A nota não tem itens</span><span class="small mut">O XML não traz nenhum produto para analisar.</span></div>
-        <div class="inner col g4"><span class="strong">Este arquivo não parece ser uma NF-e</span><span class="small mut">Falta a estrutura da nota fiscal.</span></div>
-      </div>
-    </div>
-  } @else {
-    <div class="card">
-      <div class="row sb"><h2>NF-e 000.115 · série 1</h2><div class="row g8"><span class="badge neu">Concluída</span><span class="badge amb">Ciência dada — final pendente</span></div></div>
-      <div class="grid-4 small">
-        <div class="col g4"><span class="mut">Fornecedor</span><span>Casa do Campo Ltda.</span></div>
-        <div class="col g4"><span class="mut">Recebida em</span><span>20/11/2026 às 11:05</span></div>
-        <div class="col g4"><span class="mut">Origem</span><span>SEFAZ (busca automática)</span></div>
-        <div class="col g4"><span class="mut">Valor total</span><span>R$ 640,00</span></div>
-      </div>
-      <div class="inner row sb small">
-        <span><span class="mut">Chave de acesso </span><span class="mono">4226 1112 3456 7800 0190 5500 1000 0001 1510 0000 1159</span></span>
-        <span class="row g6 acc"><app-icon name="copy" [size]="16" />Copiar</span>
-      </div>
-    </div>
-
-    <div class="split">
+    } @else {
       <div class="card">
-        <div class="tabs"><a class="on">Itens e decisões</a><a>Estoque</a><a>Financeiro</a><a>Linha do tempo</a></div>
-        <table class="table">
-          <thead><tr><th>Item</th><th>Qtd.</th><th>Decisão</th><th class="r">Antes → depois</th></tr></thead>
-          <tbody>
-            <tr><td>Ração gato adulto 10 kg</td><td>6 un.</td><td><span class="badge">Preço atualizado</span></td><td class="r">R$ 118,00 → <span class="strong">R$ 124,90</span></td></tr>
-            <tr><td>Coleira antipulgas M</td><td>12 un.</td><td><span class="badge">Cadastrado</span></td><td class="r">— → <span class="strong">R$ 39,90</span></td></tr>
-            <tr><td>Areia sanitária 4 kg</td><td>10 un.</td><td><span class="badge neu">Mantido</span></td><td class="r">R$ 22,90</td></tr>
-            <tr><td>Petisco bifinho 500 g</td><td>8 un.</td><td><span class="badge neu">Não cadastrado</span></td><td class="r">—</td></tr>
-          </tbody>
-        </table>
-        <div class="grid-2">
-          <div class="inner col g6"><span class="strong">Estoque</span><span class="small">3 entradas por nota · +28 unidades</span><a class="small acc" routerLink="/estoque/movimentacoes">Ver movimentações</a></div>
-          <div class="inner col g6"><span class="strong">Financeiro</span><span class="small">2 parcelas · 1 paga (R$ 320,00) · 1 vence 20/12</span><a class="small acc" routerLink="/financeiro/contas">Ver contas</a></div>
+        <div class="row sb"><h2>NF-e {{ numeroNota(n.numero) }} · série {{ n.serie ?? '—' }}</h2>
+          <div class="row g8"><span class="badge neu">{{ nomeEstado[n.estado] }}</span>
+            @if (n.manifestacao !== 'SEM') { <span class="badge" [class.amb]="n.manifestacao === 'CIENCIA'">{{ nomeManifestacao[n.manifestacao] }}</span> }</div></div>
+        <div class="grid-4 small">
+          <div class="col g4"><span class="mut">Fornecedor</span><span>{{ n.fornecedor_nome ?? '—' }}</span></div>
+          <div class="col g4"><span class="mut">Recebida em</span><span>{{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }}</span></div>
+          <div class="col g4"><span class="mut">Origem</span><span>{{ n.origem === 'SEFAZ' ? 'SEFAZ (busca automática)' : 'Envio manual do XML' }}</span></div>
+          <div class="col g4"><span class="mut">Valor total</span><span>{{ reais(n.valor_total) }}</span></div>
         </div>
-        <div class="row sb small mut"><span>Desfazer só é possível se nenhum destes produtos teve o preço alterado depois.</span><span class="btn sm danger-ghost"><app-icon name="undo" [size]="16" />Desfazer preços desta nota</span></div>
+        @if (n.chave) {
+          <div class="inner row sb small">
+            <span><span class="mut">Chave de acesso </span><span class="mono">{{ chaveFormatada() }}</span></span>
+            <button type="button" class="btn sm ghost" (click)="copiar()"><app-icon name="copy" [size]="16" />{{ copiado() ? 'Copiado' : 'Copiar' }}</button>
+          </div>
+        }
+        @if (n.aviso) { <div class="alert warn"><app-icon name="alert" /><span>{{ n.aviso }}</span></div> }
       </div>
 
-      <div class="card">
-        <h3>Linha do tempo</h3>
-        <div class="timeline">
-          <div><span class="tdot"></span><div><div>Recebida pela SEFAZ</div><div class="small mut">20/11 · 11:05</div></div></div>
-          <div><span class="tdot"></span><div><div>Ciência registrada (manual)</div><div class="small mut">20/11 · 11:07 · João</div></div></div>
-          <div><span class="tdot"></span><div><div>Nota aberta</div><div class="small mut">20/11 · 13:40</div></div></div>
-          <div><span class="tdot"></span><div><div>Confirmada por João</div><div class="small mut">20/11 · 13:52 · 1 cadastro, 1 preço</div></div></div>
-          <div><span class="tdot"></span><div><div>Etiquetas atualizadas</div><div class="small mut">20/11 · 15:10</div></div></div>
-          <div><span class="tdot off"></span><div><div class="amb">Manifestação final pendente</div><div class="small mut">Prazo de alerta: 18/02/2027</div><a class="small acc" routerLink="/notas/000115/manifestacao">Manifestar agora</a></div></div>
+      <div class="split">
+        <div class="card">
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" [class.on]="aba() === 'itens'" [attr.aria-selected]="aba() === 'itens'" (click)="aba.set('itens')">Itens e decisões</button>
+            <button type="button" role="tab" [class.on]="aba() === 'estoque'" [attr.aria-selected]="aba() === 'estoque'" (click)="aba.set('estoque')">Estoque</button>
+            <button type="button" role="tab" [class.on]="aba() === 'financeiro'" [attr.aria-selected]="aba() === 'financeiro'" (click)="aba.set('financeiro')">Financeiro</button>
+          </div>
+          @switch (aba()) {
+            @case ('itens') {
+              <table class="table">
+                <thead><tr><th>Item</th><th>Qtd.</th><th>Decisão</th><th class="r">Antes → depois</th></tr></thead>
+                <tbody>
+                  @if (decisoes.value(); as ds) {
+                    @for (d of ds; track d.item_id) {
+                      <tr>
+                        <td>{{ d.produto_nome ?? d.x_prod }}</td>
+                        <td>{{ n.itens[$index]?.q_com }} {{ n.itens[$index]?.u_com }}</td>
+                        <td>@if (d.decisao) { <span class="badge" [class.neu]="d.decisao === 'MANTER' || d.decisao === 'NAO_CADASTRAR'">{{ nomeDecisao[d.decisao] ?? d.decisao }}</span> } @else { <span class="mut">—</span> }</td>
+                        <td class="r">
+                          @if (d.preco_depois !== null && d.preco_depois !== d.preco_antes) { {{ d.preco_antes !== null ? reais(d.preco_antes) : '—' }} → <span class="strong">{{ reais(d.preco_depois) }}</span> }
+                          @else if (d.preco_antes !== null) { {{ reais(d.preco_antes) }} } @else { — }
+                        </td>
+                      </tr>
+                    }
+                  } @else {
+                    @for (i of n.itens; track i.id) {
+                      <tr><td>{{ i.x_prod }}</td><td>{{ i.q_com }} {{ i.u_com }}</td><td><span class="mut">Ainda não decidido</span></td><td class="r">{{ reais(i.v_prod) }}</td></tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            }
+            @case ('estoque') {
+              @if ((estoque.value() ?? []).length) {
+                <table class="table">
+                  <thead><tr><th>Produto</th><th class="r">Entrou</th><th class="r">Saldo depois</th><th>Quando</th></tr></thead>
+                  <tbody>
+                    @for (m of estoque.value(); track $index) {
+                      <tr><td>{{ m.produto_nome }}</td><td class="r">+{{ m.quantidade }}</td><td class="r">{{ m.saldo_apos }}</td><td>{{ m.em | date: 'dd/MM HH:mm' }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+                <span class="small mut">{{ estoque.value()?.length }} entrada(s) por nota · +{{ totalEntrada() }} no total</span>
+              } @else {
+                <p class="mut">Esta nota não gerou entradas no estoque.</p>
+              }
+            }
+            @case ('financeiro') {
+              @if (n.parcelas.length) {
+                <table class="table">
+                  <thead><tr><th>Parcela</th><th>Vencimento</th><th class="r">Valor</th><th>Situação</th></tr></thead>
+                  <tbody>
+                    @for (p of n.parcelas; track p.id) {
+                      <tr><td>{{ p.numero ?? '—' }}</td><td>{{ p.vencimento | date: 'dd/MM/yyyy' }}</td><td class="r">{{ reais(p.valor) }}</td>
+                        <td><span class="badge" [class.neu]="p.situacao !== 'ABERTA'">{{ p.situacao === 'PREVISTA' ? 'Prevista' : p.situacao === 'ABERTA' ? 'Em aberto' : p.situacao === 'PAGA' ? 'Paga' : 'Cancelada' }}</span></td></tr>
+                    }
+                  </tbody>
+                </table>
+                <a class="small acc" routerLink="/financeiro/contas">Ver contas a pagar</a>
+              } @else {
+                <p class="mut">A nota não trouxe parcelas.</p>
+              }
+            }
+          }
+        </div>
+
+        <div class="card">
+          <h3>Linha do tempo</h3>
+          <div class="timeline">
+            @for (t of tempo.value() ?? []; track $index) {
+              <div><span class="tdot" [class.off]="!t.feito"></span><div>
+                <div [class.amb]="!t.feito">{{ t.titulo }}{{ !t.feito && !t.detalhe ? ' (pendente)' : '' }}</div>
+                <div class="small mut">@if (t.em) { {{ t.em | date: "dd/MM · HH:mm" }} }@if (t.em && t.detalhe) { · }{{ t.detalhe }}</div>
+                @if (t.titulo === 'Manifestação final' && !t.feito) { <a class="small acc" [routerLink]="['/notas', n.id, 'manifestacao']">Manifestar agora</a> }
+              </div></div>
+            }
+          </div>
         </div>
       </div>
-    </div>
+    }
   }
 </div>
+
+@if (desfazendo()) {
+  <div class="overlay"><div class="modal" style="width:620px" role="dialog" aria-modal="true" aria-labelledby="titulo-desfazer">
+    <div class="modal-head"><div class="grow"><h2 id="titulo-desfazer">Desfazer preços desta nota?</h2>
+      <p>Volta ao preço de antes os produtos que esta nota mudou. Use se, por exemplo, esqueceu de trocar a margem. Fica registrado no histórico.</p></div>
+      <button type="button" class="icon-btn" aria-label="Fechar" (click)="desfazendo.set(false)"><app-icon name="x" /></button></div>
+    @if (previa.value(); as p) {
+      @if (!p.itens.length) {
+        <p class="mut">Esta nota não mudou o preço de nenhum produto que já existia. Produtos novos não têm "preço de antes".</p>
+      } @else {
+        <table class="table">
+          <thead><tr><th>Produto</th><th class="r">Preço da nota</th><th class="r">Volta para</th></tr></thead>
+          <tbody>@for (i of p.itens; track i.produto_id) {
+            <tr [class.muted]="!i.pode"><td class="strong">{{ i.nome }}
+                @if (!i.pode) { <div class="small mut">O preço mudou de novo depois da nota ({{ reais(i.preco_atual) }}): fica como está.</div> }</td>
+              <td class="r"><span [class.strike]="i.pode">{{ reais(i.preco_da_nota) }}</span></td>
+              <td class="r strong" [class.acc]="i.pode">{{ i.pode ? reais(i.preco_antes) : '—' }}</td></tr>
+          }</tbody>
+        </table>
+      }
+    } @else if (previa.isLoading()) { <p class="mut">Carregando…</p> }
+    @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+    <div class="modal-foot"><button type="button" class="btn" (click)="desfazendo.set(false)">Cancelar</button>
+      <button type="button" class="btn danger" [disabled]="!previa.value()?.total_pode || ocupado()" (click)="desfazer()">
+        Desfazer {{ previa.value()?.total_pode ?? 0 }} preço(s)</button></div>
+  </div></div>
+}

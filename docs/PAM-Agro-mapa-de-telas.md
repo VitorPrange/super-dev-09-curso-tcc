@@ -29,7 +29,7 @@
 - Preço sugerido diferente do atual → sugere alteração; **menor que o atual → pede confirmação extra**.
 - Item é "Novo" quando não é encontrado no banco (3.5).
 - **Preços travados** e **margens individuais** são listas em Configurações; a ação por item fica num menu ⋯ ao passar o mouse na linha.
-- Estoque diminui por **leitor de código de barras** (tela de venda rápida); o **financeiro** recebe entradas e saídas do estoque + lançamento manual.
+- Estoque diminui por **leitor de código de barras** (tela de venda rápida); o **financeiro** recebe as entradas das vendas e as saídas das contas das notas (sem lançamento à mão, decisão do TCC 2).
 - Entrada de estoque pela nota é opção em Configurações (3 modos, 3.6).
 - Ciência da nota (manual ou automática) é opção em Configurações, com as implicações explicadas (2.3 e C5).
 
@@ -275,6 +275,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Conteúdo da linha/cartão:** fornecedor, número da nota, valor total, data de emissão (dados do resumo), selo "Aguardando ciência" e o texto "Só recebemos o resumo. Para ver os itens, é preciso dar ciência."
 - **Ação principal:** "Dar ciência e baixar itens" → modal de confirmação.
 - **Modal:** título "Dar ciência desta nota?". Texto: "Isso registra na SEFAZ, e o fornecedor pode ver, que você tem conhecimento desta nota. Não confirma que a mercadoria chegou nem que você concorda com a operação. **Depois você ainda precisará registrar a manifestação final** (confirmar, não reconhecer ou informar operação não realizada) dentro do prazo." Botões: Cancelar · Dar ciência.
+- **Envio (TCC 2):** a ciência vai assinada com o certificado da loja (XMLDSig) para a SEFAZ. Aceita → "Aceita pelo governo" com protocolo; recusada → motivo da SEFAZ e a nota volta a "Aguardando ciência"; sem conexão → "Ainda não chegou ao governo" e o PAM reenvia sozinho na busca automática (ou "Enviar agora" em C5).
 - **Depois de confirmar:** estado 2 ("Baixando itens", com indicador). Quando o XML completo chegar: aviso "Itens disponíveis" e a nota vira "Aguardando aprovação". A nota ganha a situação de manifestação "Ciência dada — final pendente" (2.3).
 - **Modo automático (C5):** esta tela é pulada; a linha mostra "Ciência registrada automaticamente em dd/mm às hh:mm".
 - **Estados:** erro ("Não foi possível dar ciência agora. Tente novamente mais tarde.") · demora acima do esperado (D10).
@@ -291,7 +292,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
   - Fator de conversão (USUÁRIO; padrão 1; ajuda: "Quantas unidades de venda vêm em 1 unidade da nota?").
   - Custo unitário (CALCULADO; só leitura) e Preço sugerido (CALCULADO; editável).
   - Estoque mínimo (USUÁRIO; começa com o padrão de C4).
-  - Código de barras (XML, cEAN, quando existir) — **só é preenchido automaticamente se o fator for 1**: o código da nota corresponde à unidade da nota (correspondência a confirmar no layout), e com fator diferente de 1 ele pode não ser o da unidade que você vende (e que o leitor vai ler). Nesse caso a tela pede o código da unidade. Sem código: botão "Gerar código interno" (P3).
+  - Código de barras (XML, cEAN, quando existir) — **só é preenchido automaticamente se o fator for 1**: o código da nota corresponde à unidade da nota (correspondência a confirmar no layout), e com fator diferente de 1 ele pode não ser o da unidade que você vende (e que o leitor vai ler). Nesse caso a tela pede o código da unidade. Sem código: o campo fica vazio e o produto é achado pela busca por nome.
   - NCM e código no fornecedor (XML; só leitura).
   - **Venda restrita:** interruptor **preenchido automaticamente** pelas regras de C8, com o motivo ao lado (ex.: "NCM da lista"); o usuário pode forçar "Restrito" ou "Não restrito".
 - **Aba "Vincular a existente":** busca por nome ou código; resultados com nome, categoria, preço atual e estoque; campo do fator; aviso "As próximas notas deste fornecedor com este código serão reconhecidas automaticamente".
@@ -300,12 +301,11 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### N3 — Etapa 4 · Atualizar etiquetas `[NOVA]` · P1 · `/notas/:id/etiquetas`
 
-- **Objetivo:** guiar a troca de preços nas prateleiras depois de confirmar.
+- **Objetivo:** lembrar quais etiquetas de preço trocar nas prateleiras depois de confirmar. É só um lembrete: o PAM não imprime etiquetas.
 - **Como se chega:** redirecionamento após "Confirmar e aplicar" (Dec-9) ou botão na nota no estado 5.
-- **Conteúdo:** título "Atualize as etiquetas na loja"; barra "2 de 5 etiquetas atualizadas"; tabela Produto · Preço antigo → novo · Qtd. de etiquetas (editável, padrão 1) · Caixa "Etiqueta atualizada". Entram produtos com preço alterado e produtos novos.
-- **Ações:** "Imprimir etiquetas" (versão de impressão com nome, preço e unidade) · "Marcar todas como atualizadas" · "Concluir" (com pendentes: "Concluir mesmo assim?") · "Fazer depois" (nota fica no estado 5).
+- **Conteúdo:** título "Atualize as etiquetas na loja"; barra "2 de 5 etiquetas trocadas"; tabela Produto · Preço antigo → novo · Unidade · Caixa "Etiqueta trocada". Entram produtos com preço alterado e produtos novos.
+- **Ações:** "Marcar todas como trocadas" · "Concluir" (com pendentes: "Concluir mesmo assim?") · "Fazer depois" (nota fica no estado 5 e o Início continua lembrando).
 - **Estado vazio:** "Nenhum preço mudou nesta nota." com botão Concluir.
-- **Nota técnica:** a impressão usa recursos do navegador; o método exato deve ser confirmado na documentação ao implementar (não verificado).
 
 #### N4 — Detalhe da nota (somente leitura) `[NOVA]` · P1 · `/notas/:id`
 
@@ -314,6 +314,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Abas:** Itens e decisões (item · decisão · antes → depois) · Estoque (entradas geradas) · Financeiro (parcelas geradas) · Linha do tempo (recebida → ciência → aberta → confirmada por quem e quando → etiquetas → manifestação final).
 - **Ações:** "Baixar XML" (arquivo original). Opcional (P3): "Desfazer alterações de preço desta nota", só se nenhum dos mesmos produtos teve preço alterado depois.
 - **Regra:** nada é editável aqui.
+- **Nota cancelada pelo fornecedor (TCC 2, dúvida 71):** selo "Cancelada pelo fornecedor" na lista e aviso no topo do detalhe, dos itens e da confirmação; aviso no sino (X4). Nada muda sozinho.
 
 #### N5 — Importar XML manualmente `[NOVA]` · P1 · `/notificacoes/importar`
 
@@ -381,14 +382,14 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Como se chega:** link "Ver itens ocultos" ao lado do contador "N ocultos" (Itens-3); painel lateral.
 - **Tabela:** Item · Qtd. · Custo unit. · **Motivo da marca** ("NCM da lista", "Categoria restrita", "Lista importada", "Palavra 'x' na descrição", "Fornecedor marcado", "Marcado manualmente") · Ação.
 - **Ações por item:** **"Não é restrito"** (grava a marca manual "Não restrito", que vence as regras; o item volta à lista e é recalculado) · "Manter oculto".
-- **O que acontece com os itens ocultos** (cadastro, preço, estoque) é a decisão D14.
+- **Os itens ocultos são processados como os outros (D14):** cadastro, sugestão de preço e entrada no estoque seguem as mesmas regras; só ficam fora da lista principal. Este painel só existe com a opção "Mostrar itens de venda restrita" ligada (C8).
 
 ### 5.B Produtos e estoque
 
 #### P1 — Lista de produtos `[NOVA]` · P1 · `/produtos`
 
 - **Objetivo:** ver e achar todos os produtos; destino de "Conferir produtos" (baixo estoque).
-- **Topo:** título, "Novo produto"; "Exportar lista" (P3).
+- **Topo:** título, "Novo produto"; "Exportar lista" (planilha do catálogo com os filtros da tela).
 - **Filtros:** busca (nome, código de barras, código do fornecedor), categoria, situação do estoque (Todos · Baixo estoque · Sem estoque · Normal), "Venda restrita", "Preço travado", "Margem individual"; ordenação.
 - **Tabela:** Produto · Categoria · Estoque atual · Mínimo · Preço de venda · Último custo · Atualizado em · Situação (selos: amarelo "Baixo estoque", vermelho "Sem estoque", cadeado "Preço travado", "Venda restrita") · menu ⋯.
 - **Menu ⋯:** Editar · Ajustar estoque · Ver movimentações · Desativar.
@@ -405,14 +406,14 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### P3 — Novo produto / Editar produto `[NOVA]` · P1
 
-- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; botão "Gerar código interno" para produto sem código — P3) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
+- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; opcional: produto sem código é achado na venda rápida pela busca por nome) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
 - **Regras:** mudar o preço grava no histórico com origem "manual"; o estoque atual **não** é editável aqui (usar Ajuste, P5); preço travado e margem individual aqui alimentam as mesmas listas de Configurações.
 - **Validações:** código de barras duplicado → aviso com o produto que já o usa.
 
 #### P4 — Movimentações de estoque `[NOVA]` · P1 · `/estoque/movimentacoes`
 
 - **Tabela:** Data · Produto · Tipo (Entrada por nota · Saída por leitor (venda) · Saída manual · Ajuste · Perda · Saldo inicial · Estorno) · Quantidade (+/−) · Saldo após · Origem (link para nota, venda ou usuário) · Observação.
-- **Filtros:** período, produto, tipo. Exportar (P3).
+- **Filtros:** período, produto, tipo. "Exportar planilha" (com os filtros da tela).
 - **Regra:** movimentações **nunca são editadas ou apagadas**; erro se corrige com ajuste ou estorno.
 
 #### P5 — Ajuste de estoque (contagem) `[NOVA]` · P2 · `/estoque/ajuste`
@@ -437,13 +438,14 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
   - **Lista da venda:** Produto · Qtd. (editável, com + e −) · Preço unit. · Subtotal · remover. A linha **recém-lida é destacada** (cor por 1 a 2 segundos e rolagem até ela). Ler o mesmo código de novo soma 1 à quantidade.
   - **Rodapé fixo:** nº de itens, **Total da venda** em destaque, "Confirmar saída", "Limpar tudo".
   - Painel lateral (P2) "Últimas saídas de hoje", com "Estornar".
-- **Confirmação:** janela "Confirmar saída de N itens — Total R$ X", com Forma de pagamento (Dinheiro, Pix, Cartão de débito, Cartão de crédito, Outro; ligada pela opção de C4) e Observação opcional. Botões: Cancelar · Confirmar saída.
-- **O que acontece ao confirmar:** (1) baixa o estoque de cada item (movimentação "Saída por leitor (venda)"); (2) cria a **entrada no financeiro** (valor total, data e hora, forma de pagamento, origem "Venda"); (3) grava no histórico; (4) limpa a tela e mostra "Saída registrada — R$ 345,00".
+- **Confirmação:** janela "Confirmar saída de N itens — Total R$ X", com **Forma de pagamento** (uma entre Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro) e Observação opcional. Com a opção "Pedir forma de pagamento" de C4 ligada (padrão), a escolha é obrigatória e "Confirmar saída" só habilita depois dela; desligada, a janela não pede a forma. Botões: Cancelar · Confirmar saída.
+- **Forma de pagamento (D15, fechada):** o **total inteiro** da venda é registrado como pago na forma escolhida (ex.: total R$ 10,00 com Dinheiro → R$ 10,00 pagos em dinheiro). Não há pagamento dividido entre formas. "Outro" cobre casos imprevistos.
+- **O que acontece ao confirmar:** (1) baixa o estoque de cada item (movimentação "Saída por leitor (venda)"); (2) cria a **entrada no financeiro** (valor total, data e hora, forma de pagamento escolhida, origem "Venda"); (3) grava no histórico; (4) limpa a tela e mostra "Saída registrada — R$ 345,00".
 - **Casos especiais:**
   - **Código não encontrado:** aviso "Código 789… não cadastrado" com "Cadastrar produto com este código" (abre P3 já preenchido) ou "Ignorar".
   - **Saldo insuficiente:** aviso na linha com o saldo atual; bloqueia a confirmação, a menos que "Permitir saldo negativo" esteja ligado.
-  - **Produto de venda restrita:** selo e aviso na linha ("Produto de venda restrita"), com a ação exata a definir em D14.
-  - **Preço:** usa o preço de venda atual; desconto é a decisão D15.
+  - **Produto de venda restrita:** vende normalmente (D14). A busca por nome só o mostra com o filtro "Venda restrita", que depende da opção de C8. Se o leitor aceita o código com a opção desligada ainda está a confirmar (D14, detalhe).
+  - **Preço:** usa o preço de venda atual; desconto ainda não decidido (proposta: não).
 - **Estornar uma saída (P2):** gera movimentações inversas e um lançamento financeiro de estorno; nunca apaga o registro original.
 - **Estados:** lista vazia ("Aguardando leitura") · erro ao confirmar (nada é gravado, botão "Tentar de novo").
 
@@ -453,25 +455,26 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 - **Cartões:** A vencer (7 dias) · Vencem hoje · Atrasadas · Pagas no mês.
 - **Filtros:** período de vencimento, situação, fornecedor, origem (Nota · Manual).
-- **Tabela:** Vencimento · Fornecedor · Nota/Parcela (ex.: "NF 000.123 · 1/3") · Valor · Situação · "Registrar pagamento". Botão "Nova conta".
+- **Tabela:** Vencimento · Fornecedor · Nota/Parcela (ex.: "NF 000.123 · 1/3") · Valor · Situação · "Registrar pagamento". Só as parcelas das notas: não há conta lançada à mão (decisão do TCC 2).
 - **De onde vêm as parcelas:** do grupo de cobrança do XML (duplicatas: número, vencimento, valor — nDup, dVenc, vDup). Esse grupo é **opcional** e, segundo regras de validação citadas em fonte secundária, só é preenchido quando a forma de pagamento é duplicata mercantil. Notas pagas de outra forma (boleto, à vista) podem vir sem parcelas; a etapa 3 oferece "Adicionar parcela" (Dec-4).
 
 #### F2 — Registrar pagamento (modal) `[NOVA]` · P2
 
-- **Campos:** data (padrão hoje) · valor pago (padrão = valor da parcela) · forma (Dinheiro, Pix, Boleto, Transferência, Cartão, Outro) · observação.
-- **Efeito:** parcela vira "Paga", gera **saída** no fluxo de caixa e entra no histórico. "Reabrir pagamento" com confirmação.
+- **Campos:** data (padrão hoje, nunca no futuro) · valor pago (padrão = o que falta da parcela) · forma (Dinheiro, Pix, Boleto, Transferência, Cartão, Outro) · observação.
+- **Valor menor do que falta:** pergunta "Pagar só uma parte (o resto fica em aberto)" ou "Quitar a conta (ganhei desconto)". Paga em parte, a conta mostra "Paga em parte · R$ X" e "falta R$ Y" (TCC 2, dúvida 52).
+- **Efeito:** cada pagamento gera uma **saída** no fluxo de caixa e entra no histórico; quitando, a parcela vira "Paga". "Reabrir" (conta paga) e "Desfazer" (conta paga em parte) estornam todos os pagamentos dela, com confirmação.
 
 #### F3 — Fluxo de caixa `[NOVA]` · P2 · `/financeiro/fluxo`
 
-- **Controles:** período (7 dias, 30 dias, mês, personalizado) · visão (Realizado · Previsto) · filtro de origem (Venda · Pagamento de conta · Manual).
+- **Controles:** período (7 dias, 30 dias, mês, personalizado) · visão (Realizado · Previsto) · "De onde veio" (Tudo · Só vendas · Só contas pagas; com "Só vendas" o previsto some).
 - **Conteúdo:** cartões (Entradas, Saídas, Saldo do período, Saldo previsto); gráfico por dia ou semana (barras de entrada e saída, linha do saldo); tabela com data, descrição, categoria, origem, entrada, saída e saldo acumulado.
-- **Origem dos números:** **entradas** = vendas confirmadas na venda rápida + lançamentos manuais; **saídas realizadas** = contas pagas + lançamentos manuais; **saídas previstas** = contas a pagar em aberto.
+- **Origem dos números:** **entradas** = vendas da venda rápida; **saídas realizadas** = contas pagas (inteiras ou em partes), com os estornos de cada uma; **saídas previstas** = o que falta das contas a pagar em aberto.
 - **Estado:** sem lançamentos no período.
 
-#### F4 — Lançamentos manuais `[NOVA]` · P2 · `/financeiro/lancamentos`
+#### F4 — Lançamentos `[NOVA]` · P2 · `/financeiro/lancamentos`
 
-- **Lista + formulário:** Tipo (Receita/Despesa) · Data · Valor · Categoria financeira (editável: Vendas, Fornecedores, Energia, Salários, Outros…) · Descrição · Forma de pagamento.
-- **Regra:** lançamentos automáticos (vendas, pagamentos de contas) aparecem bloqueados com o link para a origem; só os manuais são editáveis, e mesmo esses por estorno ou novo lançamento.
+- **Lista:** Data · Descrição · Categoria · Forma de pagamento · Valor, com link para a origem (venda ou conta paga).
+- **Regra (TCC 2):** o financeiro é só das notas e das vendas: não há formulário de lançamento à mão. Venda se estorna na Venda rápida; pagamento, reabrindo a conta.
 
 ### 5.D Histórico e fornecedores
 
@@ -493,7 +496,7 @@ Dados; abas Produtos vinculados (código → produto, fator, último custo; edit
 
 #### C1 — Loja e conta `[NOVA]` · P2
 
-Nome da loja, CNPJ, contato (para etiquetas), logomarca (P3); perfil do único usuário: nome, e-mail, trocar senha (`[TCC 2]`).
+Nome da loja, CNPJ, contato, endereço, estado (UF, usado na busca de notas no site do governo); perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
 
 #### C2 — Preços `[NOVA]` · P1 · `/configuracoes/precos` (3 abas)
 
@@ -519,8 +522,8 @@ Lista (nome, nº de produtos), criar, renomear, desativar; categoria com produto
 
 - **Entrada de estoque pela nota** (grupo de opções com o texto de cada uma, conforme a tabela de 3.6): Automática · Por item (recomendado) · Manual.
 - **Permitir saldo negativo** (desligado por padrão; "Na venda rápida, produto sem saldo suficiente será bloqueado").
+- **Pedir forma de pagamento ao confirmar a saída** (**ligado por padrão**; existe para casos imprevistos). Desligado: a venda é registrada sem forma de pagamento.
 - **Estoque mínimo padrão** para produtos novos; regra de "baixo estoque" (saldo menor ou igual ao mínimo).
-- **Pedir forma de pagamento ao confirmar a saída** (ligado por padrão).
 - Som ao ler (P3).
 
 #### C5 — Conexão com a SEFAZ `[NOVA]` · `[TCC 2]` · P3 (casca no TCC 1) · `/configuracoes/sefaz`
@@ -529,6 +532,7 @@ Lista (nome, nº de produtos), criar, renomear, desativar; categoria com produto
   - Situação da conexão (X5) · CNPJ da loja · ambiente (Homologação · Produção), com aviso forte em homologação ("notas de teste, sem valor fiscal").
   - Certificado digital: titular, validade, situação; "Enviar certificado" + senha. O arquivo e a senha seguem para o back-end por canal seguro e **nunca** ficam salvos no navegador.
   - Frequência da busca (fixa, no mínimo 1 hora) com o texto "A SEFAZ limita a frequência das consultas"; última e próxima busca; "Testar conexão"; atalho "Importar XML manualmente".
+  - Ciência/manifestações que ainda não chegaram ao governo: quantidade e botão "Enviar agora" (TCC 2).
 - **Opção "Ciência da nota":**
   - **Manual (recomendado).** Você vê o resumo (fornecedor e valor) e decide se dá a ciência. *Vantagens:* você controla o que registra e evita registrar uma nota que não reconhece. *Custo:* um clique a mais e a espera até os itens chegarem.
   - **Automática.** O sistema registra a ciência assim que a nota chega. *Vantagem:* os itens chegam prontos, sem clique. *Implicações:* (1) registra na nota um evento que o fornecedor pode ver, **inclusive para notas que você não reconhece**; (2) a ciência **não é** manifestação final: toda nota com ciência exige depois a manifestação final (confirmar, não reconhecer ou operação não realizada) dentro do prazo, e o sistema passa a lembrar (N10); (3) o evento é assinado com o certificado da loja.
@@ -560,7 +564,10 @@ Quais avisos aparecem no sino; e-mail (`[TCC 2]`).
   3. Ao salvar uma regra nova ou alterada: o sistema mostra quantos produtos já cadastrados passariam a ser marcados e pergunta "Reaplicar aos produtos cadastrados?" antes de confirmar.
 - **Transparência (obrigatória, porque a regra é automática e esconde itens):** cada produto marcado automaticamente mostra o **motivo**; a revisão da nota mostra "N itens ocultos (venda restrita)" com link para N11; produtos restritos têm selo na lista de produtos e na venda rápida.
 - **Padrões iniciais sugeridos:** A1 e A2 ligadas assim que houver itens configurados; A3 ligada ao importar um arquivo; **A4 e A5 desligadas por padrão**, por serem as menos precisas (risco de esconder um item que não é restrito e nunca atualizar o preço dele).
-- **O que o sistema faz com o item marcado (D14, em aberto):** no Figma ele não aparece na lista de itens extraídos; falta definir se é ignorado por completo ou se só fica fora das sugestões de preço (ainda entrando no estoque, por exemplo).
+- **O que o sistema faz com o item marcado (D14, fechada):** **nada de diferente.** O item restrito é cadastrado, recebe sugestão de preço, entra no estoque e é vendido como qualquer outro. A única diferença é a **visibilidade**:
+  - Não aparece nas listas e buscas (produtos, estoque, revisão da nota, busca por nome na venda rápida), a não ser pelo filtro **"Venda restrita"**.
+  - Interruptor **"Mostrar itens de venda restrita"** nesta tela, **ligado por padrão**. Ligado: o filtro existe e os itens podem ser vistos por ele. Desligado: o filtro some e os itens restritos **não podem ser vistos de forma nenhuma**.
+  - A confirmar: com o interruptor desligado, o que a revisão da nota faz com o item restrito (segue a proposta padrão sem revisão?) e se o leitor da venda rápida ainda aceita o código dele.
 - **Atenção:** a regra de quem pode vender o quê, e com quais exigências, vem de legislação específica que **não foi verificada** aqui; se o objetivo for conformidade, confirmar na fonte oficial.
 
 ### 5.F Sistema
@@ -590,11 +597,11 @@ Campos com a tag do XML foram conferidos na documentação do layout da NF-e. Ca
 | **Vínculo** | fornecedor · código no fornecedor (cProd) · produto · fator de conversão | USUÁRIO |
 | **Parcela** | nota · número (nDup) · vencimento (dVenc) · valor (vDup) · situação · pago em · forma | XML + USUÁRIO |
 | **MovimentoEstoque** | id · produto · tipo (entrada por nota, saída por leitor, saída manual, ajuste, perda, saldo inicial, estorno) · quantidade · saldo após · origem (nota, venda ou usuário) · data · observação | CALCULADO |
-| **Venda (saída por leitor)** | id · data e hora · itens (produto, quantidade, preço unitário, subtotal) · total · forma de pagamento · estornada (sim/não) | CALCULADO + USUÁRIO |
+| **Venda (saída por leitor)** | id · data e hora · itens (produto, quantidade, preço unitário, subtotal) · total · forma de pagamento (Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro; uma só, cobre o total; vazia se a opção de C4 estiver desligada) · estornada (sim/não) | CALCULADO + USUÁRIO |
 | **Lançamento** | id · tipo (receita/despesa) · categoria financeira · valor · data · descrição · origem (venda, parcela paga ou manual) | CALCULADO + USUÁRIO |
 | **ManifestaçãoFinal** | nota · tipo (confirmação, desconhecimento, não realizada) · justificativa · registrada em | USUÁRIO |
 | **RegistroHistórico** | id · tipo · nota (opcional) · antes/depois · usuário · data e hora | CALCULADO |
-| **Configuração** | margem global · arredondamento (liga/desliga) · categorias · modo de entrada de estoque · saldo negativo · pedir forma de pagamento · estoque mínimo padrão · modo de ciência · dias de lembrete · regras de identificação de venda restrita · conexão com a SEFAZ | USUÁRIO |
+| **Configuração** | margem global · arredondamento (liga/desliga) · categorias · modo de entrada de estoque · saldo negativo · pedir forma de pagamento · mostrar itens de venda restrita · estoque mínimo padrão · modo de ciência · dias de lembrete · regras de identificação de venda restrita · conexão com a SEFAZ | USUÁRIO |
 
 Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais no XML.
 
@@ -635,7 +642,7 @@ Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais 
 | # | Assunto | Resultado |
 |---|---|---|
 | D1 | Como o estoque diminui | Venda rápida por leitor (P7) + saída manual para perda e uso (P6) |
-| D2 | Financeiro | Entra: entradas das vendas e saídas das contas pagas, mais lançamento manual |
+| D2 | Financeiro | Entra: entradas das vendas e saídas das contas pagas (lançamento manual saiu no TCC 2) |
 | D3 | Identificação de venda restrita | Regras **automáticas** (NCM, categoria, lista importada, palavras, fornecedor) + marca manual que vence (C8) |
 | D4 | Arredondamento | Opcional; **,00 permanece**; regra de 3.3; menu "Terminar em…" por item (N8) |
 | D5 | Preço travado | Lista em Configurações; sem sugestão na revisão, só edição manual |
@@ -647,11 +654,13 @@ Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais 
 | D11 | Margem individual | Por item, via lista em Configurações e menu ⋯; vence a global (3.1) |
 | D12 | Dispositivos | Somente desktop |
 | D13 | Usuários | Um único usuário |
+| D14 | Item restrito | Tratado como qualquer outro (cadastro, preço, estoque, venda). Só fica escondido das listas e buscas; aparece pelo filtro "Venda restrita" se a opção "Mostrar itens de venda restrita" (C8, ligada por padrão) estiver ligada; desligada, não aparece em lugar nenhum |
+| D15 | Pagamento na venda rápida | Uma forma por venda: Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro. O total inteiro é registrado na forma escolhida; sem divisão. "Outro" e a opção "Pedir forma de pagamento" (C4, ligada por padrão) ficam para casos imprevistos |
 
 ### 9.2 Ainda em aberto
 
-- **D14 — O que fazer com o item restrito na nota.** Hoje ele some da lista. Opções: (a) ignorado por completo (sem cadastro, preço ou estoque); (b) fora das sugestões de preço, mas entrando no estoque; (c) aparece em uma lista separada. E, na venda rápida, qual alerta aparece ao ler um produto restrito.
-- **D15 — Venda rápida.** Forma de pagamento obrigatória ao confirmar (proposta: sim, ligável em C4)? Haverá desconto na venda (proposta: não, por enquanto)?
+- **D14 (detalhe):** com "Mostrar itens de venda restrita" desligada, o que a revisão da nota faz com o item restrito, e se o leitor da venda rápida ainda aceita o código dele.
+- **D15 (detalhe):** haverá desconto na venda (proposta: não)?
 - **D16 — Manifestação final.** Se a loja é obrigada, qual o prazo exato e quem registra (você ou o contador). Depende do texto completo da NT 2020.001 e do contador.
 
 ---
