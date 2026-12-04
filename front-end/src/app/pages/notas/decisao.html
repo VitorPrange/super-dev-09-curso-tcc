@@ -70,6 +70,14 @@
                   <button type="button" [class.on]="i.decisao === 'VINCULAR'" [attr.aria-pressed]="i.decisao === 'VINCULAR'" (click)="abrirVinculo(i)">Vincular</button>
                   <button type="button" [class.on]="i.decisao === 'NAO_CADASTRAR'" [attr.aria-pressed]="i.decisao === 'NAO_CADASTRAR'" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'NAO_CADASTRAR' })">Não cadastrar</button>
                 </div>
+                @if (i.decisao !== 'VINCULAR' && i.parecidos.length) {
+                  <div class="alert warn" style="flex-basis:100%"><app-icon name="alert" />
+                    <span class="grow">Já existe produto com nome parecido. É o mesmo? Vincule para não cadastrar repetido.</span>
+                    @for (p of i.parecidos; track p.id) {
+                      <button type="button" class="btn sm" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'VINCULAR', vincular_produto_id: p.id, fator: i.fator })"><app-icon name="link" [size]="14" />Vincular a "{{ p.nome }}"</button>
+                    }
+                  </div>
+                }
                 @if (i.decisao === 'VINCULAR' && i.produto && i.preco_proposto !== i.produto.preco_atual) {
                   <label class="row g8 small" style="flex-basis:100%">
                     <input type="checkbox" [checked]="i.atualizar_preco" (change)="escolher(i, { atualizar_preco: $any($event.target).checked })" />
@@ -275,20 +283,20 @@
           </select></div>
           @if (!f.categoria_id) { <span class="hint">Escolha uma categoria para continuar.</span> }</div>
         <div class="grid-2">
-          <div class="field"><span class="label">Unidade da nota</span><div class="input ro">{{ pn.item.u_com }}</div></div>
+          <div class="field"><span class="lbl">Unidade da nota</span><div class="input ro">{{ pn.item.u_com }}</div></div>
           <div class="field"><label for="n2-un">Unidade de venda</label><div class="input"><input id="n2-un" maxlength="6" [value]="f.unidade_venda" (input)="campo('unidade_venda', $any($event.target).value)" /></div></div>
         </div>
         <div class="field"><label for="n2-fator">Fator de conversão</label><div class="input"><input id="n2-fator" inputmode="decimal" [value]="f.fator" (input)="campo('fator', $any($event.target).value)" /></div><span class="hint">Quantas unidades de venda vêm em 1 unidade da nota?</span></div>
         <div class="grid-2">
-          <div class="field"><span class="label">Custo unitário</span><div class="input ro">{{ reais(fatorValido() ? (pn.item.v_un_com / fatorValido()!) * 100 : null) }}</div></div>
-          <div class="field"><span class="label">Preço sugerido</span><div class="input ro">{{ reais(pn.item.preco_proposto) }}</div><span class="hint">Recalculado ao salvar; para mudar, edite o preço depois.</span></div>
+          <div class="field"><span class="lbl">Custo unitário</span><div class="input ro">{{ reais(fatorValido() ? (pn.item.v_un_com / fatorValido()!) * 100 : null) }}</div></div>
+          <div class="field"><span class="lbl">Preço sugerido</span><div class="input ro">{{ reais(pn.item.preco_proposto) }}</div><span class="hint">Recalculado ao salvar; para mudar, edite o preço depois.</span></div>
         </div>
         <div class="grid-2">
           <div class="field"><label for="n2-min">Estoque mínimo</label><div class="input"><input id="n2-min" inputmode="decimal" [value]="f.estoque_minimo" (input)="campo('estoque_minimo', $any($event.target).value)" /></div></div>
           <div class="field"><label for="n2-ean">Código de barras</label><div class="input"><input id="n2-ean" inputmode="numeric" [value]="f.codigo_barras" (input)="campo('codigo_barras', $any($event.target).value)" /></div>
             @if (fatorValido() !== 1 && pn.item.c_ean) { <span class="hint">Com fator diferente de 1, o código da nota pode não ser o da unidade vendida.</span> }
             @else if (pn.item.c_ean && f.codigo_barras === pn.item.c_ean) { <span class="hint">Da nota (fator 1)</span> }
-            <button type="button" class="btn sm ghost" style="align-self:flex-start" (click)="gerarCodigo()">Gerar código interno</button></div>
+            @else { <span class="hint">Opcional. Sem código, o produto é achado na Venda rápida pela busca por nome.</span> }</div>
         </div>
         <div class="grid-2 small">
           <div class="col g4"><span class="mut">NCM</span><span>{{ pn.item.ncm ?? '—' }}</span></div>

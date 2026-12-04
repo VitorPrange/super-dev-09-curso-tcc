@@ -2,12 +2,13 @@ from datetime import date, datetime, time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, UploadFile, status
+from pydantic import BaseModel
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import DbSession
-from app.models import Fornecedor, ItemNota, Nota
-from app.models.enums import EstadoNota, Manifestacao
+from app.models import Fornecedor, ItemNota, Nota, PrecoHistorico, Produto
+from app.models.enums import EstadoNota, Manifestacao, OrigemPreco, TipoHistorico
 from app.schemas.comum import Pagina
 from app.schemas.nota import (
     ItemNotaSaida,
@@ -18,7 +19,7 @@ from app.schemas.nota import (
     ResumoNotas,
 )
 from app.seguranca import UsuarioAtual, usuario_atual
-from app.servicos import importacao
+from app.servicos import historico, importacao
 
 router = APIRouter(prefix="/api/notas", tags=["notas"], dependencies=[Depends(usuario_atual)])
 
@@ -197,3 +198,71 @@ def descartar(nota_id: int, db: DbSession) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Só nota com erro pode ser descartada")
     nota.descartada_em = datetime.now()
     db.commit()
+
+
+# --- Desfazer preços desta nota (página da nota) -----------------------------------------
+
+
+class PrecoDesfazer(BaseModel):
+    produto_id: int
+    nome: str
+    preco_antes: int  # o preço de antes da nota, que volta
+    preco_da_nota: int  # o preço que a nota colocou
+    preco_atual: int
+    pode: bool  # False: o preço já foi mudado de novo depois da nota (não mexo)
+
+
+class DesfazerPrecos(BaseModel):
+    itens: list[PrecoDesfazer]
+    total_pode: int
+
+
+def _precos_da_nota(db: Session, nota: Nota) -> DesfazerPrecos:
+    """Produtos que já existiam e mudaram de preço por esta nota. Produto novo não tem "preço de antes"."""
+    if nota.estado not in (EstadoNota.APLICADA, EstadoNota.CONCLUIDA):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Só dá para desfazer preços de nota já confirmada")
+    mudancas = db.scalars(
+        select(PrecoHistorico)
+        .where(PrecoHistorico.nota_id == nota.id, PrecoHistorico.origem == OrigemPreco.NOTA,
+               PrecoHistorico.preco_anterior.is_not(None))
+        .order_by(PrecoHistorico.id)
+    ).all()
+    itens = []
+    for m in mudancas:
+        p = db.get(Produto, m.produto_id)
+        if p is None or m.preco_anterior is None:
+            continue
+        itens.append(PrecoDesfazer(
+            produto_id=p.id, nome=p.nome, preco_antes=m.preco_anterior, preco_da_nota=m.preco_novo,
+            preco_atual=p.preco_venda, pode=p.preco_venda == m.preco_novo != m.preco_anterior,
+        ))
+    return DesfazerPrecos(itens=itens, total_pode=sum(i.pode for i in itens))
+
+
+@router.get("/{nota_id}/desfazer-precos")
+def previa_desfazer_precos(nota_id: int, db: DbSession) -> DesfazerPrecos:
+    return _precos_da_nota(db, buscar(db, nota_id))
+
+
+@router.post("/{nota_id}/desfazer-precos")
+def desfazer_precos(nota_id: int, db: DbSession, usuario: UsuarioAtual) -> DesfazerPrecos:
+    """Volta ao preço de antes os produtos que esta nota mudou (ex.: esqueceu de trocar a margem).
+    Produto cujo preço já mudou de novo depois fica como está. Tudo vai para o histórico."""
+    nota = buscar(db, nota_id)
+    previa = _precos_da_nota(db, nota)
+    voltaram = [i for i in previa.itens if i.pode]
+    if not voltaram:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Nenhum preço desta nota para desfazer")
+    for i in voltaram:
+        p = db.get(Produto, i.produto_id)
+        assert p is not None
+        historico.mudar_preco(db, p, i.preco_antes, OrigemPreco.MANUAL, usuario, nota_id=nota.id)
+    numero = f"NF-e {nota.numero}" if nota.numero else f"nota {nota.id}"
+    historico.registrar(
+        db, TipoHistorico.ALTERACAO_PRECO,
+        f"Preços da {numero} desfeitos ({len(voltaram)} {'produto' if len(voltaram) == 1 else 'produtos'})",
+        usuario, entidade="nota", entidade_id=nota.id,
+        antes={i.nome: i.preco_da_nota for i in voltaram}, depois={i.nome: i.preco_antes for i in voltaram},
+    )
+    db.commit()
+    return _precos_da_nota(db, nota)

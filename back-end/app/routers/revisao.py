@@ -26,6 +26,7 @@ from app.schemas.revisao import (
     MargemNota,
     NovaParcela,
     ProdutoCasado,
+    ProdutoParecido,
     Selecao,
 )
 from app.seguranca import UsuarioAtual, usuario_atual
@@ -66,6 +67,7 @@ def item_saida(i: ItemAnalisado) -> ItemAnaliseSaida:
         preco_manual=i.escolha.get("preco_manual"), final=i.escolha.get("final"),
         restrita=i.restrita, restrita_motivo=i.restrita_motivo, decisao=i.decisao,
         reducao_confirmada=bool(i.escolha.get("reducao_confirmada")),
+        parecidos=[ProdutoParecido(id=pid, nome=nome) for pid, nome in i.parecidos],
     )
 
 

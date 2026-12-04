@@ -24,6 +24,11 @@ class ProdutoCasado(BaseModel):
     margem_individual: Percentual | None
 
 
+class ProdutoParecido(BaseModel):
+    id: int
+    nome: str
+
+
 class ItemAnaliseSaida(BaseModel):
     item_id: int
     n_item: int
@@ -50,6 +55,7 @@ class ItemAnaliseSaida(BaseModel):
     restrita: bool
     restrita_motivo: str | None
     decisao: Decisao | None
+    parecidos: list[ProdutoParecido] = []  # item novo: produtos do catálogo com nome parecido
     reducao_confirmada: bool
 
 

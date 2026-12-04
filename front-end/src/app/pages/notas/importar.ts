@@ -53,7 +53,7 @@ import { Icon } from '../../shared/icon';
           <table class="table">
             <thead><tr><th>Arquivo</th><th>Situação</th><th class="r"></th></tr></thead>
             <tbody>
-              @for (r of resultados(); track r.nota_id) {
+              @for (r of resultados(); track $index) {
                 <tr [class.hl]="r.status === 'DUPLICADA'">
                   <td><div class="row g8"><app-icon name="file" [class]="r.status === 'PRONTA' ? 'acc' : r.status === 'ERRO' ? 'red' : 'amb'" />{{ r.arquivo }}</div>
                     @if (r.aviso) { <div class="small amb">{{ r.aviso }}</div> }</td>

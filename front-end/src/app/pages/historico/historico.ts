@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { HistoricoService, Registro, TIPOS_HISTORICO } from '../../core/acompanhamento';
 import { reais } from '../../core/api';
+import { NOME_FORMA, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 
 const ICONE: Record<string, [string, string]> = {
@@ -34,6 +35,9 @@ const ICONE: Record<string, [string, string]> = {
 })
 export class Historico {
   private readonly api = inject(HistoricoService);
+  private readonly vendas = inject(VendasService);
+  protected readonly reais = reais;
+  protected readonly nomeForma = NOME_FORMA;
   protected readonly tipos = TIPOS_HISTORICO;
   protected readonly porPagina = 30;
 
@@ -43,6 +47,14 @@ export class Historico {
   readonly busca = signal('');
   readonly pagina = signal(1);
   readonly aberto = signal<Registro | null>(null);
+  /** Registro de venda: o painel mostra a venda inteira (cliente, produtos, pagamento). */
+  readonly venda = rxResource({
+    params: () => {
+      const r = this.aberto();
+      return r?.entidade === 'venda' && r.entidade_id ? r.entidade_id : undefined;
+    },
+    stream: ({ params }) => this.vendas.detalhe(params),
+  });
 
   readonly registros = rxResource({
     params: () => ({ tipo: this.tipo(), de: this.de(), ate: this.ate(), q: this.busca().trim(), pagina: this.pagina(), por_pagina: this.porPagina }),
@@ -88,12 +100,15 @@ export class Historico {
   /** Lista "campo: antes → depois" para o mini painel. */
   mudancas(r: Registro): { campo: string; antes: string; depois: string }[] {
     const chaves = new Set([...Object.keys(r.antes ?? {}), ...Object.keys(r.depois ?? {})]);
-    return [...chaves].map((c) => ({ campo: c.replaceAll('_', ' '), antes: this.valor(c, r.antes?.[c]), depois: this.valor(c, r.depois?.[c]) }));
+    const dinheiro = r.tipo === 'ALTERACAO_PRECO';  // "Desfazer preços": as chaves são nomes de produto
+    return [...chaves].map((c) => ({
+      campo: c.replaceAll('_', ' '), antes: this.valor(c, r.antes?.[c], dinheiro), depois: this.valor(c, r.depois?.[c], dinheiro),
+    }));
   }
 
-  private valor(campo: string, v: unknown): string {
+  private valor(campo: string, v: unknown, dinheiro = false): string {
     if (v === undefined || v === null || v === '') return '—';
-    if (typeof v === 'number' && (campo.startsWith('preco') || campo.startsWith('valor'))) return reais(v);
+    if (typeof v === 'number' && (dinheiro || campo.startsWith('preco') || campo.startsWith('valor') || campo === 'total')) return reais(v);
     if (typeof v === 'boolean') return v ? 'sim' : 'não';
     if (typeof v === 'object') return JSON.stringify(v);
     return String(v);

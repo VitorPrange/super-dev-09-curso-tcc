@@ -89,17 +89,16 @@ def test_importar_varios_com_duplicada_e_erro(auth: TestClient):
     res = enviar(auth, ("01.xml", xml(0)), ("09.xml", xml(0)), ("10.xml", b"texto"), ("04.xml", xml(3)))
     assert [r["status"] for r in res] == ["PRONTA", "DUPLICADA", "ERRO", "PRONTA"]
     assert res[1]["duplicada_de_id"] == res[0]["nota_id"]
-    assert res[1]["mensagem"].startswith("Duplicada — já importada em")
-    assert res[2]["mensagem"] == "O arquivo não é um XML válido"
+    assert "já foi importada em" in res[1]["mensagem"]
+    assert res[2]["mensagem"].startswith("O arquivo não é um XML válido")
+    # Repetida e com erro só avisam na tela de importação: nada é gravado.
+    assert res[1]["nota_id"] is None and res[2]["nota_id"] is None
 
     lista = auth.get("/api/notas").json()
-    assert lista["total"] == 4
-    estados = {n["id"]: n["estado"] for n in lista["itens"]}
-    assert estados[res[0]["nota_id"]] == "AGUARDANDO_APROVACAO"
-    assert estados[res[1]["nota_id"]] == "COM_ERRO"
-
+    assert lista["total"] == 2
+    assert {n["estado"] for n in lista["itens"]} == {"AGUARDANDO_APROVACAO"}
     resumo = auth.get("/api/notas/resumo").json()
-    assert resumo["pendentes"] == 2 and resumo["por_estado"]["COM_ERRO"] == 2
+    assert resumo["pendentes"] == 2 and resumo["por_estado"].get("COM_ERRO", 0) == 0
 
 
 def test_fornecedor_criado_uma_vez_e_reaproveitado(auth: TestClient):
@@ -126,7 +125,7 @@ def test_filtros_e_busca(auth: TestClient):
     ids = lambda **p: [n["numero"] for n in auth.get("/api/notas", params=p).json()["itens"]]  # noqa: E731
     assert ids(q="104") == ["104"]
     assert ids(q="NUTRICAO") == ["104"]
-    assert ids(estado="COM_ERRO") == [None]
+    assert ids(estado="COM_ERRO") == []
     assert len(ids(pendentes=True)) == 2
 
 
@@ -134,10 +133,3 @@ def test_aviso_destinatario_diferente(auth: TestClient):
     auth.put("/api/config/loja", json={"nome_loja": "Loja", "cnpj_loja": "99999999000191"})
     r = enviar(auth, ("01.xml", xml(0)))[0]
     assert r["status"] == "PRONTA" and "diferente do CNPJ da loja" in r["aviso"]
-
-
-def test_descartar_so_com_erro(auth: TestClient):
-    ok, ruim = enviar(auth, ("01.xml", xml(0)), ("10.xml", b"x"))
-    assert auth.post(f"/api/notas/{ok['nota_id']}/descartar").status_code == 409
-    assert auth.post(f"/api/notas/{ruim['nota_id']}/descartar").status_code == 204
-    assert auth.get("/api/notas").json()["total"] == 1

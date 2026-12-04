@@ -1,11 +1,12 @@
 <div class="page">
   <div class="page-head">
-    <div class="grow"><h1>Venda rápida</h1><p>Aponte o leitor para o código de barras. O estoque só baixa depois que você confirmar.</p></div>
+    <div class="grow"><h1>Venda rápida</h1><p>Aponte o leitor para o código de barras ou busque pelo nome. O estoque só baixa depois que você confirmar.</p></div>
     <a class="btn" routerLink="/estoque/saida">Saída manual (perda, uso)</a>
   </div>
 
   @if (registrada(); as v) {
-    <div class="alert ok" role="status"><app-icon name="check-circle" /><span class="grow"><span class="strong">Saída registrada — {{ reais(v.total) }}{{ v.forma_pagamento ? ' (' + nomeForma[v.forma_pagamento] + ')' : '' }}.</span> Estoque baixado e entrada lançada no financeiro.</span>
+    <div class="alert ok" role="status"><app-icon name="check-circle" /><span class="grow"><span class="strong">Venda nº {{ v.id }} registrada — {{ reais(v.total) }}{{ v.forma_pagamento ? ' (' + nomeForma[v.forma_pagamento] + (v.parcelas && v.parcelas > 1 ? ' em ' + v.parcelas + 'x' : '') + ')' : '' }}{{ v.observacao ? ' · ' + v.observacao : '' }}.</span>
+        {{ v.qtd_itens ? 'Estoque baixado e entrada' : 'Entrada' }} lançada no financeiro.</span>
       <button type="button" class="small link" (click)="estornando.set(v)">Estornar</button></div>
   }
   @if (erro() && !confirmando()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
@@ -26,11 +27,13 @@
         <div class="card">
           <div class="row"><label class="input focus grow"><app-icon name="search" class="mut" /><span class="sr-only">Buscar produto pelo nome</span>
             <input placeholder="Nome do produto (mín. 2 letras)" [value]="busca()" (input)="busca.set($any($event.target).value)" (keydown.escape)="buscando.set(false); focar()" /></label>
-            <button type="button" class="btn sm" (click)="buscando.set(false); focar()">Fechar</button></div>
+            <button type="button" class="btn sm" (click)="buscando.set(false); busca.set(''); focar()">Fechar</button></div>
+          <p class="small mut">Cada clique no produto soma 1 na venda.</p>
           <div class="resultados col g4">
             @for (p of resultados.value()?.itens ?? []; track p.id) {
               <button type="button" class="option" (click)="escolherDaBusca(p)">
-                <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ reais(p.preco_venda) }} · {{ p.estoque_atual }} em estoque</span></span>
+                <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ reais(p.preco_venda) }} / {{ p.unidade_venda }} · {{ p.estoque_atual }} em estoque</span></span>
+                @if (naVenda(p.id); as n) { <span class="badge">{{ n }} na venda</span> } @else { <span class="badge neu"><app-icon name="plus" [size]="12" />Adicionar</span> }
               </button>
             } @empty {
               @if (busca().trim().length >= 2 && !resultados.isLoading()) { <p class="mut">Nenhum produto encontrado.</p> }
@@ -94,18 +97,21 @@
     </div>
 
     <div class="card">
-      <div class="row sb"><h3>Últimas saídas de hoje</h3><span class="small mut">{{ reais(totalHoje()) }}</span></div>
+      <div class="row sb"><h3>Vendas de hoje</h3><span class="small mut">{{ reais(totalHoje()) }}</span></div>
+      <button type="button" class="btn sm" (click)="abrirSoValor()"><app-icon name="plus" [size]="16" />Venda só com valor</button>
+      <p class="small mut">Para receber um valor sem passar os produtos, como o fiado que o cliente veio pagar.</p>
       @for (v of hoje.value()?.itens ?? []; track v.id) {
         <div class="row" style="border-bottom:1px solid var(--line);padding-bottom:10px">
-          <div class="grow col g4"><span class="strong" [class.estornada]="v.estornada_em">{{ reais(v.total) }}</span>
-            <span class="small mut">{{ v.em | date: 'HH:mm' }} · {{ v.forma_pagamento ? nomeForma[v.forma_pagamento] : 'sem forma' }} · {{ v.qtd_itens }} item(ns)</span></div>
+          <div class="grow col g4"><span><span class="strong" [class.estornada]="v.estornada_em">{{ reais(v.total) }}</span> <span class="small mut">· nº {{ v.id }}</span></span>
+            @if (v.observacao) { <span class="small">{{ v.observacao }}</span> }
+            <span class="small mut">{{ v.em | date: 'HH:mm' }} · {{ v.forma_pagamento ? nomeForma[v.forma_pagamento] + (v.parcelas && v.parcelas > 1 ? ' ' + v.parcelas + 'x' : '') : 'sem forma' }} · {{ v.qtd_itens ? v.qtd_itens + ' item(ns)' : 'só valor' }}</span></div>
           @if (v.estornada_em) { <span class="small mut">Estornada</span> }
           @else { <button type="button" class="small acc link" (click)="estornando.set(v)">Estornar</button> }
         </div>
       } @empty {
         <p class="small mut">Nenhuma saída hoje.</p>
       }
-      <p class="small mut">Estornar gera movimentações inversas e um lançamento de estorno. O registro original nunca é apagado.</p>
+      <p class="small mut">Estornar cancela a venda inteira: os produtos voltam ao estoque e entra um lançamento de estorno. O registro original nunca é apagado.</p>
     </div>
   </div>
 </div>
@@ -114,16 +120,7 @@
   <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-venda">
     <div class="modal-head"><div class="grow"><h2 id="titulo-venda">Confirmar saída de {{ qtdItens() }} itens</h2><p>Total {{ reais(total()) }}</p></div>
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="fecharConfirmacao()"><app-icon name="x" /></button></div>
-    @if (pedeForma()) {
-      <div class="field" role="radiogroup" aria-labelledby="lbl-forma"><span class="lbl" id="lbl-forma">Forma de pagamento</span>
-        <div class="pay">
-          @for (f of formas; track f) {
-            <button type="button" class="option" role="radio" [class.on]="forma() === f" [attr.aria-checked]="forma() === f" (click)="forma.set(f)">{{ nomeForma[f] }}</button>
-          }
-        </div>
-      </div>
-    }
-    <div class="field"><label for="obs-venda">Observação (opcional)</label><div class="input"><input id="obs-venda" maxlength="300" placeholder="Ex.: cliente Sr. Antônio" [value]="observacao()" (input)="observacao.set($any($event.target).value)" /></div></div>
+    <ng-container [ngTemplateOutlet]="pagamento" />
     <div class="inner col g6 small">
       <span>Ao confirmar:</span>
       <span class="mut">1. O estoque de cada item baixa (Saída por leitor).</span>
@@ -146,3 +143,35 @@
       <button type="button" class="btn danger" (click)="estornar(v, motivo.value)">Estornar venda</button></div>
   </div></div>
 }
+
+@if (soValor()) {
+  <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-so-valor">
+    <div class="modal-head"><div class="grow"><h2 id="titulo-so-valor">Venda só com valor</h2><p>Entra no financeiro como venda, sem itens e sem mexer no estoque. Ex.: o fiado que o cliente veio pagar no fim do mês.</p></div>
+      <button type="button" class="icon-btn" aria-label="Fechar" (click)="fecharConfirmacao()"><app-icon name="x" /></button></div>
+    <div class="field"><label for="valor-so">Valor</label><div class="input"><span class="suf">R$</span><input id="valor-so" inputmode="decimal" placeholder="0,00" [value]="valorSo()" (input)="valorSo.set($any($event.target).value)" /></div></div>
+    <ng-container [ngTemplateOutlet]="pagamento" />
+    @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    <div class="modal-foot"><button type="button" class="btn" (click)="fecharConfirmacao()">Cancelar</button>
+      <button type="button" class="btn primary" [disabled]="enviando() || (pedeForma() && !forma())" (click)="confirmarSoValor()">{{ enviando() ? 'Registrando…' : 'Registrar venda' }}</button></div>
+  </div></div>
+}
+
+<ng-template #pagamento>
+  @if (pedeForma()) {
+    <div class="field" role="radiogroup" aria-labelledby="lbl-forma"><span class="lbl" id="lbl-forma">Forma de pagamento</span>
+      <div class="pay">
+        @for (f of formas; track f) {
+          <button type="button" class="option" role="radio" [class.on]="forma() === f" [attr.aria-checked]="forma() === f" (click)="forma.set(f)">{{ nomeForma[f] }}</button>
+        }
+      </div>
+    </div>
+    @if (forma() === 'CREDITO') {
+      <div class="field"><label for="parcelas-venda">Parcelas no cartão</label><div class="input">
+        <select id="parcelas-venda" (change)="parcelas.set(+$any($event.target).value)">
+          @for (n of opcoesParcelas; track n) { <option [value]="n" [selected]="parcelas() === n">{{ n === 1 ? 'À vista (1x)' : n + 'x' }}</option> }
+        </select></div></div>
+    }
+  }
+  <div class="field"><label for="obs-venda">Cliente ou observação (opcional)</label><div class="input"><input id="obs-venda" maxlength="300" placeholder="Ex.: seu Luiz" [value]="observacao()" (input)="observacao.set($any($event.target).value)" /></div>
+    <span class="hint">Aparece no histórico e dá para buscar depois pelo nome.</span></div>
+</ng-template>

@@ -1,7 +1,6 @@
 <div class="page">
   <div class="page-head">
     <div class="grow"><h1>Financeiro</h1><p>Contas a pagar, fluxo de caixa e lançamentos da loja.</p></div>
-    <button type="button" class="btn primary" (click)="abrirNova()"><app-icon name="plus" />Nova conta</button>
   </div>
   <app-abas-financeiro atual="contas" />
 
@@ -28,10 +27,6 @@
         <select (change)="filtrar(fornecedor, +$any($event.target).value || null)">
           <option value="">Fornecedor: todos</option>
           @for (f of fornecedores.value()?.itens ?? []; track f.id) { <option [value]="f.id" [selected]="fornecedor() === f.id">{{ f.apelido || f.nome }}</option> }
-        </select></label>
-      <label class="input white"><span class="sr-only">Origem</span>
-        <select [value]="origem()" (change)="filtrar(origem, $any($event.target).value)">
-          <option value="">Origem: todas</option><option value="NOTA">Da nota</option><option value="MANUAL">Manual</option>
         </select></label>
       <label class="input white"><span class="small mut">Vence de</span><input type="date" [value]="de()" (change)="filtrar(de, $any($event.target).value)" /></label>
       <label class="input white"><span class="small mut">até</span><input type="date" [value]="ate()" (change)="filtrar(ate, $any($event.target).value)" /></label>
@@ -69,7 +64,7 @@
           </tr>
         } @empty {
           @if (!lista.isLoading()) {
-            <tr><td colspan="6"><div class="empty"><span class="ico"><app-icon name="cash" [size]="30" /></span><h3 style="color:var(--ink)">Nenhuma conta aqui</h3><p>As parcelas das notas aplicadas aparecem sozinhas. Contas sem nota (luz, aluguel) entram por "Nova conta".</p></div></td></tr>
+            <tr><td colspan="6"><div class="empty"><span class="ico"><app-icon name="cash" [size]="30" /></span><h3 style="color:var(--ink)">Nenhuma conta aqui</h3><p>As parcelas das notas confirmadas aparecem aqui sozinhas.</p></div></td></tr>
           }
         }
       </tbody>
@@ -118,29 +113,5 @@
     @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
       <button type="button" class="btn danger" [disabled]="enviando()" (click)="reabrir(c, motivo.value)">Reabrir conta</button></div>
-  </div></div>
-}
-
-@if (criando()) {
-  <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-nova">
-    <div class="modal-head"><div class="grow"><h2 id="titulo-nova">Nova conta a pagar</h2><p>Para contas sem nota: luz, água, aluguel, boleto avulso.</p></div>
-      <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
-    <div class="field"><label for="nc-desc">Descrição</label><div class="input"><input id="nc-desc" maxlength="200" placeholder="Ex.: Conta de luz de novembro" [value]="novaDesc()" (input)="novaDesc.set($any($event.target).value)" /></div></div>
-    <div class="grid-2">
-      <div class="field"><label for="nc-venc">Vencimento</label><div class="input"><input id="nc-venc" type="date" [value]="novaVenc()" (change)="novaVenc.set($any($event.target).value)" /></div></div>
-      <div class="field"><label for="nc-valor">Valor</label><div class="input"><span class="suf">R$</span><input id="nc-valor" inputmode="decimal" placeholder="0,00" [value]="novaValor()" (input)="novaValor.set($any($event.target).value)" /></div></div>
-    </div>
-    <div class="grid-2">
-      <div class="field"><label for="nc-forn">Fornecedor (opcional)</label><div class="input">
-        <select id="nc-forn" (change)="novaForn.set(+$any($event.target).value || null)">
-          <option value="">Nenhum</option>
-          @for (f of fornecedores.value()?.itens ?? []; track f.id) { <option [value]="f.id">{{ f.apelido || f.nome }}</option> }
-        </select></div></div>
-      <div class="field"><label for="nc-num">Número do documento (opcional)</label><div class="input"><input id="nc-num" maxlength="60" [value]="novaNumero()" (input)="novaNumero.set($any($event.target).value)" /></div></div>
-    </div>
-    <div class="field"><label for="nc-obs">Observação</label><div class="input"><input id="nc-obs" maxlength="300" placeholder="Opcional" [value]="novaObs()" (input)="novaObs.set($any($event.target).value)" /></div></div>
-    @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
-    <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
-      <button type="button" class="btn primary" [disabled]="enviando()" (click)="criar()">Criar conta</button></div>
   </div></div>
 }

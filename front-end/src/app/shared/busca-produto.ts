@@ -25,7 +25,7 @@ import { Icon } from './icon';
       }
     </div>
   `,
-  styles: `.rel { position: relative; flex: 1; } .lista { position: absolute; top: 46px; left: 0; right: 0; z-index: 10; max-height: 300px; overflow: auto; } .item { width: 100%; background: none; border: 0; font: inherit; cursor: pointer; }`,
+  styles: `:host { display: block; flex: 1; min-width: 260px; max-width: 560px; } .rel { position: relative; } .lista { position: absolute; top: 46px; left: 0; right: 0; z-index: 10; max-height: 300px; overflow: auto; } .item { width: 100%; background: none; border: 0; font: inherit; cursor: pointer; }`,
 })
 export class BuscaProduto {
   private readonly api = inject(ProdutosService);

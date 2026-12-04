@@ -58,6 +58,13 @@ export class NotaDetalhe {
   readonly aba = signal<Aba>('itens');
   readonly copiado = signal(false);
   readonly erro = signal<string | null>(null);
+  readonly aviso = signal<string | null>(null);
+  readonly desfazendo = signal(false);
+  readonly ocupado = signal(false);
+  readonly previa = rxResource({
+    params: () => (this.desfazendo() ? this.notaId() : undefined),
+    stream: ({ params }) => this.pos.previaDesfazer(params),
+  });
 
   readonly nota = rxResource({ params: () => this.notaId(), stream: ({ params }) => this.revisao.nota(params) });
   private readonly temDecisao = computed(() => {
@@ -106,6 +113,30 @@ export class NotaDetalhe {
         URL.revokeObjectURL(a.href);
       },
       error: (e) => this.erro.set(mensagemDeErro(e)),
+    });
+  }
+
+  abrirDesfazer(): void {
+    this.erro.set(null);
+    this.aviso.set(null);
+    this.desfazendo.set(true);
+    this.previa.reload();
+  }
+
+  desfazer(): void {
+    const qtd = this.previa.value()?.total_pode ?? 0;
+    this.ocupado.set(true);
+    this.pos.desfazerPrecos(this.notaId()).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.desfazendo.set(false);
+        this.aviso.set(`${qtd} preço(s) voltaram ao valor de antes da nota. Lembre de trocar as etiquetas na prateleira.`);
+        this.decisoes.reload();
+      },
+      error: (e) => {
+        this.ocupado.set(false);
+        this.erro.set(mensagemDeErro(e));
+      },
     });
   }
 

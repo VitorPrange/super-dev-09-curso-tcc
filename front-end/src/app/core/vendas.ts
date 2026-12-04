@@ -24,6 +24,7 @@ export interface VendaSaida {
   id: number;
   total: number;
   forma_pagamento: FormaPagamento | null;
+  parcelas: number | null;
   observacao: string | null;
   em: string;
   qtd_itens: number;
@@ -47,8 +48,20 @@ export class VendasService {
   porCodigo(codigo: string): Observable<ProdutoLinha> {
     return this.http.get<ProdutoLinha>(`${API_URL}/produtos/codigo/${encodeURIComponent(codigo)}`);
   }
-  vender(corpo: { itens: { produto_id: number; quantidade: number }[]; forma_pagamento: FormaPagamento | null; observacao: string | null }): Observable<VendaSaida> {
+  vender(corpo: {
+    itens: { produto_id: number; quantidade: number }[];
+    forma_pagamento: FormaPagamento | null;
+    parcelas: number | null;
+    observacao: string | null;
+  }): Observable<VendaSaida> {
     return this.http.post<VendaSaida>(`${API_URL}/vendas`, corpo);
+  }
+  /** Venda só com o valor, sem itens e sem mexer no estoque (ex.: fiado pago no fim do mês). */
+  venderSoValor(corpo: { valor: number; forma_pagamento: FormaPagamento | null; parcelas: number | null; observacao: string | null }): Observable<VendaSaida> {
+    return this.http.post<VendaSaida>(`${API_URL}/vendas/so-valor`, corpo);
+  }
+  detalhe(id: number): Observable<VendaSaida> {
+    return this.http.get<VendaSaida>(`${API_URL}/vendas/${id}`);
   }
   hoje(): Observable<Pagina<VendaSaida>> {
     return this.http.get<Pagina<VendaSaida>>(`${API_URL}/vendas`, { params: { por_pagina: 50 } });

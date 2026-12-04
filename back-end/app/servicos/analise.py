@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Configuracao, ItemNota, Nota, Produto, RascunhoNota, Vinculo
 from app.models.enums import MargemUsada
 from app.servicos import preco as motor
-from app.servicos import restrita
+from app.servicos import parecido, restrita
 
 
 class CasadoPor(StrEnum):
@@ -47,6 +47,7 @@ class ItemAnalisado:
     restrita_motivo: str | None
     escolha: dict[str, Any]
     decisao: Decisao | None
+    parecidos: list[tuple[int, str]] = field(default_factory=list)  # só em item novo
 
     @property
     def quantidade_estoque(self) -> Decimal:
@@ -111,6 +112,7 @@ def analisar(db: Session, nota: Nota) -> Analise:
     regras = restrita.carregar_regras(db)
     escolhas = escolhas_da_nota(db, nota.id).get("itens", {})
     analise = Analise(nota=nota, config=config)
+    catalogo: parecido.Catalogo | None = None
 
     for item in nota.itens:
         e: dict[str, Any] = escolhas.get(str(item.id), {})
@@ -158,11 +160,19 @@ def analisar(db: Session, nota: Nota) -> Analise:
             )
             marca, motivo = r.restrita, r.motivo
 
+        parecidos: list[tuple[int, str]] = []
+        if produto is None:
+            catalogo = catalogo or parecido.Catalogo(db)
+            parecidos = [
+                (pid, nome) for pid, nome in catalogo.parecidos(item.x_prod, (e.get("cadastro") or {}).get("nome"))
+                if restrita.pode_ver(db, db.get(Produto, pid))
+            ]
+
         analise.itens.append(
             ItemAnalisado(
                 item=item, produto=produto, casado_por=por, vinculo=vinculo, fator=fator, custo=custo,
                 sugestao=sug, restrita=marca, restrita_motivo=motivo, escolha=e,
-                decisao=decisao or decisao_padrao(sug.estado),
+                decisao=decisao or decisao_padrao(sug.estado), parecidos=parecidos,
             )
         )
     return analise

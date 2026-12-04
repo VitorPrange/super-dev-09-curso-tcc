@@ -88,3 +88,24 @@ def test_sino(auth: TestClient, catalogo, db: Session):
     assert a["nao_lidos"] == len(a["itens"])
     a = auth.post("/api/avisos/lidos").json()
     assert a["nao_lidos"] == 0, a
+
+
+def test_desfazer_precos_da_nota(auth: TestClient, catalogo):
+    nota = importar(auth, 1)
+    assert auth.get(f"/api/notas/{nota}/desfazer-precos").status_code == 409  # ainda não confirmada
+    auth.post(f"/api/notas/{nota}/aplicar", json={"autorizado": True})
+    previa = auth.get(f"/api/notas/{nota}/desfazer-precos").json()
+    assert previa["total_pode"] == 2
+    # Um dos produtos teve o preço mudado à mão depois da nota: esse fica como está.
+    outro = next(i for i in previa["itens"] if not i["nome"].startswith("Ração"))
+    p = auth.get(f"/api/produtos/{outro['produto_id']}").json()
+    auth.put(f"/api/produtos/{outro['produto_id']}", json={
+        "nome": p["nome"], "categoria_id": p["categoria"]["id"], "unidade_venda": p["unidade_venda"],
+        "preco_venda": 99900, "estoque_minimo": p["estoque_minimo"]})
+    r = auth.post(f"/api/notas/{nota}/desfazer-precos")
+    assert r.status_code == 200, r.text
+    assert auth.get(f"/api/produtos/{catalogo['Ração']}").json()["preco_venda"] == 10400
+    assert auth.get(f"/api/produtos/{outro['produto_id']}").json()["preco_venda"] == 99900
+    h = auth.get("/api/historico", params={"q": "desfeitos"}).json()["itens"]
+    assert len(h) == 1 and h[0]["descricao"].endswith("desfeitos (1 produto)")
+    assert auth.post(f"/api/notas/{nota}/desfazer-precos").status_code == 409  # nada mais para desfazer

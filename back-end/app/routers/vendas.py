@@ -48,9 +48,22 @@ class ItemVendaEntrada(BaseModel):
     quantidade: Annotated[Qtd, Field(gt=0)]
 
 
+Parcelas = Annotated[int, Field(ge=1, le=24)]
+
+
 class VendaEntrada(BaseModel):
     itens: Annotated[list[ItemVendaEntrada], Field(min_length=1, max_length=200)]
     forma_pagamento: FormaPagamento | None = None
+    parcelas: Parcelas | None = None
+    observacao: Observacao | None = None
+
+
+class VendaSoValor(BaseModel):
+    """Venda sem itens, só o valor: ex. o fiado que o cliente veio pagar no fim do mês."""
+
+    valor: Annotated[int, Field(gt=0, le=2_000_000_000)]
+    forma_pagamento: FormaPagamento | None = None
+    parcelas: Parcelas | None = None
     observacao: Observacao | None = None
 
 
@@ -67,6 +80,7 @@ class VendaSaida(BaseModel):
     id: int
     total: int
     forma_pagamento: FormaPagamento | None
+    parcelas: int | None
     observacao: str | None
     em: datetime
     qtd_itens: int
@@ -81,7 +95,7 @@ class Estorno(BaseModel):
 
 def saida(v: Venda) -> VendaSaida:
     return VendaSaida(
-        id=v.id, total=v.total, forma_pagamento=v.forma_pagamento, observacao=v.observacao, em=v.em,
+        id=v.id, total=v.total, forma_pagamento=v.forma_pagamento, parcelas=v.parcelas, observacao=v.observacao, em=v.em,
         qtd_itens=len(v.itens),
         itens=[
             ItemVendaSaida(
@@ -103,6 +117,53 @@ def _carregar(db: Session, venda_id: int) -> Venda:
     return v
 
 
+def reais(centavos: int) -> str:
+    return "R$ " + f"{centavos / 100:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+NOME_FORMA = {"PIX": "Pix", "DINHEIRO": "Dinheiro", "DEBITO": "Débito", "CREDITO": "Crédito", "OUTRO": "Outro"}
+
+
+def resumo(v: Venda) -> str:
+    """Texto do histórico: número, observação (nome do cliente, para a busca achar), itens, total e forma."""
+    partes = [f"Venda nº {v.id}" + ("" if v.itens else " só com valor")]
+    if v.observacao:
+        partes.append(v.observacao)
+    if v.itens:
+        partes.append(f"{len(v.itens)} {'item' if len(v.itens) == 1 else 'itens'}")
+    forma = NOME_FORMA.get(v.forma_pagamento or "", "")
+    if forma and v.parcelas and v.parcelas > 1:
+        forma += f" em {v.parcelas}x"
+    partes.append(reais(v.total) + (f" ({forma})" if forma else ""))
+    return " — ".join(partes)
+
+
+def _forma(config: Configuracao, forma: FormaPagamento | None, parcelas: int | None) -> tuple[FormaPagamento | None, int | None]:
+    if config.pedir_forma_pagamento and forma is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Escolha a forma de pagamento")
+    if forma is not None and forma not in FORMAS_VENDA:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Forma de pagamento inválida para venda")
+    if not config.pedir_forma_pagamento:
+        return None, None
+    return forma, (parcelas if forma is FormaPagamento.CREDITO else None)
+
+
+def _fechar(db: Session, venda: Venda, usuario: UsuarioAtual) -> None:
+    """Receita no financeiro + histórico, na mesma transação da venda."""
+    financeiro.lancar(
+        db, TipoLancamento.RECEITA, venda.total, f"Venda nº {venda.id}", "Vendas", OrigemLancamento.VENDA,
+        usuario, forma=venda.forma_pagamento, venda_id=venda.id, observacao=venda.observacao,
+    )
+    historico.registrar(
+        db, TipoHistorico.VENDA, resumo(venda), usuario, entidade="venda", entidade_id=venda.id,
+        depois={
+            "total": venda.total, "forma_pagamento": venda.forma_pagamento, "parcelas": venda.parcelas,
+            "observacao": venda.observacao,
+            "itens": [f"{i.produto.nome} × {i.quantidade.normalize():f} {i.produto.unidade_venda}" for i in venda.itens],
+        },
+    )
+
+
 def subtotal(quantidade: Decimal, preco: int) -> int:
     return int((quantidade * preco).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
@@ -112,10 +173,7 @@ def vender(dados: VendaEntrada, db: DbSession, usuario: UsuarioAtual) -> VendaSa
     """Uma transação: baixa o estoque, lança a receita (total inteiro na forma escolhida, D15) e grava o histórico."""
     config = db.get(Configuracao, 1)
     assert config is not None
-    if config.pedir_forma_pagamento and dados.forma_pagamento is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Escolha a forma de pagamento")
-    if dados.forma_pagamento is not None and dados.forma_pagamento not in FORMAS_VENDA:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Forma de pagamento inválida para venda")
+    forma, parcelas = _forma(config, dados.forma_pagamento, dados.parcelas)
 
     # Mesmo produto lido em linhas separadas vira uma linha só.
     quantidades: dict[int, Decimal] = {}
@@ -123,7 +181,7 @@ def vender(dados: VendaEntrada, db: DbSession, usuario: UsuarioAtual) -> VendaSa
         quantidades[i.produto_id] = quantidades.get(i.produto_id, Decimal(0)) + i.quantidade
 
     venda = Venda(
-        total=0, forma_pagamento=dados.forma_pagamento if config.pedir_forma_pagamento else None,
+        total=0, forma_pagamento=forma, parcelas=parcelas,
         observacao=dados.observacao or None, usuario_id=usuario.id,
     )
     db.add(venda)
@@ -141,20 +199,29 @@ def vender(dados: VendaEntrada, db: DbSession, usuario: UsuarioAtual) -> VendaSa
                 db, p, TipoMovimento.SAIDA_VENDA, -qtd, usuario,
                 permitir_negativo=config.permitir_saldo_negativo, venda_id=venda.id,
             )
-        financeiro.lancar(
-            db, TipoLancamento.RECEITA, venda.total, f"Venda nº {venda.id}", "Vendas", OrigemLancamento.VENDA,
-            usuario, forma=venda.forma_pagamento, venda_id=venda.id,
-        )
-        historico.registrar(
-            db, TipoHistorico.VENDA,
-            f"Venda registrada — {len(venda.itens)} item(ns), total {venda.total / 100:.2f}".replace(".", ","),
-            usuario, entidade="venda", entidade_id=venda.id,
-            depois={"total": venda.total, "forma_pagamento": venda.forma_pagamento},
-        )
+        db.flush()
+        for i in venda.itens:
+            db.refresh(i, ["produto"])
+        _fechar(db, venda, usuario)
         db.commit()
     except Exception:
         db.rollback()
         raise
+    return saida(_carregar(db, venda.id))
+
+
+@router.post("/vendas/so-valor", status_code=status.HTTP_201_CREATED)
+def vender_so_valor(dados: VendaSoValor, db: DbSession, usuario: UsuarioAtual) -> VendaSaida:
+    """Só o valor, sem itens e sem mexer no estoque (fiado pago no fim do mês, por exemplo)."""
+    config = db.get(Configuracao, 1)
+    assert config is not None
+    forma, parcelas = _forma(config, dados.forma_pagamento, dados.parcelas)
+    venda = Venda(total=dados.valor, forma_pagamento=forma, parcelas=parcelas,
+                  observacao=dados.observacao or None, usuario_id=usuario.id)
+    db.add(venda)
+    db.flush()
+    _fechar(db, venda, usuario)
+    db.commit()
     return saida(_carregar(db, venda.id))
 
 
@@ -205,8 +272,9 @@ def estornar(venda_id: int, dados: Estorno, db: DbSession, usuario: UsuarioAtual
     v.estornada_por_id = usuario.id
     v.estorno_motivo = dados.motivo or None
     historico.registrar(
-        db, TipoHistorico.VENDA, f"Venda nº {v.id} estornada", usuario, entidade="venda", entidade_id=v.id,
-        antes={"total": v.total}, depois={"estornada": True, "motivo": dados.motivo},
+        db, TipoHistorico.VENDA, f"Estorno da {resumo(v)[0].lower()}{resumo(v)[1:]}", usuario,
+        entidade="venda", entidade_id=v.id,
+        antes={"total": v.total}, depois={"estornada": True, "motivo": dados.motivo, "observacao": v.observacao},
     )
     db.commit()
     return saida(_carregar(db, v.id))

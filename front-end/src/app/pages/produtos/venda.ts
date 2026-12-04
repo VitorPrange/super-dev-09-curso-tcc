@@ -1,8 +1,9 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
+import { paraCentavos } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
 import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_FORMA, VendaSaida, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
@@ -19,7 +20,7 @@ interface Linha {
  */
 @Component({
   selector: 'app-venda',
-  imports: [RouterLink, Icon, DatePipe],
+  imports: [RouterLink, Icon, DatePipe, NgTemplateOutlet],
   templateUrl: './venda.html',
   styles: `
     .scan { height: 64px; border: 2px solid var(--accent); border-radius: var(--r-card); background: var(--surface); display: flex; align-items: center; gap: 14px; padding: 0 18px; box-shadow: 0 0 0 4px var(--accent-ring); font-size: 17px; }
@@ -59,7 +60,12 @@ export class Venda {
   readonly busca = signal('');
   readonly confirmando = signal(false);
   readonly forma = signal<FormaPagamento | null>(null);
+  readonly parcelas = signal(1);
+  protected readonly opcoesParcelas = Array.from({ length: 12 }, (_, i) => i + 1);
   readonly observacao = signal('');
+  /** "Venda só com valor": o modal aberto e o valor digitado. */
+  readonly soValor = signal(false);
+  readonly valorSo = signal('');
   readonly enviando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly registrada = signal<VendaSaida | null>(null);
@@ -88,7 +94,7 @@ export class Venda {
   }
 
   focar(): void {
-    if (!this.confirmando() && !this.buscando()) this.campo()?.nativeElement.focus();
+    if (!this.confirmando() && !this.soValor() && !this.buscando()) this.campo()?.nativeElement.focus();
   }
 
   /** Enter do leitor: soma 1 se já está na lista; senão busca pelo código. */
@@ -125,11 +131,13 @@ export class Venda {
     }, 1500);
   }
 
+  /** Clicar no produto achado soma 1; clicar de novo soma mais 1. A busca fica aberta até "Fechar". */
   escolherDaBusca(p: ProdutoLinha): void {
     this.adicionar(p);
-    this.buscando.set(false);
-    this.busca.set('');
-    this.focar();
+  }
+
+  naVenda(id: number): number {
+    return this.linhas().find((l) => l.produto.id === id)?.quantidade ?? 0;
   }
 
   mudarQtd(id: number, qtd: number): void {
@@ -153,6 +161,7 @@ export class Venda {
 
   abrirConfirmacao(): void {
     this.forma.set(null);
+    this.parcelas.set(1);
     this.observacao.set('');
     this.erro.set(null);
     this.confirmando.set(true);
@@ -160,7 +169,45 @@ export class Venda {
 
   fecharConfirmacao(): void {
     this.confirmando.set(false);
+    this.soValor.set(false);
     this.focar();
+  }
+
+  abrirSoValor(): void {
+    this.abrirConfirmacao();
+    this.confirmando.set(false);
+    this.valorSo.set('');
+    this.soValor.set(true);
+  }
+
+  private parcelasEscolhidas(): number | null {
+    return this.pedeForma() && this.forma() === 'CREDITO' ? this.parcelas() : null;
+  }
+
+  confirmarSoValor(): void {
+    const valor = paraCentavos(this.valorSo());
+    if (!valor || valor <= 0) {
+      this.erro.set('Digite o valor da venda.');
+      return;
+    }
+    if (this.pedeForma() && !this.forma()) return;
+    this.enviando.set(true);
+    this.erro.set(null);
+    this.api
+      .venderSoValor({ valor, forma_pagamento: this.pedeForma() ? this.forma() : null, parcelas: this.parcelasEscolhidas(), observacao: this.observacao().trim() || null })
+      .subscribe({
+        next: (v) => {
+          this.enviando.set(false);
+          this.soValor.set(false);
+          this.registrada.set(v);
+          this.hoje.reload();
+          this.focar();
+        },
+        error: (e) => {
+          this.enviando.set(false);
+          this.erro.set(mensagemDeErro(e, 'Não foi possível registrar. Nada foi gravado.'));
+        },
+      });
   }
 
   confirmar(): void {
@@ -171,6 +218,7 @@ export class Venda {
       .vender({
         itens: this.linhas().map((l) => ({ produto_id: l.produto.id, quantidade: l.quantidade })),
         forma_pagamento: this.pedeForma() ? this.forma() : null,
+        parcelas: this.parcelasEscolhidas(),
         observacao: this.observacao().trim() || null,
       })
       .subscribe({

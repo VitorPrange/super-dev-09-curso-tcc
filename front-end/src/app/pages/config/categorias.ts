@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { API_URL, mensagemDeErro } from '../../core/api';
 import { Categoria } from '../../core/produtos';
@@ -20,7 +20,7 @@ import { ConfigNav } from './config-nav';
       @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24">
         <div class="row sb"><h2>Categorias</h2>
-          @if (!criando()) { <button type="button" class="btn sm primary" (click)="criando.set(true)"><app-icon name="plus" [size]="15" />Nova categoria</button> }</div>
+          @if (!criando()) { <button type="button" class="btn sm primary" (click)="abrirNova()"><app-icon name="plus" [size]="15" />Nova categoria</button> }</div>
         @if (criando()) {
           <form class="row" (submit)="$event.preventDefault(); criar(novo)">
             <label class="input focus grow"><span class="sr-only">Nome da nova categoria</span><input #novo maxlength="60" placeholder="Ex.: JARDINAGEM" style="text-transform:uppercase" /></label>
@@ -66,6 +66,23 @@ export class CfgCategorias {
   readonly criando = signal(false);
   readonly renomeando = signal<number | null>(null);
   readonly erro = signal<string | null>(null);
+  private readonly campoNovo = viewChild<ElementRef<HTMLInputElement>>('novo');
+  private readonly campoNome = viewChild<ElementRef<HTMLInputElement>>('nome');
+
+  constructor() {
+    // Ao abrir "Nova categoria" ou "Renomear", o cursor já vai para o campo do nome.
+    effect(() => this.campoNovo()?.nativeElement.focus());
+    effect(() => {
+      const c = this.campoNome()?.nativeElement;
+      c?.focus();
+      c?.select();
+    });
+  }
+
+  abrirNova(): void {
+    this.renomeando.set(null);
+    this.criando.set(true);
+  }
 
   criar(campo: HTMLInputElement): void {
     const nome = campo.value.trim();

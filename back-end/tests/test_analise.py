@@ -161,6 +161,11 @@ def test_validacao_dos_valores(auth: TestClient):
     assert auth.post("/api/restritas/valores", json={"tipo": "NCM", "valor": "380891"}).status_code == 409
 
 
-def test_analise_so_para_nota_pendente(auth: TestClient):
-    r = auth.post("/api/notas/importar", files=[("arquivos", ("x.xml", b"x", "text/xml"))]).json()[0]
-    assert auth.get(f"/api/notas/{r['nota_id']}/analise").status_code == 409
+def test_analise_so_para_nota_pendente(auth: TestClient, db):
+    from app.models import Nota
+    from app.models.enums import EstadoNota, OrigemNota
+
+    nota = Nota(origem=OrigemNota.MANUAL, estado=EstadoNota.REJEITADA, arquivo_nome="x.xml")
+    db.add(nota)
+    db.flush()
+    assert auth.get(f"/api/notas/{nota.id}/analise").status_code == 409

@@ -157,24 +157,6 @@ def listar(
     )
 
 
-def _ean13(doze: str) -> str:
-    soma = sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(doze))
-    return doze + str((10 - soma % 10) % 10)
-
-
-@router.post("/codigo-interno")
-def gerar_codigo_interno(db: DbSession) -> dict[str, str]:
-    """P3, "Gerar código interno": EAN-13 da faixa 2xxx (uso interno da loja),
-    o próximo depois do maior já usado."""
-    maior = db.scalar(
-        select(func.max(Produto.codigo_barras)).where(
-            Produto.codigo_barras.like("2%"), func.length(Produto.codigo_barras) == 13
-        )
-    )
-    proximo = int(maior[:12]) + 1 if maior else 200000000001
-    return {"codigo_barras": _ean13(str(proximo))}
-
-
 @router.get("/{produto_id}")
 def detalhe(produto_id: int, db: DbSession) -> ProdutoDetalhe:
     """P2, com as quatro abas."""

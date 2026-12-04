@@ -12,8 +12,10 @@
     </div>
     <a class="btn" routerLink="/notas"><app-icon name="arrow-left" />Notas fiscais</a>
     @if (n && n.estado !== 'COM_ERRO') { <button type="button" class="btn" (click)="baixarXml()"><app-icon name="download" />Baixar XML</button> }
+    @if (n && (n.estado === 'APLICADA' || n.estado === 'CONCLUIDA')) { <button type="button" class="btn" (click)="abrirDesfazer()"><app-icon name="refresh" />Desfazer preços desta nota</button> }
     @if (proximo(); as p) { <a class="btn primary" [routerLink]="p.link">{{ p.texto }}</a> }
   </div>
+  @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
 
   @if (nota.error()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>Nota não encontrada.</span></div> }
   @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
@@ -136,3 +138,30 @@
     }
   }
 </div>
+
+@if (desfazendo()) {
+  <div class="overlay"><div class="modal" style="width:620px" role="dialog" aria-modal="true" aria-labelledby="titulo-desfazer">
+    <div class="modal-head"><div class="grow"><h2 id="titulo-desfazer">Desfazer preços desta nota?</h2>
+      <p>Volta ao preço de antes os produtos que esta nota mudou. Use se, por exemplo, esqueceu de trocar a margem. Fica registrado no histórico.</p></div>
+      <button type="button" class="icon-btn" aria-label="Fechar" (click)="desfazendo.set(false)"><app-icon name="x" /></button></div>
+    @if (previa.value(); as p) {
+      @if (!p.itens.length) {
+        <p class="mut">Esta nota não mudou o preço de nenhum produto que já existia. Produtos novos não têm "preço de antes".</p>
+      } @else {
+        <table class="table">
+          <thead><tr><th>Produto</th><th class="r">Preço da nota</th><th class="r">Volta para</th></tr></thead>
+          <tbody>@for (i of p.itens; track i.produto_id) {
+            <tr [class.muted]="!i.pode"><td class="strong">{{ i.nome }}
+                @if (!i.pode) { <div class="small mut">O preço mudou de novo depois da nota ({{ reais(i.preco_atual) }}): fica como está.</div> }</td>
+              <td class="r"><span [class.strike]="i.pode">{{ reais(i.preco_da_nota) }}</span></td>
+              <td class="r strong" [class.acc]="i.pode">{{ i.pode ? reais(i.preco_antes) : '—' }}</td></tr>
+          }</tbody>
+        </table>
+      }
+    } @else if (previa.isLoading()) { <p class="mut">Carregando…</p> }
+    @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+    <div class="modal-foot"><button type="button" class="btn" (click)="desfazendo.set(false)">Cancelar</button>
+      <button type="button" class="btn danger" [disabled]="!previa.value()?.total_pode || ocupado()" (click)="desfazer()">
+        Desfazer {{ previa.value()?.total_pode ?? 0 }} preço(s)</button></div>
+  </div></div>
+}

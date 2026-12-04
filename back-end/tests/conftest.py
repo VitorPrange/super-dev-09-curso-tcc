@@ -9,7 +9,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
 os.environ["SEFAZ_AGENDADOR"] = "0"  # sem busca automática na SEFAZ durante os testes
@@ -47,6 +47,9 @@ def db(engine_teste: Engine) -> Iterator[Session]:
             join_transaction_mode="create_savepoint",
             expire_on_commit=False,
         )
+        # A loja nasce com o arredondamento ligado; os testes de preço contam os centavos sem arredondar
+        # (quem testa o arredondamento liga de novo).
+        session.execute(text("UPDATE configuracao SET arredondar_precos = 0"))
         try:
             yield session
         finally:

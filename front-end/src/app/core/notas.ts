@@ -55,7 +55,8 @@ export interface ResumoNotas {
 export interface ResultadoImportacao {
   arquivo: string;
   status: 'PRONTA' | 'DUPLICADA' | 'ERRO';
-  nota_id: number;
+  /** null: nada foi gravado (arquivo com problema ou nota repetida). */
+  nota_id: number | null;
   mensagem: string;
   aviso: string | null;
   duplicada_de_id: number | null;
@@ -145,6 +146,8 @@ export interface ItemAnalise {
   restrita_motivo: string | null;
   decisao: Decisao | null;
   reducao_confirmada: boolean;
+  /** Item novo: produtos do catálogo com nome parecido (para vincular em vez de cadastrar repetido). */
+  parecidos: { id: number; nome: string }[];
 }
 
 export interface Analise {

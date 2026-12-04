@@ -10,7 +10,7 @@ from app.servicos.importacao import StatusImportacao
 class ResultadoImportacao(BaseModel):
     arquivo: str
     status: StatusImportacao
-    nota_id: int
+    nota_id: int | None
     mensagem: str
     aviso: str | None = None
     duplicada_de_id: int | None = None

@@ -28,7 +28,8 @@ class Configuracao(Base):
 
     # C2 — Preços
     margem_global: Mapped[Percentual] = mapped_column(default=Decimal("30.00"))
-    arredondar_precos: Mapped[bool] = mapped_column(default=False)
+    # Ligado por padrão: o preço sugerido já sai arredondado (109,85 → 109,90).
+    arredondar_precos: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
     margem_definida: Mapped[bool] = mapped_column(default=False, server_default=text("0"))  # X2, passo 1
 
     # C6 — Avisos do sino que a usuária desligou (tipos separados por vírgula).

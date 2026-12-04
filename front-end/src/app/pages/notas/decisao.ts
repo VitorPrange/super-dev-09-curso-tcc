@@ -260,13 +260,6 @@ export class NotaDecisao {
     this.escolher(i, { decisao: 'VINCULAR', vincular_produto_id: this.escolhido(), fator }, () => this.painel.set(null));
   }
 
-  gerarCodigo(): void {
-    this.produtos.codigoInterno().subscribe({
-      next: (r) => this.campo('codigo_barras', r.codigo_barras),
-      error: (e) => this.erro.set(mensagemDeErro(e)),
-    });
-  }
-
   nomeCategoria(p: ProdutoLinha): string {
     return p.categoria?.nome ?? '';
   }

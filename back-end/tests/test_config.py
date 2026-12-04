@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 
 def test_precos_padrao_da_migracao(auth: TestClient):
+    # A migração liga o arredondamento; o conftest desliga para os testes contarem centavos exatos.
     assert auth.get("/api/config/precos").json() == {
         "margem_global": 30.0,
         "arredondar_precos": False,

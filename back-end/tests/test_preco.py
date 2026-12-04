@@ -28,7 +28,7 @@ def test_arredondamento(entrada: int, saida: int):
 
 @pytest.mark.parametrize(
     ("preco", "final", "saida"),
-    [(10437, 99, 10499), (10437, 90, 10490), (10437, 50, 10450), (10437, 0, 10400), (10480, 50, 10450)],
+    [(10437, 99, 10499), (10437, 90, 10490), (10437, 50, 10450), (10437, 0, 10500), (10480, 50, 10550), (10400, 0, 10400)],
 )
 def test_terminar_em(preco: int, final: int, saida: int):
     assert terminar_em(preco, final) == saida
@@ -94,4 +94,4 @@ def test_manual_e_terminar_em_nao_passam_pelo_arredondamento():
     s = decidir(custo=Decimal("80.29"), preco_atual=None, preco_manual=10433, **BASE | {"arredondar_ligado": True})
     assert s.preco_proposto == 10433
     s = decidir(custo=Decimal("80.29"), preco_atual=None, final=0, **BASE | {"arredondar_ligado": True})
-    assert (s.preco_calculado, s.preco_sugerido, s.preco_proposto) == (10438, 10450, 10400)
+    assert (s.preco_calculado, s.preco_sugerido, s.preco_proposto) == (10438, 10450, 10500)

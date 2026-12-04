@@ -18,7 +18,8 @@ class Venda(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     total: Mapped[Centavos]
     forma_pagamento: Mapped[FormaPagamento | None] = mapped_column(enum_coluna(FormaPagamento))  # D15
-    observacao: Mapped[str | None] = mapped_column(String(300))
+    observacao: Mapped[str | None] = mapped_column(String(300))  # quem comprou, fiado...
+    parcelas: Mapped[int | None]  # só no crédito
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     em: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
     estornada_em: Mapped[datetime | None] = mapped_column(DateTime)

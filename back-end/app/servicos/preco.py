@@ -33,10 +33,12 @@ def arredondar(preco: int) -> int:
 
 
 def terminar_em(preco: int, final: int) -> int:
-    """N8: parte inteira do preço calculado + os centavos escolhidos."""
+    """Menu "Terminar em": o primeiro preço igual ou acima do calculado que termina nos centavos escolhidos.
+    Nunca baixa o preço: 109,85 terminar em ,50 → 110,50."""
     if final not in FINAIS:
         raise ValueError(f"Final deve ser um de {FINAIS}")
-    return preco - preco % 100 + final
+    resultado = preco - preco % 100 + final
+    return resultado if resultado >= preco else resultado + 100
 
 
 def custo_unitario(v_un_com: Decimal, fator: Decimal) -> Decimal:

@@ -109,3 +109,44 @@ def test_quantidade_so_inteira(auth: TestClient, catalogo, db: Session):
     db.flush()
     venda["itens"][0]["quantidade"] = 1.5
     assert auth.post("/api/vendas", json=venda).status_code == 201
+
+
+def test_historico_mostra_cliente_e_busca_por_nome(auth: TestClient, catalogo):
+    entrada(auth, catalogo["Ração"], 10)
+    r = auth.post("/api/vendas", json={"itens": [{"produto_id": catalogo["Ração"], "quantidade": 2}],
+                                       "forma_pagamento": "CREDITO", "parcelas": 3, "observacao": "Seu Luiz"})
+    assert r.status_code == 201, r.text
+    v = r.json()
+    assert v["parcelas"] == 3
+    registros = auth.get("/api/historico", params={"q": "luiz"}).json()["itens"]
+    assert len(registros) == 1
+    texto = registros[0]["descricao"]
+    assert texto.startswith(f"Venda nº {v['id']} — Seu Luiz — 1 item — R$ ") and texto.endswith("(Crédito em 3x)")
+    assert registros[0]["depois"]["itens"][0].startswith("Ração")
+    # Busca também pelo produto vendido.
+    assert auth.get("/api/historico", params={"q": "ração", "tipo": "VENDA"}).json()["total"] == 1
+
+    auth.post(f"/api/vendas/{v['id']}/estornar", json={})
+    estorno = auth.get("/api/historico", params={"q": "estorno"}).json()["itens"][0]
+    assert estorno["descricao"].startswith(f"Estorno da venda nº {v['id']} — Seu Luiz")
+
+
+def test_parcelas_so_no_credito(auth: TestClient, catalogo):
+    entrada(auth, catalogo["Ração"], 10)
+    r = auth.post("/api/vendas", json={"itens": [{"produto_id": catalogo["Ração"], "quantidade": 1}],
+                                       "forma_pagamento": "PIX", "parcelas": 3})
+    assert r.json()["parcelas"] is None
+
+
+def test_venda_so_com_valor(auth: TestClient, catalogo, db: Session):
+    r = auth.post("/api/vendas/so-valor", json={"valor": 20000, "forma_pagamento": "DINHEIRO", "observacao": "Fiado do seu Luiz"})
+    assert r.status_code == 201, r.text
+    v = r.json()
+    assert v["total"] == 20000 and v["itens"] == []
+    assert auth.get("/api/vendas").json()["total"] == 1
+    lanc = db.scalar(select(Lancamento).where(Lancamento.venda_id == v["id"]))
+    assert (lanc.tipo, lanc.valor) == ("RECEITA", 20000)
+    h = auth.get("/api/historico", params={"q": "fiado"}).json()["itens"][0]
+    assert h["descricao"] == f"Venda nº {v['id']} só com valor — Fiado do seu Luiz — R$ 200,00 (Dinheiro)"
+    assert auth.post("/api/vendas/so-valor", json={"valor": 0, "forma_pagamento": "PIX"}).status_code == 422
+    assert auth.post(f"/api/vendas/{v['id']}/estornar", json={}).status_code == 200

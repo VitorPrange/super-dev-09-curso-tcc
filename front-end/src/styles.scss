@@ -309,11 +309,22 @@ h3 { font-size: 19px; line-height: 24px; }
   border: 0; outline: 0; background: transparent; font: inherit; color: inherit; flex: 1; min-width: 0;
 }
 .input.white { background: var(--surface); }
+/* Select com a cara dos outros campos: sem a caixa nativa do navegador, com a seta própria. */
+.input:has(select) { padding-right: 10px; cursor: pointer; }
+.input select {
+  appearance: none; -webkit-appearance: none; height: 100%; cursor: pointer; padding-right: 26px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23545b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center / 16px;
+}
+.input select::-ms-expand { display: none; }
+.input select option { color: var(--ink); background: var(--surface); }
+.input input[type='date'] { min-width: 130px; }
+.input input[type='date']::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .7; }
+.input input::placeholder { color: var(--muted); opacity: 1; }
 .field.err .input, .input.err { border-color: var(--danger); }
 .input .suf { color: var(--muted); }
 .input.ro { background: var(--neutral-soft); color: var(--muted); border-color: var(--line); }
 textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; }
-.search { flex: 1; }
+.search { flex: 1; min-width: 240px; }
 .check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
 .box {
   width: 20px; height: 20px; border-radius: 3px; border: 1.5px solid var(--line-strong); background: var(--surface);
@@ -342,7 +353,12 @@ textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; 
 .chip.on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 
 /* ---------- tabelas ---------- */
-.table { width: 100%; border: 1px solid var(--line); border-radius: var(--r-card); border-collapse: separate; border-spacing: 0; overflow: hidden; background: var(--surface); }
+/* Sem overflow: hidden, para o menu ⋯ das linhas não ser cortado no fim da tabela; os cantos arredondados vêm das células. */
+.table { width: 100%; border: 1px solid var(--line); border-radius: var(--r-card); border-collapse: separate; border-spacing: 0; background: var(--surface); }
+.table > :first-child > tr:first-child > :first-child { border-top-left-radius: calc(var(--r-card) - 1px); }
+.table > :first-child > tr:first-child > :last-child { border-top-right-radius: calc(var(--r-card) - 1px); }
+.table > :last-child > tr:last-child > :first-child { border-bottom-left-radius: calc(var(--r-card) - 1px); }
+.table > :last-child > tr:last-child > :last-child { border-bottom-right-radius: calc(var(--r-card) - 1px); }
 .table th { background: var(--field); color: var(--muted); font-size: 13px; font-weight: 600; text-align: left; padding: 9px 14px; white-space: nowrap; border-bottom: 1px solid var(--line-strong); }
 .table td { padding: 12px 14px; border-top: 1px solid var(--line); font-size: 14px; vertical-align: middle; }
 .table tr:first-child td { border-top: 0; }

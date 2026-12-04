@@ -139,13 +139,6 @@ def test_venda_restrita_d14(auth: TestClient, cat: int, db: Session):
     assert auth.get(f"/api/produtos/{r['id']}").status_code == 404
 
 
-def test_codigo_interno(auth: TestClient, cat: int):
-    c1 = auth.post("/api/produtos/codigo-interno").json()["codigo_barras"]
-    assert c1 == "2000000000015"  # EAN-13 com dígito verificador
-    novo(auth, cat, codigo_barras=c1)
-    assert auth.post("/api/produtos/codigo-interno").json()["codigo_barras"] == "2000000000022"
-
-
 def test_movimento_guarda_saldo(auth: TestClient, cat: int, db: Session):
     p = novo(auth, cat, estoque_inicial=3)
     m = db.scalar(select(MovimentoEstoque).where(MovimentoEstoque.produto_id == p["id"]))

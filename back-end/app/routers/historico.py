@@ -5,7 +5,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, or_, select
 
 from app.database import DbSession
 from app.models import RegistroHistorico, Usuario
@@ -54,7 +54,12 @@ def listar(
     if ate:
         filtros.append(RegistroHistorico.em < datetime.combine(ate + timedelta(days=1), time.min))
     if q and q.strip():
-        filtros.append(RegistroHistorico.descricao.contains(q.strip(), autoescape=True))
+        # Procura no texto e nos detalhes (nome do cliente na observação, nomes dos produtos vendidos...).
+        termo = q.strip()
+        filtros.append(or_(
+            RegistroHistorico.descricao.contains(termo, autoescape=True),
+            func.lower(cast(RegistroHistorico.depois, String)).contains(termo.lower(), autoescape=True),
+        ))
     if entidade:
         filtros.append(RegistroHistorico.entidade == entidade)
     if entidade_id is not None:

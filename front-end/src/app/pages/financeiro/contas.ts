@@ -21,7 +21,7 @@ export function valorCampo(centavos: number): string {
 }
 
 /**
- * F1 — Contas a pagar, com F2 (registrar pagamento) e "Nova conta".
+ * F1 — Contas a pagar, com F2 (registrar pagamento). Só as parcelas das notas: o financeiro do PAM não tem conta lançada à mão.
  * `?conta=<id>` abre direto o pagamento daquela conta (link do Início e do fornecedor).
  */
 @Component({
@@ -44,7 +44,6 @@ export class Contas {
   readonly conta = input<string>();
 
   readonly situacao = signal<FiltroSituacao>('ABERTAS');
-  readonly origem = signal<'' | 'NOTA' | 'MANUAL'>('');
   readonly fornecedor = signal<number | null>(null);
   readonly de = signal('');
   readonly ate = signal('');
@@ -53,7 +52,7 @@ export class Contas {
 
   readonly lista = rxResource({
     params: () => ({
-      situacao: this.situacao(), origem: this.origem(), fornecedor_id: this.fornecedor(), de: this.de(), ate: this.ate(),
+      situacao: this.situacao(), fornecedor_id: this.fornecedor(), de: this.de(), ate: this.ate(),
       q: this.busca().trim(), pagina: this.pagina(), por_pagina: this.porPagina,
     }),
     stream: ({ params }) => this.api.contas(params),
@@ -65,7 +64,6 @@ export class Contas {
   // --- modais ---
   readonly pagando = signal<Conta | null>(null);
   readonly reabrindo = signal<Conta | null>(null);
-  readonly criando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly enviando = signal(false);
   readonly aviso = signal<string | null>(null);
@@ -75,12 +73,6 @@ export class Contas {
   readonly formaPg = signal<FormaPagamento>('PIX');
   readonly obsPg = signal('');
 
-  readonly novaDesc = signal('');
-  readonly novaVenc = signal('');
-  readonly novaValor = signal('');
-  readonly novaForn = signal<number | null>(null);
-  readonly novaNumero = signal('');
-  readonly novaObs = signal('');
 
   protected readonly hoje = hojeIso();
 
@@ -144,38 +136,9 @@ export class Contas {
     });
   }
 
-  abrirNova(): void {
-    this.erro.set(null);
-    this.novaDesc.set('');
-    this.novaVenc.set(this.hoje);
-    this.novaValor.set('');
-    this.novaForn.set(null);
-    this.novaNumero.set('');
-    this.novaObs.set('');
-    this.criando.set(true);
-  }
-
-  criar(): void {
-    const valor = paraCentavos(this.novaValor());
-    if (!this.novaDesc().trim() || !this.novaVenc() || !valor || valor <= 0) {
-      this.erro.set('Preencha descrição, vencimento e valor.');
-      return;
-    }
-    this.enviando.set(true);
-    this.erro.set(null);
-    this.api.novaConta({
-      descricao: this.novaDesc().trim(), vencimento: this.novaVenc(), valor, fornecedor_id: this.novaForn(),
-      numero: this.novaNumero().trim() || null, observacao: this.novaObs().trim() || null,
-    }).subscribe({
-      next: () => this.depois('Conta criada.'),
-      error: (e) => this.falhou(e),
-    });
-  }
-
   fechar(): void {
     this.pagando.set(null);
     this.reabrindo.set(null);
-    this.criando.set(false);
   }
 
   private depois(aviso: string): void {

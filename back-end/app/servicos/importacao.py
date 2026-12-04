@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Configuracao, Fornecedor, ItemNota, Nota, Parcela, Usuario
-from app.models.enums import ErroNota, EstadoNota, OrigemNota, SituacaoParcela, TipoHistorico
+from app.models.enums import EstadoNota, OrigemNota, SituacaoParcela, TipoHistorico
 from app.servicos import historico, nfe
 
 
@@ -24,7 +24,7 @@ class StatusImportacao(StrEnum):
 class Resultado:
     arquivo: str
     status: StatusImportacao
-    nota_id: int
+    nota_id: int | None  # None: nada foi gravado (arquivo com problema ou nota repetida)
     mensagem: str
     aviso: str | None = None
     duplicada_de_id: int | None = None
@@ -50,46 +50,21 @@ def fornecedor_do_emitente(db: Session, documento: str, nome: str | None) -> For
     return f
 
 
-def _nota_com_erro(
-    db: Session, arquivo: str, conteudo: bytes, codigo: ErroNota, mensagem: str,
-    detalhe: str, origem: OrigemNota, usuario: Usuario | None, duplicada_de: Nota | None = None,
-) -> Nota:
-    nota = Nota(
-        origem=origem,
-        estado=EstadoNota.COM_ERRO,
-        arquivo_nome=arquivo[:255],
-        xml=texto_do_xml(conteudo) if len(conteudo) <= nfe.TAMANHO_MAXIMO else None,
-        erro_codigo=codigo,
-        erro_detalhe=f"{mensagem}. {detalhe}".strip(" .")[:1000] if detalhe else mensagem,
-        duplicada_de_id=duplicada_de.id if duplicada_de else None,
-        importada_por_id=usuario.id if usuario else None,
-    )
-    if duplicada_de:
-        nota.numero, nota.serie = duplicada_de.numero, duplicada_de.serie
-        nota.fornecedor_id = duplicada_de.fornecedor_id
-        nota.emitente_nome = duplicada_de.emitente_nome
-        nota.valor_total = duplicada_de.valor_total
-    db.add(nota)
-    db.flush()
-    return nota
-
-
 def importar(
     db: Session, arquivo: str, conteudo: bytes, usuario: Usuario | None,
     origem: OrigemNota = OrigemNota.MANUAL,
 ) -> Resultado:
-    """Grava e dá commit de um arquivo. Um arquivo com problema vira nota "Com erro"
-    e não atrapalha os outros."""
+    """Grava e dá commit de um arquivo. Arquivo com problema ou nota repetida não grava nada:
+    só volta o aviso para a tela de importação, e os outros arquivos seguem."""
     try:
         lida = nfe.ler(conteudo)
     except nfe.ErroLeitura as e:
-        nota = _nota_com_erro(db, arquivo, conteudo, ErroNota(e.codigo), e.mensagem, e.detalhe, origem, usuario)
-        db.commit()
-        return Resultado(arquivo, StatusImportacao.ERRO, nota.id, e.mensagem)
+        mensagem = f"{e.mensagem}. {e.detalhe}".strip(" .") if e.detalhe else e.mensagem
+        return Resultado(arquivo, StatusImportacao.ERRO, None, mensagem)
 
     existente = db.scalar(select(Nota).where(Nota.chave == lida.chave))
     if existente is not None:
-        return _duplicada(db, arquivo, conteudo, existente, origem, usuario)
+        return _duplicada(arquivo, existente)
 
     aviso = None
     config = db.get(Configuracao, 1)
@@ -136,7 +111,7 @@ def importar(
         db.rollback()
         existente = db.scalar(select(Nota).where(Nota.chave == lida.chave))
         assert existente is not None
-        return _duplicada(db, arquivo, conteudo, existente, origem, usuario)
+        return _duplicada(arquivo, existente)
 
     historico.registrar(
         db, TipoHistorico.NOTA_IMPORTADA,
@@ -148,17 +123,10 @@ def importar(
     return Resultado(arquivo, StatusImportacao.PRONTA, nota.id, "Pronta para análise", aviso)
 
 
-def _duplicada(
-    db: Session, arquivo: str, conteudo: bytes, existente: Nota, origem: OrigemNota, usuario: Usuario | None
-) -> Resultado:
-    quando = existente.recebida_em.strftime("%d/%m")
-    mensagem = f"Esta nota já foi importada em {quando}"
-    nota = _nota_com_erro(
-        db, arquivo, conteudo, ErroNota.DUPLICADA, mensagem, f"Chave {existente.chave}",
-        origem, usuario, duplicada_de=existente,
-    )
-    db.commit()
+def _duplicada(arquivo: str, existente: Nota) -> Resultado:
+    quando = existente.recebida_em.strftime("%d/%m/%Y")
+    numero = f"NF-e {existente.numero} " if existente.numero else "Esta nota "
     return Resultado(
-        arquivo, StatusImportacao.DUPLICADA, nota.id, f"Duplicada — já importada em {quando}",
+        arquivo, StatusImportacao.DUPLICADA, None, f"{numero}já foi importada em {quando}. Nada foi gravado de novo.",
         duplicada_de_id=existente.id,
     )

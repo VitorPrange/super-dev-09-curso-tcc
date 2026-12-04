@@ -24,7 +24,7 @@ const NOME_ESTADO: Record<EstadoItem, string> = {
   selector: 'app-nota-itens',
   imports: [RouterLink, Icon, Steps, DatePipe],
   templateUrl: './itens.html',
-  styles: `.menu-pop { right: 8px; top: 40px; width: 300px; text-align: left; z-index: 5; } .sub { padding-left: 34px; } .sub .item { padding: 6px 10px; } .popover button.item { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; } .link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; } .lateral { position: fixed; right: 0; top: 0; bottom: 0; width: min(640px, 100%); background: var(--surface); box-shadow: -8px 0 24px rgba(0,0,0,.12); padding: 24px; overflow: auto; z-index: 20; display: flex; flex-direction: column; gap: 16px; }`,
+  styles: `.menu-pop { right: 8px; top: 40px; width: 300px; text-align: left; z-index: 5; } .menu-pop.up { top: auto; bottom: 40px; } .sub { padding-left: 34px; } .sub .item { padding: 6px 10px; } .popover button.item { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; } .link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; } .lateral { position: fixed; right: 0; top: 0; bottom: 0; width: min(640px, 100%); background: var(--surface); box-shadow: -8px 0 24px rgba(0,0,0,.12); padding: 24px; overflow: auto; z-index: 20; display: flex; flex-direction: column; gap: 16px; }`,
 })
 export class NotaItens {
   private readonly api = inject(RevisaoService);
@@ -95,8 +95,10 @@ export class NotaItens {
   }
 
   terminarEmPreview(i: ItemAnalise, final: number): number {
+    // Igual ao back-end: o primeiro preço igual ou acima do calculado com esses centavos (nunca baixa).
     const c = i.preco_calculado ?? 0;
-    return c - (c % 100) + final;
+    const r = c - (c % 100) + final;
+    return r >= c ? r : r + 100;
   }
 
   abrir(tipo: 'preco' | 'margem' | 'travar', item: ItemAnalise): void {

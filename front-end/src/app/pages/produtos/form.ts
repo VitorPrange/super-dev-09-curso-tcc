@@ -59,7 +59,6 @@ export class ProdutoForm {
   readonly erro = signal<string | null>(null);
   readonly erroCodigo = signal<{ texto: string; produtoId: number | null } | null>(null);
   readonly salvando = signal(false);
-  readonly gerando = signal(false);
 
   constructor() {
     // Preenche o formulário quando o produto (edição) ou o ?codigo= (novo) chegam.
@@ -87,21 +86,6 @@ export class ProdutoForm {
     effect(() => {
       const cfg = this.config.value();
       if (cfg && !this.editando()) untracked(() => this.minimo() === '' && this.minimo.set(String(cfg.estoque_minimo_padrao)));
-    });
-  }
-
-  gerarCodigo(): void {
-    this.gerando.set(true);
-    this.api.codigoInterno().subscribe({
-      next: (r) => {
-        this.gerando.set(false);
-        this.codigoBarras.set(r.codigo_barras);
-        this.erroCodigo.set(null);
-      },
-      error: (e) => {
-        this.gerando.set(false);
-        this.erro.set(mensagemDeErro(e));
-      },
     });
   }
 

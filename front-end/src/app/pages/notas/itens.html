@@ -63,6 +63,7 @@
                 <div class="col g4">
                   <span class="strong">{{ i.produto?.nome ?? i.x_prod }}</span>
                   @if (i.produto && i.produto.nome !== i.x_prod) { <span class="small mut">No XML: {{ i.x_prod }}</span> }
+                  @if (!i.produto && i.parecidos.length) { <span class="small amb"><app-icon name="alert" [size]="12" /> Nome parecido com "{{ i.parecidos[0].nome }}": confira na etapa 3</span> }
                 </div>
               </td>
               <td class="mut">{{ i.produto?.categoria_nome ?? '—' }}</td>
@@ -94,7 +95,7 @@
                   [attr.aria-expanded]="menu() === i.item_id" (click)="menu.set(menu() === i.item_id ? null : i.item_id)"><app-icon name="more" /></button>
                 @if (menu() === i.item_id) {
                   <!-- N8: menu do item -->
-                  <div class="popover menu-pop" role="menu">
+                  <div class="popover menu-pop" [class.up]="$count > 3 && $index >= $count - 2" role="menu">
                     <button type="button" class="item" role="menuitem" (click)="abrir('preco', i)"><app-icon name="edit" [size]="16" />Editar preço manualmente…</button>
                     @if (i.preco_calculado !== null) {
                       <div class="item on"><app-icon name="tag" [size]="16" />Terminar em…</div>

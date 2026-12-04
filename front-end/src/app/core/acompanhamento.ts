@@ -51,10 +51,23 @@ export interface Evento {
   feito: boolean;
 }
 
+/** "Desfazer preços desta nota": produtos que a nota mudou de preço. `pode` = false se o preço já mudou de novo depois. */
+export interface DesfazerPrecos {
+  itens: { produto_id: number; nome: string; preco_antes: number; preco_da_nota: number; preco_atual: number; pode: boolean }[];
+  total_pode: number;
+}
+
 @Service()
 export class PosNotaService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/notas`;
+
+  previaDesfazer(nota: number): Observable<DesfazerPrecos> {
+    return this.http.get<DesfazerPrecos>(`${this.url}/${nota}/desfazer-precos`);
+  }
+  desfazerPrecos(nota: number): Observable<DesfazerPrecos> {
+    return this.http.post<DesfazerPrecos>(`${this.url}/${nota}/desfazer-precos`, {});
+  }
 
   etiquetas(nota: number): Observable<Etiquetas> {
     return this.http.get<Etiquetas>(`${this.url}/${nota}/etiquetas`);

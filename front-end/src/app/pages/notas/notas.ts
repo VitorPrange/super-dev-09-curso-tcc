@@ -56,7 +56,7 @@ export class Notas {
     { valor: 'MANIFESTACAO', nome: 'Manifestação pendente' },
     { valor: 'CONCLUIDA', nome: 'Concluídas' },
     { valor: 'REJEITADA', nome: 'Rejeitadas' },
-    { valor: 'COM_ERRO', nome: 'Com erro' },
+    // "Com erro" saiu: XML com problema ou repetido só avisa na tela de importação, não vira nota.
   ];
 
   private readonly filtro = computed<FiltroNotas>(() => {

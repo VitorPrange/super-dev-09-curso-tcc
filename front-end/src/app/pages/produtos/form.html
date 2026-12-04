@@ -35,7 +35,7 @@
             @if (erroCodigo(); as ec) {
               <span class="hint">{{ ec.texto }}@if (ec.produtoId) { · <a class="acc" [routerLink]="['/produtos', ec.produtoId]">ver produto</a> }</span>
             } @else {
-              <span class="hint">Sem código? <button type="button" class="acc link" [disabled]="gerando()" (click)="gerarCodigo()">Gerar código interno</button></span>
+              <span class="hint">Opcional. Sem código, o produto é achado na Venda rápida pela busca por nome.</span>
             }
           </div>
           <div class="field"><label for="p-ncm">NCM</label><div class="input"><input id="p-ncm" inputmode="numeric" maxlength="10" placeholder="00000000" [value]="ncm()" (input)="ncm.set($any($event.target).value)" /></div></div>
