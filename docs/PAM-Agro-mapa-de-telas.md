@@ -387,7 +387,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 #### P1 — Lista de produtos `[NOVA]` · P1 · `/produtos`
 
 - **Objetivo:** ver e achar todos os produtos; destino de "Conferir produtos" (baixo estoque).
-- **Topo:** título, "Novo produto"; "Exportar lista" (P3).
+- **Topo:** título, "Novo produto"; "Exportar lista" (planilha do catálogo com os filtros da tela).
 - **Filtros:** busca (nome, código de barras, código do fornecedor), categoria, situação do estoque (Todos · Baixo estoque · Sem estoque · Normal), "Venda restrita", "Preço travado", "Margem individual"; ordenação.
 - **Tabela:** Produto · Categoria · Estoque atual · Mínimo · Preço de venda · Último custo · Atualizado em · Situação (selos: amarelo "Baixo estoque", vermelho "Sem estoque", cadeado "Preço travado", "Venda restrita") · menu ⋯.
 - **Menu ⋯:** Editar · Ajustar estoque · Ver movimentações · Desativar.
@@ -411,7 +411,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 #### P4 — Movimentações de estoque `[NOVA]` · P1 · `/estoque/movimentacoes`
 
 - **Tabela:** Data · Produto · Tipo (Entrada por nota · Saída por leitor (venda) · Saída manual · Ajuste · Perda · Saldo inicial · Estorno) · Quantidade (+/−) · Saldo após · Origem (link para nota, venda ou usuário) · Observação.
-- **Filtros:** período, produto, tipo. Exportar (P3).
+- **Filtros:** período, produto, tipo. "Exportar planilha" (com os filtros da tela).
 - **Regra:** movimentações **nunca são editadas ou apagadas**; erro se corrige com ajuste ou estorno.
 
 #### P5 — Ajuste de estoque (contagem) `[NOVA]` · P2 · `/estoque/ajuste`
@@ -458,14 +458,15 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### F2 — Registrar pagamento (modal) `[NOVA]` · P2
 
-- **Campos:** data (padrão hoje) · valor pago (padrão = valor da parcela) · forma (Dinheiro, Pix, Boleto, Transferência, Cartão, Outro) · observação.
-- **Efeito:** parcela vira "Paga", gera **saída** no fluxo de caixa e entra no histórico. "Reabrir pagamento" com confirmação.
+- **Campos:** data (padrão hoje, nunca no futuro) · valor pago (padrão = o que falta da parcela) · forma (Dinheiro, Pix, Boleto, Transferência, Cartão, Outro) · observação.
+- **Valor menor do que falta:** pergunta "Pagar só uma parte (o resto fica em aberto)" ou "Quitar a conta (ganhei desconto)". Paga em parte, a conta mostra "Paga em parte · R$ X" e "falta R$ Y" (TCC 2, dúvida 52).
+- **Efeito:** cada pagamento gera uma **saída** no fluxo de caixa e entra no histórico; quitando, a parcela vira "Paga". "Reabrir" (conta paga) e "Desfazer" (conta paga em parte) estornam todos os pagamentos dela, com confirmação.
 
 #### F3 — Fluxo de caixa `[NOVA]` · P2 · `/financeiro/fluxo`
 
-- **Controles:** período (7 dias, 30 dias, mês, personalizado) · visão (Realizado · Previsto) · filtro de origem (Venda · Pagamento de conta · Manual).
+- **Controles:** período (7 dias, 30 dias, mês, personalizado) · visão (Realizado · Previsto) · "De onde veio" (Tudo · Só vendas · Só contas pagas; com "Só vendas" o previsto some).
 - **Conteúdo:** cartões (Entradas, Saídas, Saldo do período, Saldo previsto); gráfico por dia ou semana (barras de entrada e saída, linha do saldo); tabela com data, descrição, categoria, origem, entrada, saída e saldo acumulado.
-- **Origem dos números:** **entradas** = vendas confirmadas na venda rápida + lançamentos manuais; **saídas realizadas** = contas pagas + lançamentos manuais; **saídas previstas** = contas a pagar em aberto.
+- **Origem dos números:** **entradas** = vendas da venda rápida; **saídas realizadas** = contas pagas (inteiras ou em partes), com os estornos de cada uma; **saídas previstas** = o que falta das contas a pagar em aberto.
 - **Estado:** sem lançamentos no período.
 
 #### F4 — Lançamentos `[NOVA]` · P2 · `/financeiro/lancamentos`
@@ -493,7 +494,7 @@ Dados; abas Produtos vinculados (código → produto, fator, último custo; edit
 
 #### C1 — Loja e conta `[NOVA]` · P2
 
-Nome da loja, CNPJ, contato, endereço; perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
+Nome da loja, CNPJ, contato, endereço, estado (UF, usado na busca de notas no site do governo); perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
 
 #### C2 — Preços `[NOVA]` · P1 · `/configuracoes/precos` (3 abas)
 

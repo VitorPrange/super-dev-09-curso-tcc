@@ -69,7 +69,7 @@ def importar(
     aviso = None
     config = db.get(Configuracao, 1)
     if config and config.cnpj_loja and lida.destinatario_documento and lida.destinatario_documento != config.cnpj_loja:
-        aviso = f"Destinatário {lida.destinatario_documento} é diferente do CNPJ da loja"
+        aviso = f"Esta nota foi feita para outro CNPJ ({lida.destinatario_documento}), não o da loja"
 
     fornecedor = (
         fornecedor_do_emitente(db, lida.emitente_documento, lida.emitente_nome)

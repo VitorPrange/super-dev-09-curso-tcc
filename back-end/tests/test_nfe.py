@@ -132,4 +132,4 @@ def test_filtros_e_busca(auth: TestClient):
 def test_aviso_destinatario_diferente(auth: TestClient):
     auth.put("/api/config/loja", json={"nome_loja": "Loja", "cnpj_loja": "99999999000191"})
     r = enviar(auth, ("01.xml", xml(0)))[0]
-    assert r["status"] == "PRONTA" and "diferente do CNPJ da loja" in r["aviso"]
+    assert r["status"] == "PRONTA" and "não o da loja" in r["aviso"]
