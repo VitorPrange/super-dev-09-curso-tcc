@@ -9,33 +9,43 @@ estoque, venda rápida com leitor de código de barras, contas a pagar e fluxo d
 | `back-end/` | FastAPI + SQLAlchemy + Alembic + MySQL 8 |
 | `docs/` | Mapa do sistema, plano de encontros do back-end e **dúvidas para responder** (`PAM-Agro-duvidas-tcc2.md`) |
 
-## Subir tudo (Windows, PowerShell)
+## Instalar numa máquina nova (Windows)
 
-**Atalho (depois de ligar o PC):** na pasta do projeto, rode `.\iniciar-pam.ps1`. Ele sobe o MySQL, aplica as migrações,
-abre o back-end e o front-end em janelas próprias e abre o navegador. Rodar de novo não duplica nada. Os passos abaixo
-são o mesmo, à mão.
+Precisa ter instalado antes: **Git**, **Python 3.12+** (marque "Add to PATH"), **Node 22+** e **MySQL 8** rodando
+(guarde a senha do root). Depois, num PowerShell:
 
-1. **Banco.** O MySQL desta máquina não é serviço do Windows; depois de ligar o PC:
-   ```powershell
-   cd back-end; .\scripts\mysql-iniciar.ps1
-   ```
-   Em outra máquina: siga "Preparar a máquina" em `back-end/README.md` (criar os bancos e o `.env`).
+```powershell
+git clone -b feat/back-end-base https://github.com/VitorPrange/super-dev-09-curso-tcc.git pam-agro
+cd pam-agro
+.\instalar-pam.ps1
+```
 
-2. **Back-end** (primeira vez: `python -m venv .venv` e `pip install -r requirements.txt`):
+O `instalar-pam.ps1` faz tudo de uma vez: cria o ambiente Python e instala as bibliotecas (nas versões travadas em
+`back-end/constraints.txt`), pede a senha do root do MySQL, cria os bancos `pam_agro` e `pam_agro_test` e o usuário
+`pam_agro` com uma senha aleatória, gera o `back-end/.env`, cria as tabelas e roda o `npm install` do front-end.
+Pode rodar de novo sem estragar nada. Se o Windows recusar o script ("execução de scripts foi desabilitada"), rode
+antes, no mesmo PowerShell: `Set-ExecutionPolicy -Scope Process Bypass`.
+
+## Subir tudo (todo dia)
+
+Na pasta do projeto: `.\iniciar-pam.ps1`. Ele sobe o MySQL (se não estiver rodando), aplica as migrações, abre o
+back-end e o front-end em janelas próprias e abre o navegador em http://localhost:4200. Rodar de novo não duplica
+nada. Na primeira vez, clique em **Criar conta**.
+
+À mão, é o mesmo que:
+
+1. **Banco:** `cd back-end; .\scripts\mysql-iniciar.ps1` (nesta máquina o MySQL não é serviço do Windows; em outra,
+   ele tenta iniciar o serviço "MySQL...").
+2. **Back-end:**
    ```powershell
    cd back-end; .venv\Scripts\Activate.ps1
    alembic upgrade head
    fastapi dev app/main.py              # http://localhost:8000/docs
    ```
-
-3. **Front-end** (primeira vez: `npm install`):
-   ```powershell
-   cd front-end; npm start              # http://localhost:4200
-   ```
-
-4. **Conta:** abra http://localhost:4200 e use **Criar conta** (nome, e-mail, usuário e senha). "Esqueci minha senha"
-   manda um link para o e-mail; sem SMTP no `.env`, o e-mail vira um arquivo `.eml` em `back-end/emails/`.
-   Dados de demonstração (opcional, depois de ter uma conta): `python -m scripts.seed_demo` na pasta back-end.
+3. **Front-end:** `cd front-end; npm start` (http://localhost:4200)
+4. **Conta:** "Esqueci minha senha" manda um link para o e-mail; sem SMTP no `.env`, o e-mail vira um arquivo `.eml`
+   em `back-end/emails/`. Dados de demonstração (opcional, depois de ter uma conta): `python -m scripts.seed_demo` na
+   pasta back-end.
 
 Testes do back-end: `cd back-end; pytest` (usa o banco `pam_agro_test`).
 Build do front-end: `cd front-end; npx ng build`.
@@ -49,5 +59,5 @@ Build do front-end: `cd front-end; npx ng build`.
 5. Financeiro: a parcela da nota virou conta a pagar; registrar o pagamento e ver o fluxo de caixa.
 6. Histórico e Início mostram tudo o que aconteceu.
 
-A SEFAZ funciona só em homologação e a assinatura dos eventos (ciência e manifestação) ainda não está pronta:
-veja as dúvidas 63 a 73.
+A SEFAZ funciona só em homologação. A ciência e a manifestação vão assinadas com o certificado da loja; nada disso
+foi testado com o certificado de verdade ainda (veja as dúvidas 63 a 73).

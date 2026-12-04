@@ -7,7 +7,7 @@ Legenda:
 - ❓ **Falta responder**: preciso da sua resposta.
 - ℹ️ **Só aviso**: não precisa responder, é só para você saber como ficou.
 
-**Falta você responder:** 55, 64, 66, 68, 71, 73, 75, 77, 78, 82 e 83.
+**Falta você responder:** 55, 73, 75, 77, 78, 82 e 83.
 
 Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Vendas restritas > Mostrar itens de venda restrita** é o interruptor "Mostrar itens de venda restrita" dentro da aba "Vendas restritas" das Configurações.
 
@@ -134,7 +134,7 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
     - Uma nota gera dois registros: **"Nota aplicada"** quando você confirma (estoque e preços mudam) e **"Nota concluída"** quando você termina a etapa das etiquetas.
 
 39. ℹ️ **Sino de avisos (no alto da tela).**
-    - Ele mostra: notas novas, nota esperando ciência, prazo de manifestação perto, estoque baixo, conta vencendo, conta atrasada, etiquetas para trocar e erro na busca automática de notas.
+    - Ele mostra: notas novas, nota esperando ciência, prazo de manifestação perto, estoque baixo, conta vencendo, conta atrasada, etiquetas para trocar, erro na busca automática de notas e nota cancelada pelo fornecedor (71).
     - **"Marcar todos como lidos"** zera o número; o que acontecer depois volta a contar.
     - "Estoque baixo" e "Contas" voltam a aparecer todo dia enquanto não forem resolvidos. Exemplo: a ração está com estoque baixo hoje; amanhã o aviso volta, até você repor.
     - "Notas novas" são as que chegaram desde a última vez que você entrou.
@@ -209,44 +209,42 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 ## Busca automática de notas no site do governo
 
-> **O que é isto:** em vez de você pedir o arquivo de cada nota ao fornecedor, o PAM pode perguntar direto ao site do governo "tem nota nova para a minha loja?" e trazer sozinho. Para isso precisa do **certificado digital** da loja. **Nada desta parte foi testado de verdade**, porque ainda não tenho o certificado. Quando você tiver o certificado de teste (arquivo .pfx), o primeiro teste é o botão **"Buscar notas agora"** em **Configurações > Conexão com a SEFAZ**.
+> **O que é isto, e por que é o coração do PAM:** o objetivo do sistema é **não depender de ninguém** (nem do fornecedor, nem do contador) para ter os arquivos das notas. Com o **certificado digital** da loja, o PAM pergunta sozinho ao site do governo "tem nota nova para a minha loja?" e traz tudo. O **Importar XML** fica só como reserva (e para testar agora). Esta parte foi testada só com um certificado de mentira, criado pelo próprio teste; com o certificado de verdade ainda não, porque nesta fase o sistema é só para um teste rápido da usuária. Quando for a hora, o primeiro teste é o botão **"Buscar notas agora"** em **Configurações > Conexão com a SEFAZ**.
 
 63. ✅ **Estado da loja: feito.** Em **Configurações > Loja** há o campo **"Estado"** (SC, PR, RS...). O site do governo pede o estado de quem está perguntando; o PAM usa o que você escolher. Se ficar em branco, usa Santa Catarina.
 
-64. ❓ **Onde fica guardada a senha do certificado.** O certificado digital tem uma senha, e o PAM precisa dela toda vez que fala com o site do governo. Há dois jeitos:
-    - **Jeito A (como está hoje):** você manda o certificado em **Configurações > Conexão com a SEFAZ** e digita a senha ali mesmo. O PAM guarda a senha num arquivo separado no computador onde o sistema roda. Ela **não** fica no banco de dados e **não** vai junto quando o código é enviado para o GitHub. É o mais fácil: você resolve tudo pela tela.
-    - **Jeito B:** a tela não pede senha. Quem instala o sistema escreve a senha no arquivo de configuração do sistema, à mão. É um pouco mais protegido (a senha nunca passa pela tela), mas toda troca de certificado depende de alguém mexer nesse arquivo.
-    - Hoje, se a senha estiver nos dois lugares, vale a do arquivo de configuração.
-    - **Pergunta:** fica o Jeito A (minha sugestão) ou prefere o B?
+64. ✅ **Senha do certificado: jeito A.** Você manda o certificado em **Configurações > Conexão com a SEFAZ** e digita a senha ali mesmo. O PAM guarda a senha num arquivo separado no computador onde o sistema roda: ela não fica no banco de dados e não vai para o GitHub.
 
 65. ℹ️ **O computador precisa "confiar" no site do governo.** Quando o PAM se conecta ao site do governo, ele confere se o site é verdadeiro (é o mesmo que o cadeado do navegador faz). Os sites do governo usam um "selo" próprio do Brasil, que alguns computadores não conhecem. Se for o caso, a busca dá um erro de segurança. Deixei pronto um jeito de informar esse selo no arquivo de configuração do sistema. Só vou saber se precisa quando testar com o certificado.
 
-66. ❓ **A "ciência" e a manifestação não chegam ao governo (a parte mais difícil).** Explicando do começo:
-    - Quando um fornecedor faz uma nota para a loja, o site do governo primeiro mostra só um **resumo** dela: fornecedor, valor total e data. **Sem a lista de produtos.**
-    - Para liberar a nota completa (com os produtos), a loja precisa avisar o governo: **"estou ciente desta nota"**. Isso se chama **ciência**. Depois, a loja ainda diz o que aconteceu com a nota (recebi, não conheço, não aconteceu); isso se chama **manifestação**.
-    - Esses avisos precisam ir **assinados** com o certificado digital, como uma assinatura de cartório, só que digital. **Essa assinatura eu não fiz.** É a parte mais complicada e não dá para testar sem o certificado.
-    - **Como está hoje:** quando você clica em "Dar ciência", o PAM grava "ciência pendente de envio" e a tela avisa que ainda não foi para o governo. Por isso, a nota que chegou só como resumo **fica sem os produtos**.
-    - **O caminho que funciona 100% hoje:** pedir o arquivo da nota ao fornecedor (ou ao contador) e usar **Notas fiscais > Importar XML**. Aí vem tudo: produtos, preços e boletos.
-    - **Pergunta:** para a banca, eu mostro o "Importar XML" funcionando e explico que a busca automática ficou pela metade por falta do certificado? Ou tento fazer a assinatura no tempo que sobrar (sabendo que não vai dar para testar e pode não funcionar)?
+66. ✅ **Ciência e manifestação assinadas e enviadas: feito.** Relembrando: o site do governo primeiro mostra só um **resumo** da nota (sem os produtos); para liberar a nota completa a loja manda o aviso **"estou ciente"** (ciência), e depois diz o que aconteceu com a nota (manifestação). Esses avisos precisam ir **assinados** com o certificado digital. Agora o PAM faz isso:
+    - Ao clicar em **"Dar ciência"** (ou na manifestação), o PAM assina o aviso com o certificado e manda na hora para o governo.
+    - **Aceito:** a tela mostra "Aceita pelo governo", com o número do protocolo. Na próxima busca a nota chega completa, com os produtos.
+    - **Recusado:** a tela mostra o motivo que o governo deu (ex.: "Rejeição: ...") e a nota volta a como estava, para tentar de novo.
+    - **Sem internet na hora:** o aviso fica guardado como "Ainda não chegou ao governo" e o PAM tenta de novo sozinho a cada busca automática. Em **Configurações > Conexão com a SEFAZ** aparece quantos estão esperando e o botão **"Enviar agora"**.
+    - **Sem certificado:** o aviso fica guardado esperando o certificado.
+    - **Como eu testei:** um teste cria um certificado de mentira, assina um aviso e confere a assinatura do mesmo jeito que o governo confere (e confere também que mexer no aviso depois de assinado quebra a assinatura). O que não deu para testar é a resposta do governo de verdade: isso só com o seu certificado, na versão de teste do governo (68).
 
 67. ℹ️ **Endereços do site do governo.** O PAM precisa saber o endereço exato do serviço do governo que entrega as notas. Copiei os endereços do manual oficial, mas ainda não testei se respondem. Se algum estiver errado, a busca mostra "não foi possível falar com a SEFAZ" e eu corrijo.
 
-68. ❓ **Só a versão de teste do governo está liberada.** Como explicado no topo, o site do governo tem a versão de **teste** (homologação, notas de mentira) e a **de verdade** (produção, as notas reais da loja). O PAM só deixa usar a de teste. Liberar a de verdade significa que a ciência e a manifestação (66) passariam a valer oficialmente para as notas reais da loja, e manifestar errado (ex.: dizer "não conheço" para uma nota que você comprou) pode dar dor de cabeça com o fornecedor e com o fisco.
-    - **Pergunta:** fica bloqueado na versão de teste até você conversar com o contador? (Minha sugestão: sim.)
+68. ✅ **Só a versão de teste do governo.** Fica bloqueado na versão de teste (homologação), como você pediu, até conversar com o contador. Nela as notas são de mentira, então dá para testar a ciência e a manifestação sem risco.
 
 69. ℹ️ **De quanto em quanto tempo o PAM procura notas.** Com o certificado instalado e o sistema ligado, o PAM pergunta ao governo a cada 61 minutos se tem nota nova. Não pode ser mais rápido, porque o governo bloqueia por um tempo quem pergunta mais de uma vez por hora. O botão "Buscar notas agora" faz a pergunta na hora (respeitando esse limite). Sem certificado, nada disso roda.
 
 70. ℹ️ **De onde vem o CNPJ usado na busca.** O certificado digital de empresa tem o nome e o CNPJ da loja dentro dele. O PAM lê o CNPJ de lá. Se não conseguir ler, usa o CNPJ de **Configurações > Loja**. Se os dois estiverem vazios, a busca avisa "CNPJ da loja não encontrado".
 
-71. ❓ **Nota cancelada pelo fornecedor.** Às vezes o fornecedor faz a nota e depois cancela (ex.: errou o valor e vai fazer outra). O governo avisa a loja desse cancelamento junto com as notas novas. Hoje o PAM **ignora** esse aviso: a nota cancelada continua aparecendo normal na lista, e se você já tinha confirmado, o estoque e os boletos continuam lá.
-    - **Opção 1:** deixar como está (você fica sabendo pelo fornecedor e rejeita a nota à mão).
-    - **Opção 2 (minha sugestão):** marcar a nota com o selo **"Cancelada pelo fornecedor"** e mostrar um aviso no sino, sem mexer sozinho no estoque nem nas contas (você decide o que fazer).
-    - **Pergunta:** qual das duas? (Lembrando que esse aviso só chega pela busca automática, que depende do certificado.)
+71. ✅ **Nota cancelada pelo fornecedor: opção 2, feito.** Quando o governo avisa que o fornecedor cancelou uma nota que está no PAM:
+    - a nota ganha o selo vermelho **"Cancelada pelo fornecedor"** na lista de notas;
+    - a página da nota, a etapa dos itens e a etapa de confirmar mostram o aviso "O fornecedor cancelou esta nota", explicando o que fazer: se ainda não confirmou, o normal é rejeitar; se já confirmou, conferir com o fornecedor e corrigir o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso;
+    - o sino mostra **"Nota cancelada pelo fornecedor"** (some quando você rejeita a nota, ou depois de 30 dias). Dá para desligar em **Configurações > Notificações**;
+    - fica no histórico;
+    - **nada muda sozinho**: estoque, preços e contas ficam como estão até você decidir.
+
 
 72. ℹ️ **Justificativa de "Operação não realizada".** Uma das respostas da manifestação (66) é "Operação não realizada" (ex.: você pediu, mas a mercadoria nunca chegou). Para essa resposta, o governo exige que você escreva o motivo, com no mínimo 15 e no máximo 255 letras. Exemplo de motivo aceito: "Mercadoria não foi entregue". Ainda vou conferir esses números no manual.
 
 73. ❓ **Manifestação de uma nota que você importou à mão.** A manifestação é dizer oficialmente ao governo o que aconteceu com a nota: **"Confirmo"** (recebi a mercadoria), **"Desconheço"** (nunca comprei isso) ou **"Operação não realizada"** (comprei, mas não veio ou voltou). Normalmente ela vem depois da ciência, para as notas trazidas pela busca automática. Hoje, numa nota que você trouxe pelo **Importar XML**, a página da nota também mostra os botões de manifestação.
-    - **Pergunta:** pode deixar esses botões também nas notas importadas à mão? (Minha sugestão: sim, porque a obrigação de manifestar é a mesma, não importa como a nota entrou no PAM. Lembrando que hoje a manifestação fica "pendente de envio", ver 66.)
+    - **Pergunta:** pode deixar esses botões também nas notas importadas à mão? (Minha sugestão: sim, porque a obrigação de manifestar é a mesma, não importa como a nota entrou no PAM. A manifestação vai assinada para o governo, como na 66.)
 
 ## Configurações e contas
 

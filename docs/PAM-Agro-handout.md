@@ -18,6 +18,8 @@
 
 - **Nome:** PAM Agro — slogan "Seu estoque, mais simples."
 - **O que é:** sistema interno, desktop, de controle de estoque e fluxo de caixa. O foco é a **análise automática de NF-e recebidas por XML**, da forma mais amigável possível.
+- **Objetivo principal: não depender de ninguém para ter os XMLs.** Com o certificado digital da loja, o PAM busca as notas sozinho na SEFAZ (distribuição DF-e), dá a ciência e manda a manifestação assinados com o certificado. Pedir o XML ao fornecedor ou ao contador e usar "Importar XML" fica só como reserva e para testes.
+- **Fase atual (dez/2026):** versão para um teste rápido com a usuária, ver se ela gosta. O certificado de verdade ainda não foi instalado; a SEFAZ fica só em homologação até conversar com o contador.
 - **Para quem:** minha mãe (usuária única), dona de uma loja de produtos agropecuários e pet. Hoje ela cadastra itens e ajusta preços à mão, a caneta em cima do valor impresso na nota.
 - **Público não alvo:** clientes (o sistema é interno).
 - **TCC dividido em dois:**

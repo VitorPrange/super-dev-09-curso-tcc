@@ -275,6 +275,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Conteúdo da linha/cartão:** fornecedor, número da nota, valor total, data de emissão (dados do resumo), selo "Aguardando ciência" e o texto "Só recebemos o resumo. Para ver os itens, é preciso dar ciência."
 - **Ação principal:** "Dar ciência e baixar itens" → modal de confirmação.
 - **Modal:** título "Dar ciência desta nota?". Texto: "Isso registra na SEFAZ, e o fornecedor pode ver, que você tem conhecimento desta nota. Não confirma que a mercadoria chegou nem que você concorda com a operação. **Depois você ainda precisará registrar a manifestação final** (confirmar, não reconhecer ou informar operação não realizada) dentro do prazo." Botões: Cancelar · Dar ciência.
+- **Envio (TCC 2):** a ciência vai assinada com o certificado da loja (XMLDSig) para a SEFAZ. Aceita → "Aceita pelo governo" com protocolo; recusada → motivo da SEFAZ e a nota volta a "Aguardando ciência"; sem conexão → "Ainda não chegou ao governo" e o PAM reenvia sozinho na busca automática (ou "Enviar agora" em C5).
 - **Depois de confirmar:** estado 2 ("Baixando itens", com indicador). Quando o XML completo chegar: aviso "Itens disponíveis" e a nota vira "Aguardando aprovação". A nota ganha a situação de manifestação "Ciência dada — final pendente" (2.3).
 - **Modo automático (C5):** esta tela é pulada; a linha mostra "Ciência registrada automaticamente em dd/mm às hh:mm".
 - **Estados:** erro ("Não foi possível dar ciência agora. Tente novamente mais tarde.") · demora acima do esperado (D10).
@@ -313,6 +314,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Abas:** Itens e decisões (item · decisão · antes → depois) · Estoque (entradas geradas) · Financeiro (parcelas geradas) · Linha do tempo (recebida → ciência → aberta → confirmada por quem e quando → etiquetas → manifestação final).
 - **Ações:** "Baixar XML" (arquivo original). Opcional (P3): "Desfazer alterações de preço desta nota", só se nenhum dos mesmos produtos teve preço alterado depois.
 - **Regra:** nada é editável aqui.
+- **Nota cancelada pelo fornecedor (TCC 2, dúvida 71):** selo "Cancelada pelo fornecedor" na lista e aviso no topo do detalhe, dos itens e da confirmação; aviso no sino (X4). Nada muda sozinho.
 
 #### N5 — Importar XML manualmente `[NOVA]` · P1 · `/notificacoes/importar`
 
@@ -530,6 +532,7 @@ Lista (nome, nº de produtos), criar, renomear, desativar; categoria com produto
   - Situação da conexão (X5) · CNPJ da loja · ambiente (Homologação · Produção), com aviso forte em homologação ("notas de teste, sem valor fiscal").
   - Certificado digital: titular, validade, situação; "Enviar certificado" + senha. O arquivo e a senha seguem para o back-end por canal seguro e **nunca** ficam salvos no navegador.
   - Frequência da busca (fixa, no mínimo 1 hora) com o texto "A SEFAZ limita a frequência das consultas"; última e próxima busca; "Testar conexão"; atalho "Importar XML manualmente".
+  - Ciência/manifestações que ainda não chegaram ao governo: quantidade e botão "Enviar agora" (TCC 2).
 - **Opção "Ciência da nota":**
   - **Manual (recomendado).** Você vê o resumo (fornecedor e valor) e decide se dá a ciência. *Vantagens:* você controla o que registra e evita registrar uma nota que não reconhece. *Custo:* um clique a mais e a espera até os itens chegarem.
   - **Automática.** O sistema registra a ciência assim que a nota chega. *Vantagem:* os itens chegam prontos, sem clique. *Implicações:* (1) registra na nota um evento que o fornecedor pode ver, **inclusive para notas que você não reconhece**; (2) a ciência **não é** manifestação final: toda nota com ciência exige depois a manifestação final (confirmar, não reconhecer ou operação não realizada) dentro do prazo, e o sistema passa a lembrar (N10); (3) o evento é assinado com o certificado da loja.
