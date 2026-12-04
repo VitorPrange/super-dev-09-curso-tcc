@@ -309,20 +309,10 @@ h3 { font-size: 19px; line-height: 24px; }
   color: var(--ink);
 }
 .input:focus-within, .input.focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
-.input input, .input select {
+.input input {
   border: 0; outline: 0; background: transparent; font: inherit; color: inherit; flex: 1; min-width: 0;
 }
 .input.white { background: var(--surface); }
-/* Select com a cara dos outros campos: sem a caixa nativa do navegador, com a seta própria. */
-.input:has(select) { padding-right: 10px; cursor: pointer; }
-.input select {
-  appearance: none; -webkit-appearance: none; height: 100%; cursor: pointer; padding-right: 26px;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23545b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center / 16px;
-}
-.input select::-ms-expand { display: none; }
-.input select option { color: var(--ink); background: var(--surface); }
-.input input[type='date'] { min-width: 130px; }
-.input input[type='date']::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .7; }
 .input input::placeholder { color: var(--muted); opacity: 1; }
 .field.err .input, .input.err { border-color: var(--danger); }
 .input .suf { color: var(--muted); }
@@ -451,7 +441,7 @@ textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; 
 .mono { font-family: var(--font-display); font-weight: 500; letter-spacing: .04em; }
 
 /* correções de layout */
-.input input, .input select { width: 100%; }
+.input input { width: 100%; }
 .grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
 
 /* ---------- configurações ---------- */
@@ -475,7 +465,27 @@ button.chip { cursor: pointer; font: inherit; font-size: 14px; }
 :where(button.link) { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 :where(button.link.small) { font-size: 13px; }
 .nowrap { white-space: nowrap; }
-.check input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; }
+/* Caixa de marcar no estilo do sistema (sem a caixa do navegador). */
+input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
+  width: 20px; height: 20px; border-radius: 3px; border: 1.5px solid var(--line-strong); background: var(--surface);
+  display: inline-grid; place-content: center; vertical-align: middle;
+  transition: background-color .12s, border-color .12s;
+}
+input[type='checkbox']::after {
+  content: ''; width: 12px; height: 12px; transform: scale(0); transition: transform .12s;
+  background: var(--surface);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type='checkbox']:hover { border-color: var(--ink); }
+input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
+input[type='checkbox']:checked::after { transform: scale(1); }
+input[type='checkbox']:disabled { opacity: .45; cursor: not-allowed; }
+/* Chave liga/desliga: para configurações que valem na hora em que se salva ("Permitir saldo negativo"). */
+input[type='checkbox'].switch { width: 40px; height: 24px; border-radius: 99px; border: 0; background: var(--line-strong); place-content: center start; padding: 3px; }
+input[type='checkbox'].switch::after { width: 18px; height: 18px; border-radius: 99px; mask: none; transform: none; transition: translate .15s; }
+input[type='checkbox'].switch:checked { background: var(--accent); }
+input[type='checkbox'].switch:checked::after { translate: 16px 0; }
 
 /* Impressão de etiquetas (N3): só o conteúdo da página. */
 @media print {

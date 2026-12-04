@@ -42,14 +42,10 @@
     <div class="row">
       <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar item</span>
         <input placeholder="Buscar item" [value]="busca()" (input)="busca.set($any($event.target).value)" /></label>
-      <label class="input white"><span class="sr-only">Estado</span>
-        <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)">
-          <option value="">Estado: todos</option>
-          @for (e of estados; track e) {
-            <option [value]="e">{{ nomeEstado[e] }}</option>
-          }
-        </select>
-      </label>
+      <app-escolha class="white" rotulo="Estado do item" [valor]="filtroEstado()" (valorChange)="filtroEstado.set($any($event))">
+        <app-opcao valor="" rotulo="Estado: todos" />
+        @for (e of estados; track e) { <app-opcao [valor]="e" [rotulo]="nomeEstado[e]" /> }
+      </app-escolha>
     </div>
 
     @if (analise.isLoading() && !a) {

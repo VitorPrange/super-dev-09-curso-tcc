@@ -6,6 +6,8 @@ import { HistoricoService, Registro, TIPOS_HISTORICO } from '../../core/acompanh
 import { reais } from '../../core/api';
 import { NOME_FORMA, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
+import { Data } from '../../shared/data';
 
 const ICONE: Record<string, [string, string]> = {
   NOTA_IMPORTADA: ['file', ''],
@@ -29,7 +31,7 @@ const ICONE: Record<string, [string, string]> = {
 /** H1 — Histórico (imutável): filtros, agrupado por dia, mini painel com antes e depois. */
 @Component({
   selector: 'app-historico',
-  imports: [RouterLink, Icon, DatePipe],
+  imports: [RouterLink, Icon, DatePipe, Escolha, Opcao, Data],
   templateUrl: './historico.html',
   styles: `.ev { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); } .ev .ic { width: 36px; height: 36px; border-radius: var(--r); background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; flex: none; } .ev .ic.amb { background: var(--warn-soft); color: var(--warn); } .ev .ic.blu { background: var(--info-soft); color: var(--info); } .ev .ic.neu { background: var(--neutral-soft); color: var(--muted); } .link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
 })

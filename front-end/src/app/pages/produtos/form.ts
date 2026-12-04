@@ -6,6 +6,7 @@ import { paraCentavos } from '../../core/notas';
 import { MarcaRestrita, ProdutoGravar, ProdutosService } from '../../core/produtos';
 import { EstoqueService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
 
 export const UNIDADES = ['UN', 'SC', 'KG', 'L', 'CX', 'PC', 'FD', 'M'];
 
@@ -20,7 +21,7 @@ function campoReais(c: number): string {
  */
 @Component({
   selector: 'app-produto-form',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, Escolha, Opcao],
   templateUrl: './form.html',
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
 })

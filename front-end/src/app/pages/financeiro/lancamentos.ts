@@ -6,13 +6,14 @@ import { mensagemDeErro, reais } from '../../core/api';
 import { FinanceiroService, Lancamento, NOME_ORIGEM } from '../../core/financeiro';
 import { NOME_FORMA } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
 import { AbasFinanceiro } from './abas';
 
 /** Lançamentos: tudo o que entrou (vendas) e saiu (pagamento das contas das notas), com link para a origem.
  * Não há lançamento à mão: o financeiro do PAM é só das notas e das vendas. */
 @Component({
   selector: 'app-lancamentos',
-  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro],
+  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Escolha, Opcao],
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; } .estornado { text-decoration: line-through; }`,
   template: `
 <div class="page">
@@ -22,10 +23,11 @@ import { AbasFinanceiro } from './abas';
       <div class="row">
         <label class="input white search grow"><app-icon name="search" class="mut" /><span class="sr-only">Buscar lançamento</span>
           <input placeholder="Buscar por descrição ou categoria" [value]="busca()" (input)="busca.set($any($event.target).value); pagina.set(1)" /></label>
-        <label class="input white"><span class="sr-only">Tipo</span>
-          <select [value]="filtroTipo()" (change)="filtroTipo.set($any($event.target).value); pagina.set(1)">
-            <option value="">Tipo: todos</option><option value="RECEITA">Receitas</option><option value="DESPESA">Despesas</option>
-          </select></label>
+        <app-escolha class="white" rotulo="Tipo" [valor]="filtroTipo()" (valorChange)="filtroTipo.set($any($event)); pagina.set(1)">
+          <app-opcao valor="" rotulo="Tipo: todos" />
+          <app-opcao valor="RECEITA" rotulo="Receitas" />
+          <app-opcao valor="DESPESA" rotulo="Despesas" />
+        </app-escolha>
       </div>
       <table class="table">
         <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Forma</th><th class="r">Valor</th><th><span class="sr-only">Ações</span></th></tr></thead>

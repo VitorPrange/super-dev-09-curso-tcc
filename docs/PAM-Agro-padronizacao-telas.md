@@ -128,8 +128,15 @@ Essas diferenças vêm do tipo de tela, não de descuido:
 ### Listas
 - Busca filtra **enquanto digita** em todas as telas.
 - Filtro de data com o rótulo dentro da caixa ("De", "Até").
+- Filtro de estado/tipo é um campo de escolha na linha da busca, não uma fileira de botões (Notas fiscais: os 9 botões de estado viraram o campo "Estado", com a contagem de cada um; os KPIs acima são os atalhos dos mais usados).
 - Lista vazia: bloco `.empty` (ícone + título + texto + ações); enquanto carrega, "Carregando…".
 - Ação de linha: botão pequeno só para o próximo passo principal (Analisar, Manifestar, Registrar pagamento); o resto é link de texto separado por "·".
+
+### Controles de formulário (nada com a cara do navegador)
+- **Lista de escolha**: `<app-escolha>` com `<app-opcao>` no lugar de todo `<select>` (19 campos). A lista aberta tem o estilo do sistema e funciona pelo teclado (setas, Enter, Esc, primeira letra).
+- **Data**: `<app-data>` no lugar de todo `<input type="date">` (13 campos). Dá para digitar dd/mm/aaaa (as barras entram sozinhas) ou escolher no calendário do sistema, com "Hoje" e "Limpar". `max` bloqueia dias futuros (data do pagamento).
+- **Checkbox**: caixa do sistema (azul quando marcada). Nas configurações que ligam/desligam algo ("Permitir saldo negativo", "Arredondar preços"), vira **chave** (`class="switch"`).
+- Arquivo (.xml, .pfx, .csv): o campo do navegador fica escondido atrás de um botão do sistema.
 
 ### Defeitos corrigidos no caminho
 - "Ajustar estoque" no detalhe do produto agora abre o Ajuste já com o produto.

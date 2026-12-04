@@ -50,11 +50,10 @@
                     }
                   </div>
                   @if (r.tipo === 'FORNECEDOR') {
-                    <form class="row" (submit)="$event.preventDefault(); adicionar('FORNECEDOR', forn)">
-                      <label class="input grow"><span class="sr-only">Fornecedor</span>
-                        <select #forn><option value="">Escolha um fornecedor…</option>
-                          @for (f of fornecedores.value()?.itens ?? []; track f.id) { <option [value]="f.id">{{ f.apelido || f.nome }}</option> }
-                        </select></label>
+                    <form class="row" (submit)="$event.preventDefault(); adicionarFornecedor()">
+                      <app-escolha class="grow" rotulo="Fornecedor" placeholder="Escolha um fornecedor…" [valor]="fornEscolhido()" (valorChange)="fornEscolhido.set($any($event) ?? '')">
+                        @for (f of fornecedores.value()?.itens ?? []; track f.id) { <app-opcao [valor]="f.id" [rotulo]="f.apelido || f.nome" /> }
+                      </app-escolha>
                       <button type="submit" class="btn sm">Adicionar</button>
                     </form>
                   } @else {

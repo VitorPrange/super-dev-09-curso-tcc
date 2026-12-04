@@ -10,12 +10,11 @@
         <button type="button" class="chip" role="radio" [class.on]="periodo() === p[0]" [attr.aria-checked]="periodo() === p[0]" (click)="escolher($any(p[0]))">{{ p[1] }}</button>
       }
     </div>
-    <label class="input white"><span class="small mut">De onde veio</span>
-      <select [value]="grupo()" (change)="grupo.set($any($event.target).value)">
-        <option value="">Tudo</option>
-        <option value="VENDAS">Só vendas</option>
-        <option value="CONTAS">Só contas pagas</option>
-      </select></label>
+    <app-escolha class="white" style="min-width:220px" rotulo="De onde veio" [valor]="grupo()" (valorChange)="grupo.set($any($event))">
+      <app-opcao valor="" rotulo="De onde veio: tudo" />
+      <app-opcao valor="VENDAS" rotulo="Só vendas" />
+      <app-opcao valor="CONTAS" rotulo="Só contas pagas" />
+    </app-escolha>
     @if (grupo() !== 'VENDAS') {
     <div class="chips" role="radiogroup" aria-label="Previsto">
       <button type="button" class="chip" role="radio" [class.on]="previsto()" [attr.aria-checked]="previsto()" (click)="previsto.set(true)">Realizado + previsto</button>
@@ -25,8 +24,8 @@
   </div>
   @if (periodo() === 'custom') {
     <div class="row">
-      <label class="input white"><span class="small mut">De</span><input type="date" [value]="de()" (change)="de.set($any($event.target).value)" /></label>
-      <label class="input white"><span class="small mut">Até</span><input type="date" [value]="ate()" (change)="ate.set($any($event.target).value)" /></label>
+      <app-data class="white" prefixo="De" [valor]="de()" (valorChange)="de.set($event)" />
+      <app-data class="white" prefixo="Até" [valor]="ate()" (valorChange)="ate.set($event)" />
     </div>
   }
   @if (fluxo.error()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>Não foi possível calcular o fluxo. Confira o período (no máximo um ano).</span></div> }

@@ -23,23 +23,19 @@
         <app-icon name="search" class="mut" />
         <input aria-label="Buscar produto" placeholder="Buscar por nome, código de barras ou código do fornecedor" [value]="busca()" (input)="buscar($any($event.target).value)" />
       </div>
-      <div class="input white" style="max-width: 220px">
-        <select aria-label="Categoria" (change)="escolherCategoria($any($event.target).value)">
-          <option value="">Categoria: todas</option>
-          @for (c of categorias(); track c.id) { <option [value]="c.id" [selected]="categoriaId() === c.id">{{ c.nome }}</option> }
-        </select>
-      </div>
-      <div class="input white" style="max-width: 220px">
-        <select aria-label="Ordenar" (change)="ordenar.set($any($event.target).value)">
-          <option value="nome">Ordenar: nome A–Z</option>
-          <option value="-nome">Nome Z–A</option>
-          <option value="estoque">Menor estoque</option>
-          <option value="-estoque">Maior estoque</option>
-          <option value="-preco">Maior preço</option>
-          <option value="preco">Menor preço</option>
-          <option value="-atualizado">Atualizados por último</option>
-        </select>
-      </div>
+      <app-escolha class="white" style="width:220px" rotulo="Categoria" [valor]="categoriaId() ?? ''" (valorChange)="escolherCategoria($any($event))">
+        <app-opcao valor="" rotulo="Categoria: todas" />
+        @for (c of categorias(); track c.id) { <app-opcao [valor]="c.id" [rotulo]="c.nome" /> }
+      </app-escolha>
+      <app-escolha class="white" style="width:220px" rotulo="Ordenar" [valor]="ordenar()" (valorChange)="ordenar.set($any($event))">
+        <app-opcao valor="nome" rotulo="Ordenar: nome A–Z" />
+        <app-opcao valor="-nome" rotulo="Nome Z–A" />
+        <app-opcao valor="estoque" rotulo="Menor estoque" />
+        <app-opcao valor="-estoque" rotulo="Maior estoque" />
+        <app-opcao valor="-preco" rotulo="Maior preço" />
+        <app-opcao valor="preco" rotulo="Menor preço" />
+        <app-opcao valor="-atualizado" rotulo="Atualizados por último" />
+      </app-escolha>
     </div>
     <div class="row sb">
       <div class="chips" role="group" aria-label="Filtros">

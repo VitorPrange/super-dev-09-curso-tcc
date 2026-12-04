@@ -80,7 +80,7 @@
             </div>
           </div>
           <div class="card p24">
-            <label class="row sb"><h2>Arredondar preços sugeridos</h2><input type="checkbox" [checked]="arredondarLigado()" (change)="arredondarLigado.set($any($event.target).checked)" /></label>
+            <label class="row sb"><h2>Arredondar preços sugeridos</h2><input type="checkbox" class="switch" [checked]="arredondarLigado()" (change)="arredondarLigado.set($any($event.target).checked)" /></label>
             <p class="small mut">Ligado, o preço sugerido já sai arredondado (ex.: R$ 109,85 vira R$ 109,90). Para outro final, use "Terminar em…" no item da nota (ex.: ,99 → R$ 109,99): ele sempre sobe, nunca baixa o preço. Preço digitado à mão fica como você digitou.</p>
             <table class="table" style="max-width:420px">
               <thead><tr><th>Centavos do preço calculado</th><th>Vira</th></tr></thead>

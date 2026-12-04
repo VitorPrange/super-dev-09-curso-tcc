@@ -21,18 +21,18 @@
 
   <div class="card">
     <div class="row" style="flex-wrap:wrap">
-      <label class="input white"><span class="sr-only">Situação</span>
-        <select [value]="situacao()" (change)="filtrar(situacao, $any($event.target).value)">
-          <option value="ABERTAS">Situação: em aberto</option><option value="ATRASADAS">Só atrasadas</option>
-          <option value="PAGAS">Pagas</option><option value="TODAS">Todas</option>
-        </select></label>
-      <label class="input white"><span class="sr-only">Fornecedor</span>
-        <select (change)="filtrar(fornecedor, +$any($event.target).value || null)">
-          <option value="">Fornecedor: todos</option>
-          @for (f of fornecedores.value()?.itens ?? []; track f.id) { <option [value]="f.id" [selected]="fornecedor() === f.id">{{ f.apelido || f.nome }}</option> }
-        </select></label>
-      <label class="input white"><span class="small mut">Vence de</span><input type="date" [value]="de()" (change)="filtrar(de, $any($event.target).value)" /></label>
-      <label class="input white"><span class="small mut">até</span><input type="date" [value]="ate()" (change)="filtrar(ate, $any($event.target).value)" /></label>
+      <app-escolha class="white" rotulo="Situação" [valor]="situacao()" (valorChange)="filtrar(situacao, $any($event))">
+        <app-opcao valor="ABERTAS" rotulo="Situação: em aberto" />
+        <app-opcao valor="ATRASADAS" rotulo="Só atrasadas" />
+        <app-opcao valor="PAGAS" rotulo="Pagas" />
+        <app-opcao valor="TODAS" rotulo="Todas" />
+      </app-escolha>
+      <app-escolha class="white" rotulo="Fornecedor" [valor]="fornecedor() ?? ''" (valorChange)="filtrar(fornecedor, $event === '' ? null : +$any($event))">
+        <app-opcao valor="" rotulo="Fornecedor: todos" />
+        @for (f of fornecedores.value()?.itens ?? []; track f.id) { <app-opcao [valor]="f.id" [rotulo]="f.apelido || f.nome" /> }
+      </app-escolha>
+      <app-data class="white" prefixo="Vence de" [valor]="de()" (valorChange)="filtrar(de, $event)" />
+      <app-data class="white" prefixo="Até" [valor]="ate()" (valorChange)="filtrar(ate, $event)" />
       <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar conta</span>
         <input placeholder="Fornecedor, nota ou descrição" [value]="busca()" (input)="filtrar(busca, $any($event.target).value)" /></label>
     </div>
@@ -94,7 +94,7 @@
       @if (c.valor_pago) { <p class="small">Valor da conta {{ reais(c.valor) }} · já pago {{ reais(c.valor_pago) }} · <strong>falta {{ reais(c.falta) }}</strong></p> }</div>
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
     <div class="grid-2">
-      <div class="field"><label for="pg-data">Data do pagamento</label><div class="input"><input id="pg-data" type="date" [max]="hoje" [value]="dataPg()" (change)="dataPg.set($any($event.target).value)" /></div></div>
+      <div class="field"><label for="pg-data">Data do pagamento</label><app-data idCampo="pg-data" [max]="hoje" [valor]="dataPg()" (valorChange)="dataPg.set($event)" /></div>
       <div class="field"><label for="pg-valor">Valor pago</label><div class="input"><span class="suf">R$</span><input id="pg-valor" inputmode="decimal" [value]="valorPg()" (input)="valorPg.set($any($event.target).value)" /></div></div>
     </div>
     @if (menorQueFalta()) {

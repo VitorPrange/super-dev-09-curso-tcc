@@ -5,6 +5,8 @@ import { RouterLink } from '@angular/router';
 import { reais } from '../../core/api';
 import { FinanceiroService, NOME_ORIGEM } from '../../core/financeiro';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
+import { Data } from '../../shared/data';
 import { Total } from '../../shared/total';
 import { AbasFinanceiro } from './abas';
 import { hojeIso } from './contas';
@@ -20,7 +22,7 @@ function somarDias(iso: string, dias: number): string {
 /** F3 — Fluxo de caixa: realizado (lançamentos) e previsto (contas em aberto). Gráfico feito só com CSS. */
 @Component({
   selector: 'app-fluxo',
-  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total],
+  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total, Escolha, Opcao, Data],
   templateUrl: './fluxo.html',
   styles: `
     .chart { display: flex; align-items: flex-end; gap: 4px; height: 220px; padding: 0 8px; border-bottom: 1px solid var(--line); }

@@ -7,6 +7,8 @@ import { Conta, FORMAS_CONTA, FiltroSituacao, FinanceiroService, FornecedoresSer
 import { numeroNota, paraCentavos } from '../../core/notas';
 import { FormaPagamento, NOME_FORMA } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
+import { Data } from '../../shared/data';
 import { Total } from '../../shared/total';
 import { AbasFinanceiro } from './abas';
 
@@ -44,7 +46,7 @@ export function valorCampo(centavos: number): string {
  */
 @Component({
   selector: 'app-contas',
-  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total],
+  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total, Escolha, Opcao, Data],
   templateUrl: './contas.html',
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
 })

@@ -215,7 +215,7 @@
           }
           @if (novaParcela(); as np) {
             <div class="row" style="flex-wrap:wrap">
-              <div class="field"><label for="venc">Vencimento</label><div class="input"><input id="venc" type="date" [value]="np.vencimento" (input)="novaParcela.set({ vencimento: $any($event.target).value, valor: np.valor })" /></div></div>
+              <div class="field"><label for="venc">Vencimento</label><app-data idCampo="venc" [valor]="np.vencimento" (valorChange)="novaParcela.set({ vencimento: $event, valor: np.valor })" /></div>
               <div class="field"><label for="valor-parc">Valor</label><div class="input"><span class="suf">R$</span><input id="valor-parc" inputmode="decimal" [value]="np.valor" (input)="novaParcela.set({ vencimento: np.vencimento, valor: $any($event.target).value })" /></div></div>
               <button type="button" class="btn sm primary" [disabled]="ocupado()" (click)="salvarParcela()">Adicionar</button>
               <button type="button" class="btn sm" (click)="novaParcela.set(null)">Cancelar</button>
@@ -277,11 +277,10 @@
       @let f = form();
       @if (pn.tipo === 'cadastrar') {
         <div class="field"><label for="n2-nome">Nome de exibição *</label><div class="input"><input id="n2-nome" [value]="f.nome" (input)="campo('nome', $any($event.target).value)" /></div><span class="hint">Veio da nota: "{{ pn.item.x_prod }}"</span></div>
-        <div class="field" [class.err]="!f.categoria_id"><label for="n2-cat">Categoria *</label><div class="input">
-          <select id="n2-cat" [value]="f.categoria_id" (change)="campo('categoria_id', $any($event.target).value)">
-            <option value="">Escolha uma categoria</option>
-            @for (c of categorias.value() ?? []; track c.id) { @if (c.ativa) { <option [value]="c.id">{{ c.nome }}</option> } }
-          </select></div>
+        <div class="field" [class.err]="!f.categoria_id"><label for="n2-cat">Categoria *</label>
+          <app-escolha idCampo="n2-cat" placeholder="Escolha uma categoria" [valor]="f.categoria_id" (valorChange)="campo('categoria_id', $event == null ? '' : '' + $event)">
+            @for (c of categorias.value() ?? []; track c.id) { @if (c.ativa) { <app-opcao [valor]="c.id" [rotulo]="c.nome" /> } }
+          </app-escolha>
           @if (!f.categoria_id) { <span class="hint">Escolha uma categoria para continuar.</span> }</div>
         <div class="grid-2">
           <div class="field"><span class="lbl">Unidade da nota</span><div class="input ro">{{ pn.item.u_com }}</div></div>
@@ -303,12 +302,12 @@
           <div class="col g4"><span class="mut">NCM</span><span>{{ pn.item.ncm ?? '—' }}</span></div>
           <div class="col g4"><span class="mut">Código no fornecedor</span><span>{{ pn.item.c_prod }}</span></div>
         </div>
-        <div class="field"><label for="n2-restrita">Venda restrita</label><div class="input">
-          <select id="n2-restrita" [value]="f.restrita_marca" (change)="campo('restrita_marca', $any($event.target).value)">
-            <option value="AUTO">Automático ({{ pn.item.restrita ? 'restrito: ' + pn.item.restrita_motivo : 'nenhuma regra bateu' }})</option>
-            <option value="RESTRITO">Restrito</option>
-            <option value="NAO_RESTRITO">Não restrito</option>
-          </select></div></div>
+        <div class="field"><label for="n2-restrita">Venda restrita</label>
+          <app-escolha idCampo="n2-restrita" [valor]="f.restrita_marca" (valorChange)="campo('restrita_marca', $any($event))">
+            <app-opcao valor="AUTO" [rotulo]="'Automático (' + (pn.item.restrita ? 'restrito: ' + pn.item.restrita_motivo : 'nenhuma regra bateu') + ')'" />
+            <app-opcao valor="RESTRITO" rotulo="Restrito" />
+            <app-opcao valor="NAO_RESTRITO" rotulo="Não restrito" />
+          </app-escolha></div>
         @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
       } @else {
         <label class="input focus"><app-icon name="search" class="mut" /><span class="sr-only">Buscar produto</span>

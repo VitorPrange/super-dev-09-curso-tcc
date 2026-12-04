@@ -6,6 +6,7 @@ import { API_URL, mensagemDeErro } from '../../core/api';
 import { AuthService } from '../../core/auth';
 import { formatarCnpj } from '../../core/financeiro';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
 import { ConfigNav } from './config-nav';
 
 interface Loja {
@@ -19,7 +20,7 @@ interface Loja {
 /** C1 — Loja e conta. */
 @Component({
   selector: 'app-cfg-loja',
-  imports: [Icon, ConfigNav],
+  imports: [Icon, ConfigNav, Escolha, Opcao],
   template: `
 <div class="page">
   <div class="page-head"><div class="grow"><h1>Loja e conta</h1><p>Dados da loja, que conferem as notas, e do seu usuário.</p></div></div>
@@ -38,10 +39,10 @@ interface Loja {
           <div class="field"><label for="l-contato">Telefone / WhatsApp</label><div class="input"><input id="l-contato" maxlength="120" [value]="contato()" (input)="contato.set($any($event.target).value)" /></div></div>
         </div>
         <div class="field"><label for="l-end">Endereço</label><div class="input"><input id="l-end" maxlength="255" placeholder="Rua, número, bairro, cidade" [value]="endereco()" (input)="endereco.set($any($event.target).value)" /></div></div>
-        <div class="field"><label for="l-uf">Estado</label><div class="input"><select id="l-uf" [value]="uf()" (change)="uf.set($any($event.target).value)">
-          <option value="">Escolha…</option>
-          @for (u of ufs; track u) { <option [value]="u">{{ u }}</option> }
-        </select></div>
+        <div class="field"><label for="l-uf">Estado</label><app-escolha idCampo="l-uf" [valor]="uf()" (valorChange)="uf.set($any($event))">
+          <app-opcao valor="" rotulo="Escolha…" />
+          @for (u of ufs; track u) { <app-opcao [valor]="u" [rotulo]="u" /> }
+        </app-escolha>
           <span class="small mut">Usado quando o sistema busca as notas no site do governo.</span></div>
       </div>
       <div class="card p24">

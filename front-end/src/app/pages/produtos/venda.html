@@ -166,10 +166,10 @@
       </div>
     </div>
     @if (forma() === 'CREDITO') {
-      <div class="field"><label for="parcelas-venda">Parcelas no cartão</label><div class="input">
-        <select id="parcelas-venda" (change)="parcelas.set(+$any($event.target).value)">
-          @for (n of opcoesParcelas; track n) { <option [value]="n" [selected]="parcelas() === n">{{ n === 1 ? 'À vista (1x)' : n + 'x' }}</option> }
-        </select></div></div>
+      <div class="field"><label for="parcelas-venda">Parcelas no cartão</label>
+        <app-escolha idCampo="parcelas-venda" [valor]="parcelas()" (valorChange)="parcelas.set(+$any($event))">
+          @for (n of opcoesParcelas; track n) { <app-opcao [valor]="n" [rotulo]="n === 1 ? 'À vista (1x)' : n + 'x'" /> }
+        </app-escolha></div>
     }
   }
   <div class="field"><label for="obs-venda">Cliente ou observação (opcional)</label><div class="input"><input id="obs-venda" maxlength="300" placeholder="Ex.: seu Luiz" [value]="observacao()" (input)="observacao.set($any($event.target).value)" /></div>

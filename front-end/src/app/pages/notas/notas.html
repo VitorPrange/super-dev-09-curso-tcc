@@ -29,17 +29,14 @@
         <app-icon name="search" class="mut" />
         <input aria-label="Buscar nota" placeholder="Buscar por fornecedor, número ou chave de acesso" [value]="busca()" (input)="mudar('busca', $any($event.target).value)" />
       </div>
-      <label class="input white"><span class="small mut">De</span><input type="date" [value]="de()" (change)="mudar('de', $any($event.target).value)" /></label>
-      <label class="input white"><span class="small mut">Até</span><input type="date" [value]="ate()" (change)="mudar('ate', $any($event.target).value)" /></label>
+      <app-escolha class="white" style="min-width:230px" rotulo="Estado da nota" [valor]="chip()" (valorChange)="escolher($any($event))">
+        @for (c of chips; track c.valor) {
+          <app-opcao [valor]="c.valor" [rotulo]="(c.valor === 'TODAS' ? 'Estado: todas' : c.nome) + (contagem(c.valor) !== null ? ' (' + contagem(c.valor) + ')' : '')" />
+        }
+      </app-escolha>
+      <app-data class="white" prefixo="De" [valor]="de()" (valorChange)="mudar('de', $event)" />
+      <app-data class="white" prefixo="Até" [valor]="ate()" (valorChange)="mudar('ate', $event)" />
       @if (temFiltro()) { <button type="button" class="btn ghost" (click)="limpar()">Limpar filtros</button> }
-    </div>
-
-    <div class="chips" role="group" aria-label="Estado da nota">
-      @for (c of chips; track c.valor) {
-        <button type="button" class="chip" [class.on]="chip() === c.valor" (click)="escolher(c.valor)">
-          {{ c.nome }}@if (contagem(c.valor) !== null) { · {{ contagem(c.valor) }} }
-        </button>
-      }
     </div>
 
     @if (erro(); as msg) {

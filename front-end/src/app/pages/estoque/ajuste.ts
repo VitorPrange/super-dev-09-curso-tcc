@@ -5,6 +5,7 @@ import { ProdutoLinha, ProdutosService } from '../../core/produtos';
 import { EstoqueService, MOTIVOS_AJUSTE } from '../../core/vendas';
 import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
 import { AbasEstoque } from './abas';
 
 interface Linha {
@@ -16,7 +17,7 @@ interface Linha {
 /** P5 — Ajuste de estoque (contagem). Também é a entrada de estoque no modo "Manual". */
 @Component({
   selector: 'app-ajuste',
-  imports: [Icon, AbasEstoque, BuscaProduto],
+  imports: [Icon, AbasEstoque, BuscaProduto, Escolha, Opcao],
   template: `
 <div class="page">
   <div class="page-head">
@@ -40,10 +41,9 @@ interface Linha {
                 <input inputmode="decimal" [value]="l.contado ?? ''" (input)="contar(i, $any($event.target).value)" /></label></td>
               <td class="r strong" [class.ok]="d > 0" [class.red]="d < 0" [class.mut]="!d">{{ d > 0 ? '+' : d < 0 ? '−' : '' }}{{ abs(d) }}</td>
               <td>@if (d) {
-                <label class="input" style="width:150px;height:36px"><span class="sr-only">Motivo</span>
-                  <select [value]="l.motivo" (change)="motivo(i, $any($event.target).value)">
-                    @for (m of motivos; track m) { <option [value]="m">{{ m }}</option> }
-                  </select></label>
+                <app-escolha style="width:170px" [compacto]="true" [rotulo]="'Motivo de ' + l.produto.nome" [valor]="l.motivo" (valorChange)="motivo(i, $any($event))">
+                    @for (m of motivos; track m) { <app-opcao [valor]="m" [rotulo]="m" /> }
+                  </app-escolha>
               } @else { <span class="mut">—</span> }</td>
               <td class="menu-cell"><button type="button" class="icon-btn" [attr.aria-label]="'Remover ' + l.produto.nome" (click)="remover(i)"><app-icon name="x" [size]="16" /></button></td>
             </tr>
@@ -58,7 +58,7 @@ interface Linha {
       <h2>Resumo</h2>
       <div class="kv"><span>Produtos contados</span><span>{{ linhas().length }}</span></div>
       <div class="kv"><span>Com diferença</span><span>{{ comDiferenca().length }}</span></div>
-      <div class="kv"><span>Entradas</span><span class="acc">+{{ entradas() }}</span></div>
+      <div class="kv"><span>Entradas</span><span class="ok">+{{ entradas() }}</span></div>
       <div class="kv"><span>Saídas</span><span class="red">−{{ saidas() }}</span></div>
       <div class="divider"></div>
       @if (linhas().length && !comDiferenca().length) { <p class="mut">Nada a ajustar: a contagem bate com o sistema.</p> }

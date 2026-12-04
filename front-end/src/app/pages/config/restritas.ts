@@ -6,6 +6,7 @@ import { API_URL, mensagemDeErro } from '../../core/api';
 import { FornecedoresService } from '../../core/financeiro';
 import { Categoria } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
 import { ConfigNav } from './config-nav';
 
 type TipoRegra = 'NCM' | 'CATEGORIA' | 'LISTA' | 'PALAVRA' | 'FORNECEDOR';
@@ -40,7 +41,7 @@ const INFO: Record<TipoRegra, { nome: string; precisao: string; classe: string; 
 /** C8 — Vendas restritas: regras automáticas (liga/desliga) + marca manual que sempre vence. */
 @Component({
   selector: 'app-cfg-restritas',
-  imports: [Icon, ConfigNav],
+  imports: [Icon, ConfigNav, Escolha, Opcao],
   styles: `button.toggle { border: 0; cursor: pointer; } button.chip { font: inherit; cursor: pointer; }`,
   templateUrl: './restritas.html',
 })
@@ -92,7 +93,16 @@ export class CfgRestritas {
     this.executar(this.http.put<Restritas>(`${this.url}/opcoes`, o), 'Regras salvas.', () => this.salvando.set(false));
   }
 
-  adicionar(tipo: TipoRegra, campo: HTMLInputElement | HTMLSelectElement): void {
+  /** Fornecedor escolhido na regra "Fornecedor", antes de clicar em Adicionar. */
+  readonly fornEscolhido = signal<string | number>('');
+
+  adicionarFornecedor(): void {
+    const valor = String(this.fornEscolhido());
+    if (!valor) return;
+    this.executar(this.http.post<Restritas>(`${this.url}/valores`, { tipo: 'FORNECEDOR', valor }), null, () => this.fornEscolhido.set(''));
+  }
+
+  adicionar(tipo: TipoRegra, campo: HTMLInputElement): void {
     const valor = campo.value.trim();
     if (!valor) return;
     this.executar(this.http.post<Restritas>(`${this.url}/valores`, { tipo, valor }), null, () => (campo.value = ''));

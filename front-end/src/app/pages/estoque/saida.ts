@@ -6,6 +6,7 @@ import { ProdutoLinha } from '../../core/produtos';
 import { EstoqueService, MOTIVOS_SAIDA } from '../../core/vendas';
 import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
 import { AbasEstoque } from './abas';
 
 interface Linha {
@@ -18,7 +19,7 @@ interface Linha {
 /** P6 — Saída manual: perda, uso interno, devolução ao fornecedor (venda é pela P7). */
 @Component({
   selector: 'app-saida',
-  imports: [RouterLink, Icon, AbasEstoque, BuscaProduto],
+  imports: [RouterLink, Icon, AbasEstoque, BuscaProduto, Escolha, Opcao],
   template: `
 <div class="page">
   <div class="page-head">
@@ -39,10 +40,9 @@ interface Linha {
               @if (falta) { <div class="small red mt8">Saldo insuficiente: {{ l.produto.estoque_atual }} em estoque</div> }</td>
             <td><label class="input" [class.err]="falta" style="width:100px;height:36px"><span class="sr-only">Quantidade</span>
               <input inputmode="decimal" [value]="l.quantidade" (input)="mudar(i, 'quantidade', $any($event.target).value)" /></label></td>
-            <td><label class="input" style="width:200px;height:36px"><span class="sr-only">Tipo</span>
-              <select [value]="l.motivo" (change)="mudar(i, 'motivo', $any($event.target).value)">
-                @for (m of motivos; track m) { <option [value]="m">{{ m }}</option> }
-              </select></label></td>
+            <td><app-escolha style="width:200px" [compacto]="true" [rotulo]="'Tipo de saída de ' + l.produto.nome" [valor]="l.motivo" (valorChange)="mudar(i, 'motivo', $any($event))">
+                @for (m of motivos; track m) { <app-opcao [valor]="m" [rotulo]="m" /> }
+              </app-escolha></td>
             <td><label class="input" style="height:36px"><span class="sr-only">Observação</span>
               <input placeholder="Opcional" maxlength="300" [value]="l.observacao" (input)="mudar(i, 'observacao', $any($event.target).value)" /></label></td>
             <td class="menu-cell"><button type="button" class="icon-btn" [attr.aria-label]="'Remover ' + l.produto.nome" (click)="remover(i)"><app-icon name="x" [size]="16" /></button></td>

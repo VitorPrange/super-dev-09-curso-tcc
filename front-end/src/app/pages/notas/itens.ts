@@ -7,6 +7,7 @@ import { mensagemDeErro, reais } from '../../core/api';
 import { EstadoItem, ItemAnalise, RevisaoService, arredondar, numeroNota, paraCentavos } from '../../core/notas';
 import { PrecosService } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
 import { Steps } from '../../shared/steps';
 
 type Modal = { tipo: 'preco' | 'margem' | 'travar'; item: ItemAnalise } | null;
@@ -22,7 +23,7 @@ const NOME_ESTADO: Record<EstadoItem, string> = {
 /** Etapa 2 — Entenda os itens da nota (dados da API), com o menu ⋯ (N8) e os itens ocultos (N11). */
 @Component({
   selector: 'app-nota-itens',
-  imports: [RouterLink, Icon, Steps, DatePipe],
+  imports: [RouterLink, Icon, Steps, DatePipe, Escolha, Opcao],
   templateUrl: './itens.html',
   styles: `.menu-pop { right: 8px; top: 40px; width: 300px; text-align: left; z-index: 5; } .menu-pop.up { top: auto; bottom: 40px; } .sub { padding-left: 34px; } .sub .item { padding: 6px 10px; } .popover button.item { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; } .link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; } .lateral { position: fixed; right: 0; top: 0; bottom: 0; width: min(640px, 100%); background: var(--surface); box-shadow: -8px 0 24px rgba(0,0,0,.12); padding: 24px; overflow: auto; z-index: 20; display: flex; flex-direction: column; gap: 16px; }`,
 })

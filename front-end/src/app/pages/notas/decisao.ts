@@ -17,6 +17,8 @@ import {
 } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
+import { Data } from '../../shared/data';
 import { Steps } from '../../shared/steps';
 
 type Painel = { tipo: 'cadastrar' | 'vincular'; item: ItemDecisao } | null;
@@ -34,7 +36,7 @@ interface FormCadastro {
 /** Etapa 3 — Você decide o que vai mudar (Dec-1 a Dec-11, N2, N7), ligada à API. */
 @Component({
   selector: 'app-nota-decisao',
-  imports: [RouterLink, Icon, Steps, DatePipe],
+  imports: [RouterLink, Icon, Steps, DatePipe, Escolha, Opcao, Data],
   templateUrl: './decisao.html',
   styles: `
     .dec { border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }

@@ -6,6 +6,8 @@ import { mensagemDeErro } from '../../core/api';
 import { hojeArquivo, salvarArquivo } from '../../core/produtos';
 import { EstoqueService, Movimento, NOME_MOVIMENTO, TipoMovimento } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
+import { Data } from '../../shared/data';
 import { AbasEstoque } from './abas';
 
 const COR: Record<TipoMovimento, string> = {
@@ -15,7 +17,7 @@ const COR: Record<TipoMovimento, string> = {
 /** P4 — Movimentações de estoque. Nunca são editadas nem apagadas. */
 @Component({
   selector: 'app-movimentacoes',
-  imports: [RouterLink, Icon, DatePipe, AbasEstoque],
+  imports: [RouterLink, Icon, DatePipe, AbasEstoque, Escolha, Opcao, Data],
   template: `
 <div class="page">
   <div class="page-head">
@@ -26,15 +28,14 @@ const COR: Record<TipoMovimento, string> = {
   @if (erroExportar(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   <div class="card">
     <div class="row" style="flex-wrap:wrap">
-      <label class="input white"><span class="small mut">De</span><input type="date" [value]="de()" (change)="mudar(de, $any($event.target).value)" /></label>
-      <label class="input white"><span class="small mut">Até</span><input type="date" [value]="ate()" (change)="mudar(ate, $any($event.target).value)" /></label>
+      <app-data class="white" prefixo="De" [valor]="de()" (valorChange)="mudar(de, $event)" />
+      <app-data class="white" prefixo="Até" [valor]="ate()" (valorChange)="mudar(ate, $event)" />
       <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Filtrar por produto</span>
         <input placeholder="Filtrar por produto" [value]="busca()" (input)="mudar(busca, $any($event.target).value)" /></label>
-      <label class="input white"><span class="sr-only">Tipo</span>
-        <select [value]="tipo()" (change)="mudar(tipo, $any($event.target).value)">
-          <option value="">Tipo: todos</option>
-          @for (t of tipos; track t) { <option [value]="t">{{ nome[t] }}</option> }
-        </select></label>
+      <app-escolha class="white" rotulo="Tipo" [valor]="tipo()" (valorChange)="mudar(tipo, $any($event))">
+        <app-opcao valor="" rotulo="Tipo: todos" />
+        @for (t of tipos; track t) { <app-opcao [valor]="t" [rotulo]="nome[t]" /> }
+      </app-escolha>
       @if (produto_id()) { <a class="btn sm" routerLink="/estoque/movimentacoes">Todos os produtos</a> }
     </div>
     <table class="table">

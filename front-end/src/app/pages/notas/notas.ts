@@ -6,6 +6,8 @@ import { mensagemDeErro, reais } from '../../core/api';
 import { EstadoNota, FiltroNotas, NOME_ESTADO, NotaLinha, NotasService, numeroNota } from '../../core/notas';
 import { SefazService } from '../../core/sefaz';
 import { Icon } from '../../shared/icon';
+import { Escolha, Opcao } from '../../shared/escolha';
+import { Data } from '../../shared/data';
 import { Total } from '../../shared/total';
 
 type Chip = EstadoNota | 'TODAS' | 'PENDENTES' | 'MANIFESTACAO';
@@ -16,7 +18,7 @@ type Chip = EstadoNota | 'TODAS' | 'PENDENTES' | 'MANIFESTACAO';
  */
 @Component({
   selector: 'app-notas',
-  imports: [RouterLink, Icon, DatePipe, Total],
+  imports: [RouterLink, Icon, DatePipe, Total, Escolha, Opcao, Data],
   templateUrl: './notas.html',
 })
 export class Notas {

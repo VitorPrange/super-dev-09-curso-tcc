@@ -16,17 +16,16 @@
         <h2>Identificação</h2>
         <div class="field"><label for="p-nome">Nome *</label><div class="input"><input id="p-nome" maxlength="120" placeholder="Ex.: Ração bovina 25 kg" [value]="nome()" (input)="nome.set($any($event.target).value)" /></div></div>
         <div class="grid-2">
-          <div class="field"><label for="p-cat">Categoria *</label><div class="input">
-            <select id="p-cat" (change)="categoria.set(+$any($event.target).value || null)">
-              <option value="" [selected]="!categoria()">Escolha</option>
-              @for (c of categorias.value() ?? []; track c.id) { @if (c.ativa || c.id === categoria()) { <option [value]="c.id" [selected]="c.id === categoria()">{{ c.nome }}</option> } }
-            </select></div>
+          <div class="field"><label for="p-cat">Categoria *</label>
+            <app-escolha idCampo="p-cat" placeholder="Escolha a categoria" [valor]="categoria()" (valorChange)="categoria.set(+$any($event) || null)">
+              @for (c of categorias.value() ?? []; track c.id) { @if (c.ativa || c.id === categoria()) { <app-opcao [valor]="c.id" [rotulo]="c.nome" /> } }
+            </app-escolha>
             @if (categorias.value()?.length === 0) { <span class="hint">Nenhuma categoria ainda: crie em <a class="acc" routerLink="/configuracoes/categorias">Configurações</a>.</span> }</div>
-          <div class="field"><label for="p-un">Unidade de venda *</label><div class="input">
-            <select id="p-un" (change)="unidade.set($any($event.target).value)">
-              @for (u of unidades; track u) { <option [value]="u" [selected]="u === unidade()">{{ u }}</option> }
-              @if (!unidades.includes(unidade())) { <option [value]="unidade()" selected>{{ unidade() }}</option> }
-            </select></div></div>
+          <div class="field"><label for="p-un">Unidade de venda *</label>
+            <app-escolha idCampo="p-un" [valor]="unidade()" (valorChange)="unidade.set($any($event))">
+              @for (u of unidades; track u) { <app-opcao [valor]="u" [rotulo]="u" /> }
+              @if (!unidades.includes(unidade())) { <app-opcao [valor]="unidade()" [rotulo]="unidade()" /> }
+            </app-escolha></div>
         </div>
         <div class="grid-2">
           <div class="field" [class.err]="erroCodigo()">

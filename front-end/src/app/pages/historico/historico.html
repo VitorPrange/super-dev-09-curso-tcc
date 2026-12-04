@@ -4,13 +4,12 @@
   </div>
   <div class="card">
     <div class="row" style="flex-wrap:wrap">
-      <label class="input white"><span class="small mut">De</span><input type="date" [value]="de()" (change)="filtrar('de', $any($event.target).value)" /></label>
-      <label class="input white"><span class="small mut">Até</span><input type="date" [value]="ate()" (change)="filtrar('ate', $any($event.target).value)" /></label>
-      <label class="input white"><span class="sr-only">Tipo</span>
-        <select [value]="tipo()" (change)="filtrar('tipo', $any($event.target).value)">
-          <option value="">Tipo: todos</option>
-          @for (t of tipos; track t.valor) { <option [value]="t.valor">{{ t.nome }}</option> }
-        </select></label>
+      <app-data class="white" prefixo="De" [valor]="de()" (valorChange)="filtrar('de', $event)" />
+      <app-data class="white" prefixo="Até" [valor]="ate()" (valorChange)="filtrar('ate', $event)" />
+      <app-escolha class="white" rotulo="Tipo" [valor]="tipo()" (valorChange)="filtrar('tipo', $any($event))">
+        <app-opcao valor="" rotulo="Tipo: todos" />
+        @for (t of tipos; track t.valor) { <app-opcao [valor]="t.valor" [rotulo]="t.nome" /> }
+      </app-escolha>
       <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar</span>
         <input placeholder="Buscar por cliente, produto, nota ou fornecedor" [value]="busca()" (input)="filtrar('busca', $any($event.target).value)" /></label>
     </div>
