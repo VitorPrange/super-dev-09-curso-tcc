@@ -122,6 +122,7 @@ class ProdutoDetalhe(ProdutoLinha):
     restrita_motivo: str | None
     criado_em: datetime
     movimentos: list[MovimentoSaida]  # últimas 10
+    saidas_30_dias: Qtd  # venda + saída manual + perda − estornos, últimos 30 dias
     historico_precos: list[PrecoHistoricoSaida]
     fornecedores: list[VinculoSaida]
 

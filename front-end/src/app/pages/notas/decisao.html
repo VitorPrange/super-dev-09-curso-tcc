@@ -1,7 +1,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow"><h1>Você decide o que vai mudar</h1><p>Escolha item por item. Nada é aplicado até você confirmar.</p></div>
-    <a class="btn" [routerLink]="['/notas', id(), 'itens']"><app-icon name="arrow-left" />Voltar aos itens</a>
+    <a class="btn" [routerLink]="['/notas', id(), 'itens']"><app-icon name="arrow-left" />Itens da nota</a>
   </div>
   <app-steps [atual]="3" />
   @if (nota.value()?.cancelada_em; as c) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ c ? ' em ' + (c | date: 'dd/MM/yyyy') : '' }}. O PAM não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
@@ -12,10 +12,10 @@
       <button type="button" class="btn sm" [disabled]="aplicando()" (click)="aplicar()">Tentar de novo</button></div>
   }
   @if (dados.error()) {
-    <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ dados.error() ? 'Esta nota não está aguardando aprovação ou não foi encontrada.' : '' }}</span></div>
+    <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ dados.error() ? 'Esta nota não está aguardando aprovação ou não foi encontrada.' : '' }}</span></div>
   }
   @if (erro() && !painel()) {
-    <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div>
+    <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div>
   }
 
   @if (dados.value(); as d) {
@@ -23,7 +23,7 @@
     <div class="card">
       <div class="row sb">
         <div class="col g4">
-          <span class="strong">NF-e {{ numeroNota(nota.value()?.numero ?? null) }} • {{ nota.value()?.fornecedor_nome ?? '—' }}</span>
+          <span class="strong">NF-e {{ numeroNota(nota.value()?.numero ?? null) }} · {{ nota.value()?.fornecedor_nome ?? '—' }}</span>
           <span class="small mut">Margem desta nota vale só para ela. Margens individuais e preços travados continuam valendo por cima.</span>
           @if (d.rascunho_salvo_em) { <span class="small mut">Escolhas salvas automaticamente · última em {{ d.rascunho_salvo_em | date: "dd/MM 'às' HH:mm" }}</span> }
         </div>
@@ -52,7 +52,7 @@
                   <span class="small mut">
                     {{ i.q_com }} {{ i.u_com }} · custo {{ reais(i.custo_unitario * 100) }}
                     @if (i.decisao === 'VINCULAR' && i.produto) {
-                      · vinculado a <span class="strong" style="color:var(--ink)">{{ i.produto.nome }}</span> (fator {{ i.fator }})
+                      · vinculado a <span class="strong">{{ i.produto.nome }}</span> (fator {{ i.fator }})
                     } @else if (i.decisao === 'CADASTRAR') {
                       → sugerido <span class="acc">{{ reais(i.preco_proposto) }}</span>
                     }
@@ -260,7 +260,7 @@
       </div>
     </div>
   } @else if (dados.isLoading()) {
-    <div class="empty"><span class="ico"><app-icon name="refresh" [size]="30" /></span><h3 style="color:var(--ink)">Carregando a nota…</h3></div>
+    <div class="empty"><span class="ico"><app-icon name="refresh" [size]="30" /></span><h3>Carregando a nota…</h3></div>
   }
 </div>
 
@@ -309,7 +309,7 @@
             <option value="RESTRITO">Restrito</option>
             <option value="NAO_RESTRITO">Não restrito</option>
           </select></div></div>
-        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
       } @else {
         <label class="input focus"><app-icon name="search" class="mut" /><span class="sr-only">Buscar produto</span>
           <input placeholder="Buscar por nome ou código (mín. 2 letras)" [value]="busca()" (input)="busca.set($any($event.target).value)" /></label>
@@ -323,7 +323,7 @@
         }
         <div class="field"><label for="n2-fator-v">Fator de conversão</label><div class="input"><input id="n2-fator-v" inputmode="decimal" [value]="f.fator" (input)="campo('fator', $any($event.target).value)" /></div><span class="hint">Quantas unidades de venda vêm em 1 unidade da nota?</span></div>
         <div class="alert ok"><app-icon name="link" /><span>As próximas notas de {{ nota.value()?.fornecedor_nome ?? 'deste fornecedor' }} com o código <span class="strong">{{ pn.item.c_prod }}</span> serão reconhecidas automaticamente.</span></div>
-        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
       }
     </div>
     <div class="panel-foot"><button type="button" class="btn" (click)="painel.set(null)">Cancelar</button>

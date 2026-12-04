@@ -4,12 +4,13 @@
       <div class="grow">
         <div class="row g8"><h1>{{ p.nome }}</h1>
           @switch (p.situacao_estoque) { @case ('BAIXO') { <span class="badge amb">Baixo estoque</span> } @case ('SEM') { <span class="badge red">Sem estoque</span> } }
-          @if (!p.ativo) { <span class="badge neu">Inativo</span> }
-          @if (p.restrita) { <span class="badge red"><app-icon name="shield" [size]="12" />Venda restrita</span> }</div>
+          @if (!p.ativo) { <span class="badge neu">Desativado</span> }
+          @if (p.restrita) { <span class="badge red"><app-icon name="shield" [size]="13" />Venda restrita</span> }</div>
         <p>{{ p.categoria.nome }} · {{ p.unidade_venda }}{{ p.codigo_barras ? ' · código de barras ' + p.codigo_barras : ' · sem código de barras' }}</p>
       </div>
       <div class="col g4 right"><span class="small mut">Preço atual</span><span class="num">{{ reais(p.preco_venda) }}</span></div>
-      <a class="btn" routerLink="/estoque/ajuste">Ajustar estoque</a>
+      <a class="btn" routerLink="/produtos"><app-icon name="arrow-left" />Catálogo</a>
+      <a class="btn" routerLink="/estoque/ajuste" [queryParams]="{ produto: p.id }">Ajustar estoque</a>
       <a class="btn primary" [routerLink]="['/produtos', p.id, 'editar']"><app-icon name="edit" [size]="16" />Editar</a>
     </div>
 
@@ -23,18 +24,20 @@
     @switch (estado()) {
       @case ('estoque') {
         <div class="totals">
-          <div class="card metric"><span class="small mut">Saldo atual</span><span class="num" [class.amb]="p.situacao_estoque === 'BAIXO'" [class.red]="p.situacao_estoque === 'SEM'">{{ p.estoque_atual }} {{ p.unidade_venda }}</span></div>
-          <div class="card metric"><span class="small mut">Estoque mínimo</span><span class="num">{{ p.estoque_minimo }} {{ p.unidade_venda }}</span></div>
-          <div class="card metric"><span class="small mut">Saídas nas últimas movimentações</span><span class="num">{{ saidas() }} {{ p.unidade_venda }}</span><span class="small mut">últimas 10 movimentações</span></div>
+          <div appTotal rotulo="Saldo atual" icone="package" [tom]="p.situacao_estoque === 'NORMAL' ? 'acc' : p.situacao_estoque === 'SEM' ? 'red' : 'amb'"
+            [tomValor]="p.situacao_estoque === 'BAIXO' ? 'amb' : p.situacao_estoque === 'SEM' ? 'red' : null" [valor]="p.estoque_atual + ' ' + p.unidade_venda"></div>
+          <div appTotal rotulo="Estoque mínimo" icone="alert" tom="amb" [valor]="p.estoque_minimo + ' ' + p.unidade_venda" legenda="Abaixo disso, vira aviso"></div>
+          <a appTotal routerLink="/estoque/movimentacoes" [queryParams]="{ produto_id: p.id, desde: desde30 }" rotulo="Saídas nos últimos 30 dias" icone="arrow-up" tom="red"
+            [valor]="p.saidas_30_dias + ' ' + p.unidade_venda" legenda="Vendas, perdas e saídas manuais"></a>
         </div>
         <div class="card">
-          <div class="row sb"><h2>Últimas movimentações</h2><a class="small acc" routerLink="/estoque/movimentacoes" [queryParams]="{ produto: p.id }">Ver todas →</a></div>
+          <div class="row sb"><h2>Últimas movimentações</h2><a class="small acc" routerLink="/estoque/movimentacoes" [queryParams]="{ produto_id: p.id }">Ver todas →</a></div>
           <table class="table">
             <thead><tr><th>Data</th><th>Tipo</th><th class="r">Quantidade</th><th class="r">Saldo após</th><th>Origem</th></tr></thead>
             <tbody>
               @for (m of p.movimentos; track m.id) {
-                <tr><td>{{ m.em | date: "dd/MM · HH:mm" }}</td><td>{{ nomeMovimento(m.tipo) }}</td>
-                  <td class="r" [class.acc]="m.quantidade > 0" [class.red]="m.quantidade < 0">{{ m.quantidade > 0 ? '+' : '' }}{{ m.quantidade }}</td>
+                <tr><td>{{ m.em | date: 'dd/MM/yyyy HH:mm' }}</td><td>{{ nomeMovimento(m.tipo) }}</td>
+                  <td class="r strong" [class.ok]="m.quantidade > 0" [class.red]="m.quantidade < 0">{{ m.quantidade > 0 ? '+' : m.quantidade < 0 ? '−' : '' }}{{ abs(m.quantidade) }}</td>
                   <td class="r">{{ m.saldo_apos }}</td>
                   <td>@if (m.nota_id) { <a class="acc" [routerLink]="['/notas', m.nota_id]">Nota</a> } @else if (m.venda_id) { <a class="acc" routerLink="/venda">Venda</a> } @else { {{ m.motivo ?? m.observacao ?? '—' }} }</td></tr>
               } @empty { <tr><td colspan="5" class="mut">Nenhuma movimentação ainda.</td></tr> }
@@ -82,7 +85,7 @@
             <div class="kv"><span>NCM</span><span>{{ p.ncm ?? '—' }}</span></div>
             <div class="kv"><span>Estoque mínimo</span><span>{{ p.estoque_minimo }}</span></div>
             <div class="kv"><span>Último custo</span><span>{{ custo(p.ultimo_custo) }}</span></div>
-            <div class="kv"><span>Situação</span><span [class.acc]="p.ativo">{{ p.ativo ? 'Ativo' : 'Inativo' }}</span></div>
+            <div class="kv"><span>Situação</span><span [class.ok]="p.ativo">{{ p.ativo ? 'Ativo' : 'Desativado' }}</span></div>
             <div class="kv"><span>Criado em</span><span>{{ p.criado_em | date: 'dd/MM/yyyy' }}</span></div>
             @if (p.observacoes) { <p class="small mut">{{ p.observacoes }}</p> }
           </div>
@@ -96,7 +99,7 @@
       }
     }
   } @else if (produto.error()) {
-    <div class="empty"><h3 style="color:var(--ink)">Produto não encontrado</h3><a class="btn" routerLink="/produtos">Voltar ao catálogo</a></div>
+    <div class="empty"><h3>Produto não encontrado</h3><a class="btn" routerLink="/produtos">Voltar ao catálogo</a></div>
   } @else {
     <p class="mut">Carregando…</p>
   }

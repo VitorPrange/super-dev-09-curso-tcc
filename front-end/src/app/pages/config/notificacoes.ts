@@ -14,12 +14,12 @@ interface Aviso { tipo: string; nome: string; ligado: boolean }
   styles: `button.toggle { border: 0; cursor: pointer; }`,
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Notificações</h1><p>Quais avisos aparecem no sino.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
-      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24">
         <h2>Avisos no sino</h2>
         <p class="small mut">Desligar um aviso só tira ele do sino. A informação continua nas telas (Notas, Produtos, Financeiro).</p>

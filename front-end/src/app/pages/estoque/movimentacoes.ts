@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
@@ -23,13 +23,13 @@ const COR: Record<TipoMovimento, string> = {
     <button class="btn" type="button" [disabled]="exportando()" (click)="exportar()"><app-icon name="download" />{{ exportando() ? 'Gerando…' : 'Exportar planilha' }}</button>
   </div>
   <app-abas-estoque atual="mov" />
-  @if (erroExportar(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (erroExportar(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   <div class="card">
     <div class="row" style="flex-wrap:wrap">
       <label class="input white"><span class="small mut">De</span><input type="date" [value]="de()" (change)="mudar(de, $any($event.target).value)" /></label>
       <label class="input white"><span class="small mut">Até</span><input type="date" [value]="ate()" (change)="mudar(ate, $any($event.target).value)" /></label>
       <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Filtrar por produto</span>
-        <input placeholder="Filtrar por produto" [value]="busca()" (change)="mudar(busca, $any($event.target).value)" /></label>
+        <input placeholder="Filtrar por produto" [value]="busca()" (input)="mudar(busca, $any($event.target).value)" /></label>
       <label class="input white"><span class="sr-only">Tipo</span>
         <select [value]="tipo()" (change)="mudar(tipo, $any($event.target).value)">
           <option value="">Tipo: todos</option>
@@ -53,7 +53,7 @@ const COR: Record<TipoMovimento, string> = {
             <td class="mut">{{ origem(m) }}</td>
           </tr>
         } @empty {
-          <tr><td colspan="7" class="mut">Nenhuma movimentação encontrada.</td></tr>
+          <tr><td colspan="7" class="mut">{{ movs.isLoading() ? 'Carregando…' : 'Nenhuma movimentação encontrada.' }}</td></tr>
         }
       </tbody>
     </table>
@@ -78,7 +78,9 @@ export class Movimentacoes {
 
   /** ?produto_id=… vindo do detalhe do produto. */
   readonly produto_id = input<string>();
-  readonly de = signal('');
+  /** ?desde=aaaa-mm-dd vindo do total "Saídas nos últimos 30 dias" do produto. */
+  readonly desde = input<string>();
+  readonly de = linkedSignal(() => this.desde() ?? '');
   readonly ate = signal('');
   readonly busca = signal('');
   readonly tipo = signal('');

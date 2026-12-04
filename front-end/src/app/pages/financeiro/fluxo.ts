@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { reais } from '../../core/api';
 import { FinanceiroService, NOME_ORIGEM } from '../../core/financeiro';
 import { Icon } from '../../shared/icon';
+import { Total } from '../../shared/total';
 import { AbasFinanceiro } from './abas';
 import { hojeIso } from './contas';
 
@@ -19,7 +20,7 @@ function somarDias(iso: string, dias: number): string {
 /** F3 — Fluxo de caixa: realizado (lançamentos) e previsto (contas em aberto). Gráfico feito só com CSS. */
 @Component({
   selector: 'app-fluxo',
-  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro],
+  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total],
   templateUrl: './fluxo.html',
   styles: `
     .chart { display: flex; align-items: flex-end; gap: 4px; height: 220px; padding: 0 8px; border-bottom: 1px solid var(--line); }
@@ -74,6 +75,15 @@ export class Fluxo {
       rotulo: i % passo === 0,
     }));
   });
+
+  /** ?so=contas: chega mostrando só as contas pagas do mês (total "Pagas no mês" de Contas a pagar). */
+  readonly so = input<string>();
+
+  constructor() {
+    effect(() => {
+      if (this.so() === 'contas') untracked(() => { this.periodo.set('mes'); this.grupo.set('CONTAS'); });
+    });
+  }
 
   escolher(p: Periodo): void {
     this.periodo.set(p);

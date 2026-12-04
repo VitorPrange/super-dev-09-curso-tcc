@@ -1,5 +1,5 @@
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Preços</h1><p>Margem sobre o custo, arredondamento, preços travados e margens por produto.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
@@ -9,7 +9,7 @@
         <a [class.on]="estado() === 'margens'" routerLink="/configuracoes/precos/margens">Margens individuais · {{ margens.value()?.length ?? '…' }}</a>
       </nav>
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
-      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
 
       @switch (estado()) {
         @case ('travados') {

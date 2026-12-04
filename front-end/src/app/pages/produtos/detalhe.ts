@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { reais } from '../../core/api';
@@ -7,6 +7,8 @@ import { numeroNota } from '../../core/notas';
 import { ProdutosService } from '../../core/produtos';
 import { NOME_MOVIMENTO, TipoMovimento } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { Total } from '../../shared/total';
+import { hojeIso, somarDias } from '../financeiro/contas';
 
 const NOME_MARGEM: Record<string, string> = { INDIVIDUAL: 'Individual', NOTA: 'Da nota', GLOBAL: 'Global' };
 const NOME_ORIGEM_PRECO: Record<string, string> = { CADASTRO: 'Cadastro', MANUAL: 'Manual', NOTA: 'Nota' };
@@ -14,7 +16,7 @@ const NOME_ORIGEM_PRECO: Record<string, string> = { CADASTRO: 'Cadastro', MANUAL
 /** P2 — Detalhe do produto. `estado` = aba aberta: undefined (Geral) | 'estoque' | 'precos' | 'fornecedores'. */
 @Component({
   selector: 'app-produto-detalhe',
-  imports: [RouterLink, Icon, DatePipe],
+  imports: [RouterLink, Icon, DatePipe, Total],
   templateUrl: './detalhe.html',
 })
 export class ProdutoDetalhe {
@@ -33,10 +35,9 @@ export class ProdutoDetalhe {
   });
   readonly precos = rxResource({ stream: () => this.api.margemGlobal() });
 
-  /** Saídas (vendas, perdas, saídas manuais) entre as últimas movimentações carregadas. */
-  readonly saidas = computed(() =>
-    (this.produto.value()?.movimentos ?? []).filter((m) => m.quantidade < 0 && m.tipo !== 'AJUSTE').reduce((s, m) => s - m.quantidade, 0),
-  );
+  protected readonly abs = Math.abs;
+  /** Início do período do total "Saídas nos últimos 30 dias" (filtro de Movimentações). */
+  protected readonly desde30 = somarDias(hojeIso(), -30);
 
   nomeMovimento(tipo: string): string {
     return NOME_MOVIMENTO[tipo as TipoMovimento] ?? tipo;

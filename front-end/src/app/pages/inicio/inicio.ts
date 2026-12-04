@@ -6,12 +6,13 @@ import { InicioService } from '../../core/acompanhamento';
 import { reais } from '../../core/api';
 import { NOME_ESTADO, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
+import { Total } from '../../shared/total';
 import { PrimeiroAcesso } from './primeiro-acesso';
 
 /** Início (4.1) com os dados da API; sem produtos nem notas vira o Primeiro acesso (X2). */
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, Icon, DatePipe, PrimeiroAcesso],
+  imports: [RouterLink, Icon, DatePipe, PrimeiroAcesso, Total],
   templateUrl: './inicio.html',
 })
 export class Inicio {

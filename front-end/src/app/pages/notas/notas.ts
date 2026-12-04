@@ -6,6 +6,7 @@ import { mensagemDeErro, reais } from '../../core/api';
 import { EstadoNota, FiltroNotas, NOME_ESTADO, NotaLinha, NotasService, numeroNota } from '../../core/notas';
 import { SefazService } from '../../core/sefaz';
 import { Icon } from '../../shared/icon';
+import { Total } from '../../shared/total';
 
 type Chip = EstadoNota | 'TODAS' | 'PENDENTES' | 'MANIFESTACAO';
 
@@ -15,7 +16,7 @@ type Chip = EstadoNota | 'TODAS' | 'PENDENTES' | 'MANIFESTACAO';
  */
 @Component({
   selector: 'app-notas',
-  imports: [RouterLink, Icon, DatePipe],
+  imports: [RouterLink, Icon, DatePipe, Total],
   templateUrl: './notas.html',
 })
 export class Notas {
@@ -94,6 +95,11 @@ export class Notas {
     if (c === 'MANIFESTACAO') return r.manifestacao_pendente;
     if (c === 'PENDENTES') return r.pendentes;
     return r.por_estado[c];
+  }
+
+  /** Total do topo: filtra pelo chip dele; clicar de novo volta para "Todas". */
+  usarTotal(c: Chip): void {
+    this.escolher(this.chip() === c ? 'TODAS' : c);
   }
 
   escolher(c: Chip): void {

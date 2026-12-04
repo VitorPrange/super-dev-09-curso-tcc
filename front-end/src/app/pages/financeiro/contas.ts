@@ -7,12 +7,29 @@ import { Conta, FORMAS_CONTA, FiltroSituacao, FinanceiroService, FornecedoresSer
 import { numeroNota, paraCentavos } from '../../core/notas';
 import { FormaPagamento, NOME_FORMA } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { Total } from '../../shared/total';
 import { AbasFinanceiro } from './abas';
 
 /** Data de hoje no formato do <input type="date"> (fuso local). */
 export function hojeIso(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Soma dias a uma data "aaaa-mm-dd". */
+export function somarDias(iso: string, dias: number): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  const x = new Date(a, m - 1, d + dias);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+
+type Atalho = 'hoje' | 'proximos7' | 'atrasadas';
+
+/** O filtro que mostra exatamente cada total do topo (mesmas regras do resumo no back-end). */
+function atalho(a: Atalho, hoje: string): { situacao: FiltroSituacao; de: string; ate: string } {
+  if (a === 'atrasadas') return { situacao: 'ATRASADAS', de: '', ate: '' };
+  if (a === 'hoje') return { situacao: 'ABERTAS', de: hoje, ate: hoje };
+  return { situacao: 'ABERTAS', de: somarDias(hoje, 1), ate: somarDias(hoje, 7) };
 }
 
 /** Centavos → "1.240,00" para preencher um campo de valor. */
@@ -23,10 +40,11 @@ export function valorCampo(centavos: number): string {
 /**
  * F1 — Contas a pagar, com F2 (registrar pagamento). Só as parcelas das notas: o financeiro do PAM não tem conta lançada à mão.
  * `?conta=<id>` abre direto o pagamento daquela conta (link do Início e do fornecedor).
+ * `?ver=atrasadas|7dias|3dias` chega já filtrada (totais do Início e avisos do sino).
  */
 @Component({
   selector: 'app-contas',
-  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro],
+  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total],
   templateUrl: './contas.html',
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
 })
@@ -42,6 +60,7 @@ export class Contas {
   /** Rota fixa antiga (`/financeiro/contas/pagar`); não usada. */
   readonly estado = input<string>();
   readonly conta = input<string>();
+  readonly ver = input<string>();
 
   readonly situacao = signal<FiltroSituacao>('ABERTAS');
   readonly fornecedor = signal<number | null>(null);
@@ -83,7 +102,24 @@ export class Contas {
 
   protected readonly hoje = hojeIso();
 
+  /** Qual total do topo está ligado (o filtro de agora é exatamente o dele). */
+  readonly totalAtivo = computed<Atalho | null>(() => {
+    for (const a of ['hoje', 'proximos7', 'atrasadas'] as Atalho[]) {
+      const f = atalho(a, this.hoje);
+      if (this.situacao() === f.situacao && this.de() === f.de && this.ate() === f.ate && !this.fornecedor() && !this.busca().trim()) return a;
+    }
+    return null;
+  });
+
   constructor() {
+    // ?ver=…: chega filtrada.
+    effect(() => {
+      const v = this.ver();
+      if (v === 'atrasadas') untracked(() => this.aplicar(atalho('atrasadas', this.hoje)));
+      else if (v === '7dias' || v === '3dias') {
+        untracked(() => this.aplicar({ situacao: 'ABERTAS', de: this.hoje, ate: somarDias(this.hoje, v === '7dias' ? 7 : 3) }));
+      }
+    });
     // ?conta=<id>: abre o pagamento quando a lista chegar (uma vez).
     let aberto = false;
     effect(() => {
@@ -96,6 +132,20 @@ export class Contas {
         untracked(() => this.abrirPagamento(c));
       }
     });
+  }
+
+  /** Clique num total do topo: liga o filtro dele; clicar de novo volta para "em aberto". */
+  usarTotal(a: Atalho): void {
+    this.fornecedor.set(null);
+    this.busca.set('');
+    this.aplicar(this.totalAtivo() === a ? { situacao: 'ABERTAS', de: '', ate: '' } : atalho(a, this.hoje));
+  }
+
+  private aplicar(f: { situacao: FiltroSituacao; de: string; ate: string }): void {
+    this.situacao.set(f.situacao);
+    this.de.set(f.de);
+    this.ate.set(f.ate);
+    this.pagina.set(1);
   }
 
   filtrar<T>(sinal: { set(v: T): void }, valor: T): void {

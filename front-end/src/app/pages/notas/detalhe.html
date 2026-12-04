@@ -17,8 +17,8 @@
   </div>
   @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
 
-  @if (nota.error()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>Nota não encontrada.</span></div> }
-  @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (nota.error()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>Nota não encontrada.</span></div> }
+  @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
 
   @if (n?.cancelada_em) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ n?.cancelada_em ? ' em ' + (n?.cancelada_em | date: 'dd/MM/yyyy') : '' }}. O PAM não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
   @if (n) {
@@ -160,7 +160,7 @@
         </table>
       }
     } @else if (previa.isLoading()) { <p class="mut">Carregando…</p> }
-    @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+    @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="desfazendo.set(false)">Cancelar</button>
       <button type="button" class="btn danger" [disabled]="!previa.value()?.total_pode || ocupado()" (click)="desfazer()">
         Desfazer {{ previa.value()?.total_pode ?? 0 }} preço(s)</button></div>

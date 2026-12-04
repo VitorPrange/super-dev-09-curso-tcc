@@ -67,7 +67,7 @@ export class NotaItens {
     if (!a) return '';
     const m = a.margem_nota ?? a.margem_global;
     const fator = (1 + m / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-    return `Margem sobre custo: ${m}%${a.margem_nota !== null ? ' (só desta nota)' : ''} • Preço = custo × ${fator} • Arredondamento ${a.arredondar_precos ? 'ligado' : 'desligado'}`;
+    return `Margem sobre custo: ${m}%${a.margem_nota !== null ? ' (só desta nota)' : ''} · Preço = custo × ${fator} · Arredondamento ${a.arredondar_precos ? 'ligado' : 'desligado'}`;
   });
 
   /** Prévia da janela "Margem individual": custo × (1 + Y/100), com arredondamento se ligado. */

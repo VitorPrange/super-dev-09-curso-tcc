@@ -32,7 +32,7 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
   <section class="form-area">
     <form class="card form" [formGroup]="form" (ngSubmit)="cadastrar()" novalidate>
       <div class="col g6"><h1>Criar conta</h1><p class="mut">Todos os campos são obrigatórios.</p></div>
-      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" />{{ e }}</div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
 
       <div class="field"><label for="c-nome">Nome</label><div class="input"><input id="c-nome" formControlName="nome" autocomplete="name" maxlength="120" /></div></div>
       <div class="field"><label for="c-email">E-mail</label><div class="input"><app-icon name="mail" class="mut" /><input id="c-email" type="email" formControlName="email" autocomplete="email" maxlength="120" aria-describedby="c-email-dica" /></div>

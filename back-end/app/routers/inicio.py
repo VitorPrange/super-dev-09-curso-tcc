@@ -244,11 +244,11 @@ def calcular_avisos(db: Session, lidos_em: datetime | None, desde: datetime | No
         )
     ).one()
     add("CONTA_VENCENDO", "Contas vencendo", f"{qtd} conta(s) vencem até {(hoje + timedelta(days=3)):%d/%m}",
-        "/financeiro/contas", qtd, datetime.combine(hoje, datetime.min.time()), "aviso")
+        "/financeiro/contas?ver=3dias", qtd, datetime.combine(hoje, datetime.min.time()), "aviso")
     qtd = db.scalar(select(func.count()).select_from(Parcela).where(
         Parcela.situacao == SituacaoParcela.ABERTA, Parcela.vencimento < hoje
     )) or 0
-    add("CONTA_ATRASADA", "Contas atrasadas", f"{qtd} conta(s) atrasada(s)", "/financeiro/contas", qtd,
+    add("CONTA_ATRASADA", "Contas atrasadas", f"{qtd} conta(s) atrasada(s)", "/financeiro/contas?ver=atrasadas", qtd,
         datetime.combine(hoje, datetime.min.time()), "erro")
 
     qtd, em = db.execute(

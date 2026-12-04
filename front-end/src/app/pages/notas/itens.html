@@ -9,9 +9,9 @@
 
   @if (nota.value(); as n) {
     <div class="card">
-      <div class="row sb"><h2>NF-e {{ numeroNota(n.numero) }} • {{ n.fornecedor_nome ?? '—' }}</h2><span class="badge amb">Nada aplicado</span></div>
+      <div class="row sb"><h2>NF-e {{ numeroNota(n.numero) }} · {{ n.fornecedor_nome ?? '—' }}</h2><span class="badge amb">Nada aplicado</span></div>
       <div class="row sb small">
-        <span class="mut">Recebida: {{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }} • {{ n.origem === 'SEFAZ' ? 'XML automático' : 'XML importado' }} • Valor total {{ reais(n.valor_total) }} • {{ n.parcelas.length }} parcela(s)</span>
+        <span class="mut">Recebida: {{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }} · {{ n.origem === 'SEFAZ' ? 'XML automático' : 'XML importado' }} · Valor total {{ reais(n.valor_total) }} · {{ n.parcelas.length }} parcela(s)</span>
         <span class="acc">{{ margemTexto() }}</span>
       </div>
       @if (n.aviso) { <div class="alert warn"><app-icon name="alert" /><span>{{ n.aviso }}</span></div> }
@@ -19,10 +19,10 @@
   }
 
   @if (erroCarga(); as e) {
-    <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div>
+    <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div>
   }
   @if (erro() && !modal() && !ocultosAbertos()) {
-    <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div>
+    <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div>
   }
 
   <div class="card">
@@ -53,7 +53,7 @@
     </div>
 
     @if (analise.isLoading() && !a) {
-      <div class="empty"><span class="ico"><app-icon name="refresh" [size]="30" /></span><h3 style="color:var(--ink)">Lendo os itens do XML…</h3><p>Isso leva só alguns segundos.</p></div>
+      <div class="empty"><span class="ico"><app-icon name="refresh" [size]="30" /></span><h3>Lendo os itens do XML…</h3><p>Isso leva só alguns segundos.</p></div>
     } @else {
       <table class="table">
         <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Qtd.</th><th class="r">Custo unit.</th><th class="r">Preço atual</th><th class="r acc">Sugerido</th><th>Estado</th><th class="menu-cell"><span class="sr-only">Ações</span></th></tr></thead>
@@ -168,7 +168,7 @@
           </div>
         }
         <p class="small mut">Esta margem será usada em todas as próximas notas para este produto. Você pode remover em Configurações → Preços → Margens individuais.</p>
-        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
         <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button><button type="button" class="btn primary" [disabled]="salvando()" (click)="salvarMargem(m.item)">Salvar margem</button></div>
       }
       @case ('travar') {
@@ -178,7 +178,7 @@
           <div class="alert"><app-icon name="info" /><span>A margem individual ({{ m.item.produto?.margem_individual }}%) fica guardada, mas não é usada enquanto o preço estiver travado.</span></div>
         }
         <p class="small mut">Para destravar: Configurações → Preços → Preços travados.</p>
-        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
         <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button><button type="button" class="btn primary" [disabled]="salvando()" (click)="travar(m.item)"><app-icon name="lock" [size]="16" />Travar preço</button></div>
       }
       @case ('preco') {
@@ -203,7 +203,7 @@
           </div>
         }
         <p class="small mut">O arredondamento automático não altera um valor digitado à mão.</p>
-        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
         <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button><button type="button" class="btn primary" [disabled]="salvando()" (click)="salvarPreco(m.item)">Salvar preço</button></div>
       }
     }
@@ -224,7 +224,7 @@
       } @empty {
         <p class="mut">Nenhum item oculto.</p>
       }
-      @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+      @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
       <div class="alert"><app-icon name="info" /><span>"Não é restrito" grava uma marca manual, que vence as regras automáticas. O item volta para a lista e o preço é recalculado.</span></div>
       <div class="alert warn"><app-icon name="alert" /><span>Os itens ocultos são cadastrados, precificados e entram no estoque como os outros; só ficam fora desta lista.</span></div>
     </div>

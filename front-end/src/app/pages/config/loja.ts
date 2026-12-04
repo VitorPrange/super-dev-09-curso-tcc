@@ -22,12 +22,12 @@ interface Loja {
   imports: [Icon, ConfigNav],
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Loja e conta</h1><p>Dados da loja, que conferem as notas, e do seu usuário.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
-      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24">
         <h2>Dados da loja</h2>
         <p class="small mut">O CNPJ confere se as notas importadas são mesmo para esta loja.</p>

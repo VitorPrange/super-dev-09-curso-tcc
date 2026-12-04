@@ -13,11 +13,11 @@ import { ConfigNav } from './config-nav';
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Categorias</h1><p>Os grupos que organizam o catálogo de produtos.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
-      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24">
         <div class="row sb"><h2>Categorias</h2>
           @if (!criando()) { <button type="button" class="btn sm primary" (click)="abrirNova()"><app-icon name="plus" [size]="15" />Nova categoria</button> }</div>
@@ -48,7 +48,7 @@ import { ConfigNav } from './config-nav';
                 </td>
               </tr>
             } @empty {
-              @if (!lista.isLoading()) { <tr><td colspan="4" class="mut">Nenhuma categoria ainda.</td></tr> }
+              @if (!lista.isLoading()) { <tr><td colspan="4" class="mut">Nenhuma categoria ainda.</td></tr> } @else { <tr><td colspan="4" class="mut">Carregando…</td></tr> }
             }
           </tbody>
         </table>

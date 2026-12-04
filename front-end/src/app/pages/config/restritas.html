@@ -1,10 +1,10 @@
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Vendas restritas</h1><p>Quais produtos pedem cuidado na hora da venda e como o PAM os marca.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
-      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
 
       @if (dados.value(); as d) {
         @let o = opcoes();

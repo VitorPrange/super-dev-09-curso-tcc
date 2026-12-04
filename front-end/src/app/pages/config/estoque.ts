@@ -18,13 +18,13 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
   imports: [ConfigNav, Icon],
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Estoque e vendas</h1><p>Como a nota entra no estoque e o que a venda pode fazer com o saldo.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     @if (form(); as f) {
     <div class="cfg-body">
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
-      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24" role="radiogroup" aria-labelledby="titulo-modo">
         <h2 id="titulo-modo">Entrada de estoque pela nota</h2>
         <p class="small mut">O que acontece com as quantidades quando você confirma uma nota.</p>

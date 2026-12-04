@@ -1,24 +1,18 @@
 <div class="page">
   <div class="page-head">
-    <div class="grow"><h1>Produtos</h1><p>Seu catálogo, estoque e preços em um só lugar.</p></div>
+    <div class="grow"><h1>Catálogo de produtos</h1><p>Tudo o que a loja vende, com estoque, preço e situação de cada produto.</p></div>
     <button class="btn" type="button" [disabled]="exportando()" (click)="exportar()"><app-icon name="download" />{{ exportando() ? 'Gerando…' : 'Exportar lista' }}</button>
     <a class="btn primary" routerLink="/produtos/novo"><app-icon name="plus" />Novo produto</a>
   </div>
 
-  @if (erroExportar(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
-  <div class="tabs">
-    <a class="on" routerLink="/produtos">Catálogo</a>
-    <a routerLink="/estoque/movimentacoes">Movimentações</a>
-    <a routerLink="/estoque/ajuste">Ajuste de estoque</a>
-    <a routerLink="/estoque/saida">Saída manual</a>
-    <a routerLink="/fornecedores">Fornecedores</a>
-  </div>
+  <app-abas-estoque atual="catalogo" />
+  @if (erroExportar(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
 
 
   @if (produtos.value()?.total === 0 && semFiltro() && !incluirInativos()) {
     <div class="card p24"><div class="empty">
       <span class="ico"><app-icon name="package" [size]="34" /></span>
-      <h2 style="color:var(--ink)">Nenhum produto cadastrado ainda</h2>
+      <h3>Nenhum produto cadastrado ainda</h3>
       <p>Cadastre o primeiro produto ou importe uma nota: os itens novos viram produtos com a sua aprovação.</p>
       <div class="row"><a class="btn" routerLink="/produtos/novo">Novo produto</a><a class="btn primary" routerLink="/notas/importar">Importar nota</a></div>
     </div></div>
@@ -60,11 +54,11 @@
     </div>
 
     @if (erro(); as msg) {
-      <div class="alert err" role="alert"><app-icon name="alert" />{{ msg }}</div>
+      <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ msg }}</span></div>
     }
 
     <table class="table" [attr.aria-busy]="produtos.isLoading()">
-      <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Estoque</th><th class="r">Mínimo</th><th class="r">Preço de venda</th><th class="r">Último custo</th><th>Atualizado em</th><th>Situação</th><th class="menu-cell"><span class="sr-only">Ações</span></th></tr></thead>
+      <thead><tr><th>Produto</th><th>Categoria</th><th class="r">Estoque</th><th class="r">Mínimo</th><th class="r">Preço de venda</th><th class="r">Último custo</th><th>Atualizado em</th><th>Situação</th><th class="r"><span class="sr-only">Ações</span></th></tr></thead>
       <tbody>
         @for (p of produtos.value()?.itens ?? []; track p.id) {
           <tr [class.mut]="!p.ativo">
@@ -81,13 +75,13 @@
               @if (p.preco_travado) { <span class="badge neu"><app-icon name="lock" [size]="13" />Preço travado</span> }
               @if (p.margem_individual !== null) { <span class="badge blu sm">Margem {{ p.margem_individual }}%</span> }
               @if (p.restrita) { <span class="badge red"><app-icon name="shield" [size]="13" />Venda restrita</span> }
-              @if (!p.ativo) { <span class="badge">Desativado</span> }
+              @if (!p.ativo) { <span class="badge neu">Desativado</span> }
               @if (p.situacao_estoque === 'NORMAL' && !p.preco_travado && p.margem_individual === null && !p.restrita && p.ativo) { <span class="badge">Normal</span> }
             </div></td>
-            <td class="menu-cell"><div class="row g6">
-              <a class="btn xs" [routerLink]="['/produtos', p.id, 'editar']">Editar</a>
-              <button type="button" class="btn xs ghost" (click)="alternarAtivo(p.id, p.ativo)">{{ p.ativo ? 'Desativar' : 'Reativar' }}</button>
-            </div></td>
+            <td class="r nowrap">
+              <a class="small acc" [routerLink]="['/produtos', p.id, 'editar']">Editar</a> ·
+              <button type="button" class="small link" (click)="alternarAtivo(p.id, p.ativo)">{{ p.ativo ? 'Desativar' : 'Reativar' }}</button>
+            </td>
           </tr>
         } @empty {
           <tr><td colspan="9" class="mut">{{ produtos.isLoading() ? 'Carregando…' : 'Nenhum produto encontrado com esses filtros.' }}</td></tr>

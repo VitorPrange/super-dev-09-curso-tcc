@@ -6,13 +6,14 @@ import { catchError, of } from 'rxjs';
 import { mensagemDeErro, reais } from '../../core/api';
 import { FiltroProdutos, ProdutosService, SituacaoEstoque, hojeArquivo, salvarArquivo } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
+import { AbasEstoque } from '../estoque/abas';
 
 type Chip = 'todos' | 'baixo' | 'sem' | 'restrita' | 'travado' | 'margem';
 
 /** P1 — Lista de produtos (dados da API). `estado` = 'baixo-estoque' abre com o filtro aplicado. */
 @Component({
   selector: 'app-produtos',
-  imports: [RouterLink, Icon, DatePipe],
+  imports: [RouterLink, Icon, DatePipe, AbasEstoque],
   templateUrl: './lista.html',
 })
 export class Produtos {

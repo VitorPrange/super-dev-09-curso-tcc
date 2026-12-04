@@ -6,13 +6,14 @@ import { mensagemDeErro, reais } from '../../core/api';
 import { FornecedoresService, VinculoFornecedor, formatarCnpj } from '../../core/financeiro';
 import { NOME_ESTADO, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
+import { Total } from '../../shared/total';
 
 type Aba = 'produtos' | 'notas' | 'contas';
 
 /** S2 — Detalhe do fornecedor: produtos vinculados (fator), notas e contas. */
 @Component({
   selector: 'app-fornecedor-detalhe',
-  imports: [RouterLink, Icon, DatePipe],
+  imports: [RouterLink, Icon, DatePipe, Total],
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
   template: `
 <div class="page">
@@ -23,17 +24,20 @@ type Aba = 'produtos' | 'notas' | 'contas';
       <button type="button" class="btn" (click)="erro.set(null); editandoApelido.set(true)"><app-icon name="edit" [size]="16" />Editar apelido</button>
     </div>
     <div class="totals">
-      <div class="card metric"><span class="small mut">Produtos vinculados</span><span class="num">{{ f.produtos_vinculados }}</span></div>
-      <div class="card metric"><span class="small mut">Notas recebidas</span><span class="num">{{ f.notas }}</span>@if (f.primeira_nota_em) { <span class="small mut">desde {{ f.primeira_nota_em | date: "MMMM 'de' yyyy" }}</span> }</div>
-      <div class="card metric"><span class="small mut">Contas em aberto</span><span class="num">{{ reais(f.contas_abertas) }}</span>@if (f.proximo_vencimento) { <span class="small mut">próxima em {{ f.proximo_vencimento | date: 'dd/MM' }}</span> }</div>
+      <button type="button" appTotal rotulo="Produtos vinculados" icone="package" [valor]="f.produtos_vinculados" legenda="Ver os vínculos"
+        [ativo]="aba() === 'produtos'" (click)="aba.set('produtos')"></button>
+      <button type="button" appTotal rotulo="Notas recebidas" icone="file" [valor]="f.notas" [legenda]="f.primeira_nota_em ? 'desde ' + (f.primeira_nota_em | date: formatoMes) : null"
+        [ativo]="aba() === 'notas'" (click)="aba.set('notas')"></button>
+      <button type="button" appTotal rotulo="Contas em aberto" icone="cash" [valor]="reais(f.contas_abertas)" [legenda]="f.proximo_vencimento ? 'próxima em ' + (f.proximo_vencimento | date: 'dd/MM') : null"
+        [ativo]="aba() === 'contas'" (click)="aba.set('contas')"></button>
     </div>
-    @if (erro() && !editandoApelido() && !editandoFator()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    @if (erro() && !editandoApelido() && !editandoFator()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    <div class="tabs" role="tablist" aria-label="Abas do fornecedor">
+      @for (a of abas; track a[0]) {
+        <button type="button" role="tab" [class.on]="aba() === a[0]" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button>
+      }
+    </div>
     <div class="card">
-      <div class="tabs" role="tablist">
-        @for (a of abas; track a[0]) {
-          <button type="button" role="tab" [class.on]="aba() === a[0]" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button>
-        }
-      </div>
       @switch (aba()) {
         @case ('produtos') {
           <table class="table">
@@ -84,13 +88,13 @@ type Aba = 'produtos' | 'notas' | 'contas';
         <div class="modal-head"><div class="grow"><h2 id="titulo-apelido">Apelido do fornecedor</h2><p>{{ f.nome }}</p></div>
           <button type="button" class="icon-btn" aria-label="Fechar" (click)="editandoApelido.set(false)"><app-icon name="x" /></button></div>
         <div class="field"><label for="apelido">Apelido (vazio usa a razão social)</label><div class="input"><input #ap id="apelido" maxlength="60" [value]="f.apelido ?? ''" /></div></div>
-        @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+        @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
         <div class="modal-foot"><button type="button" class="btn" (click)="editandoApelido.set(false)">Cancelar</button>
           <button type="button" class="btn primary" (click)="salvarApelido(ap.value)">Salvar</button></div>
       </div></div>
     }
   } @else if (forn.error()) {
-    <div class="empty"><h3 style="color:var(--ink)">Fornecedor não encontrado</h3><a class="btn" routerLink="/fornecedores">Voltar aos fornecedores</a></div>
+    <div class="empty"><h3>Fornecedor não encontrado</h3><a class="btn" routerLink="/fornecedores">Voltar aos fornecedores</a></div>
   }
 </div>
 
@@ -100,7 +104,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="editandoFator.set(null)"><app-icon name="x" /></button></div>
     <div class="field"><label for="fator">Quantas unidades de venda vêm em 1 unidade da nota</label><div class="input"><input #fat id="fator" inputmode="decimal" [value]="v.fator_conversao" /></div>
       <span class="hint">Vale para as próximas notas. O que já entrou no estoque não muda.</span></div>
-    @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="editandoFator.set(null)">Cancelar</button>
       <button type="button" class="btn primary" (click)="salvarFator(v, fat.value)">Salvar fator</button></div>
   </div></div>
@@ -128,6 +132,7 @@ export class FornecedorDetalhe {
   readonly id = input.required<string>();
   private readonly num = computed(() => Number(this.id()));
 
+  protected readonly formatoMes = "MMMM 'de' yyyy";
   readonly aba = signal<Aba>('produtos');
   readonly erro = signal<string | null>(null);
   readonly editandoApelido = signal(false);

@@ -14,12 +14,12 @@ import { ConfigNav } from './config-nav';
   imports: [Icon, ConfigNav, DatePipe, RouterLink],
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Conexão com a SEFAZ</h1><p>Certificado digital e busca automática das notas no site do governo.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
-      @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       @if (status.value(); as s) {
         <div class="card p24">
           <div class="row sb"><h2>Situação da conexão</h2><span class="badge {{ classe(s.selo) }}">{{ s.selo_texto }}</span></div>

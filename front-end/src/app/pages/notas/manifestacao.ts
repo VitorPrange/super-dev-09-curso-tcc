@@ -35,7 +35,7 @@ const OPCOES: { valor: TipoManifestacao; nome: string; texto: string }[] = [
               <td>@if (p.prazo) { <span class="badge" [class.red]="(p.dias_restantes ?? 99) <= 7" [class.amb]="(p.dias_restantes ?? 99) > 7 && (p.dias_restantes ?? 99) <= 30">{{ p.prazo | date: 'dd/MM/yyyy' }} · {{ p.dias_restantes }} dias</span> } @else { — }</td>
               <td class="r"><a class="btn sm" [class.primary]="(p.dias_restantes ?? 99) <= 7" [routerLink]="['/notas', p.nota_id, 'manifestacao']">Manifestar</a></td></tr>
           } @empty {
-            @if (!pendentes.isLoading()) { <tr><td colspan="6"><div class="empty"><span class="ico"><app-icon name="check-circle" [size]="30" /></span><h3 style="color:var(--ink)">Nenhuma manifestação pendente</h3></div></td></tr> }
+            @if (!pendentes.isLoading()) { <tr><td colspan="6"><div class="empty"><span class="ico"><app-icon name="check-circle" [size]="30" /></span><h3>Nenhuma manifestação pendente</h3></div></td></tr> } @else { <tr><td colspan="6" class="mut">Carregando…</td></tr> }
           }
         </tbody>
       </table>
@@ -45,7 +45,7 @@ const OPCOES: { valor: TipoManifestacao; nome: string; texto: string }[] = [
     @if (nota.value(); as n) {
       <div class="page-head">
         <div class="grow"><h1>Manifestação final</h1><p>NF-e {{ numeroNota(n.numero) }} · {{ n.fornecedor_nome ?? '—' }} · {{ reais(n.valor_total) }}@if (prazo(); as pz) { · prazo de alerta {{ pz | date: 'dd/MM/yyyy' }} }</p></div>
-        <a class="btn" routerLink="/notas/manifestacoes"><app-icon name="arrow-left" />Pendentes</a>
+        <a class="btn" routerLink="/notas/manifestacoes"><app-icon name="arrow-left" />Manifestações pendentes</a>
       </div>
       @if (jaFinal()) {
         <div class="alert ok" role="status"><app-icon name="check-circle" /><span>Esta nota já tem manifestação final. Veja o registro ao lado.</span></div>
@@ -65,7 +65,7 @@ const OPCOES: { valor: TipoManifestacao; nome: string; texto: string }[] = [
               <span class="hint">De 15 a 255 caracteres ({{ justificativa().trim().length }} agora).</span></div>
           }
           <div class="alert"><app-icon name="info" /><span>Esta manifestação é registrada na SEFAZ e o fornecedor pode vê-la.</span></div>
-          @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+          @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
           <div class="row end"><a class="btn" routerLink="/notas/manifestacoes">Cancelar</a>
             <button type="button" class="btn primary" [disabled]="!podeRegistrar()" (click)="confirmando.set(true)">Registrar manifestação</button></div>
         </div>
@@ -89,7 +89,7 @@ const OPCOES: { valor: TipoManifestacao; nome: string; texto: string }[] = [
         </div>
       </div>
     } @else if (nota.error()) {
-      <div class="empty"><h3 style="color:var(--ink)">Nota não encontrada</h3><a class="btn" routerLink="/notas">Voltar às notas</a></div>
+      <div class="empty"><h3>Nota não encontrada</h3><a class="btn" routerLink="/notas">Voltar às notas</a></div>
     }
   }
 </div>

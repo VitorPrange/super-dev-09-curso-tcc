@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated
@@ -198,6 +198,17 @@ def detalhe(produto_id: int, db: DbSession) -> ProdutoDetalhe:
         .order_by(MovimentoEstoque.em.desc(), MovimentoEstoque.id.desc())
         .limit(10)
     )
+    # Quanto saiu nos últimos 30 dias (venda, saída manual e perda), menos o que voltou por estorno de venda.
+    saidas_30_dias = db.scalar(
+        select(func.coalesce(func.sum(MovimentoEstoque.quantidade), 0)).where(
+            MovimentoEstoque.produto_id == p.id,
+            MovimentoEstoque.em >= datetime.now() - timedelta(days=30),
+            or_(
+                MovimentoEstoque.tipo.in_([TipoMovimento.SAIDA_VENDA, TipoMovimento.SAIDA_MANUAL, TipoMovimento.PERDA]),
+                (MovimentoEstoque.tipo == TipoMovimento.ESTORNO) & MovimentoEstoque.venda_id.is_not(None),
+            ),
+        )
+    ) or 0
     precos = db.scalars(
         select(PrecoHistorico)
         .where(PrecoHistorico.produto_id == p.id)
@@ -217,6 +228,7 @@ def detalhe(produto_id: int, db: DbSession) -> ProdutoDetalhe:
         restrita_motivo=p.restrita_motivo,
         criado_em=p.criado_em,
         movimentos=[MovimentoSaida.model_validate(m) for m in movimentos],
+        saidas_30_dias=max(-saidas_30_dias, 0),
         historico_precos=[PrecoHistoricoSaida.model_validate(h) for h in precos],
         fornecedores=[
             VinculoSaida(

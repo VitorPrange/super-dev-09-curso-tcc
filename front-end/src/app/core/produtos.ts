@@ -65,6 +65,8 @@ export interface ProdutoDetalheApi extends ProdutoLinha {
   restrita_marca: MarcaRestrita;
   restrita_motivo: string | null;
   criado_em: string;
+  /** Venda + saída manual + perda nos últimos 30 dias, menos estornos de venda. */
+  saidas_30_dias: number;
   movimentos: { id: number; tipo: string; quantidade: number; saldo_apos: number; motivo: string | null; observacao: string | null; nota_id: number | null; venda_id: number | null; em: string }[];
   historico_precos: { id: number; preco_anterior: number | null; preco_novo: number; custo: number | null; margem_usada: string | null; margem_percentual: number | null; origem: 'CADASTRO' | 'MANUAL' | 'NOTA'; nota_id: number | null; usuario_id: number | null; em: string }[];
   fornecedores: { id: number; fornecedor_id: number; fornecedor_nome: string; codigo_fornecedor: string; fator_conversao: number; ultimo_custo: number | null }[];

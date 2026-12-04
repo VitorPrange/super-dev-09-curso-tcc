@@ -6,19 +6,18 @@ import { reais } from '../../core/api';
 import { FornecedoresService, formatarCnpj } from '../../core/financeiro';
 import { numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
+import { AbasEstoque } from '../estoque/abas';
 
 /** S1 — Fornecedores (criados automaticamente na primeira nota de cada emitente). */
 @Component({
   selector: 'app-fornecedores',
-  imports: [RouterLink, Icon, DatePipe],
+  imports: [RouterLink, Icon, DatePipe, AbasEstoque],
   template: `
 <div class="page">
   <div class="page-head"><div class="grow"><h1>Fornecedores</h1><p>Criados automaticamente na primeira nota de cada emitente. O apelido é editável.</p></div></div>
-  <nav class="tabs" aria-label="Produtos e estoque">
-    <a routerLink="/produtos">Catálogo</a><a routerLink="/estoque/movimentacoes">Movimentações</a><a routerLink="/estoque/ajuste">Ajuste de estoque</a><a routerLink="/estoque/saida">Saída manual</a><a class="on" aria-current="page">Fornecedores</a>
-  </nav>
+  <app-abas-estoque atual="fornecedores" />
   <div class="card">
-    <label class="input white"><app-icon name="search" class="mut" /><span class="sr-only">Buscar fornecedor</span>
+    <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar fornecedor</span>
       <input placeholder="Buscar por nome, apelido ou CNPJ" [value]="busca()" (input)="busca.set($any($event.target).value)" /></label>
     <table class="table">
       <thead><tr><th>Fornecedor</th><th>CNPJ</th><th class="r">Produtos vinculados</th><th>Última nota</th><th class="r">Contas em aberto</th></tr></thead>
@@ -33,8 +32,8 @@ import { Icon } from '../../shared/icon';
           </tr>
         } @empty {
           @if (!lista.isLoading()) {
-            <tr><td colspan="5"><div class="empty"><span class="ico"><app-icon name="truck" [size]="30" /></span><h3 style="color:var(--ink)">{{ busca().trim() ? 'Nenhum fornecedor encontrado' : 'Nenhum fornecedor ainda' }}</h3><p>Eles aparecem sozinhos quando você importa a primeira nota de cada um.</p></div></td></tr>
-          }
+            <tr><td colspan="5"><div class="empty"><span class="ico"><app-icon name="truck" [size]="30" /></span><h3>{{ busca().trim() ? 'Nenhum fornecedor encontrado' : 'Nenhum fornecedor ainda' }}</h3><p>Eles aparecem sozinhos quando você importa a primeira nota de cada um.</p></div></td></tr>
+          } @else { <tr><td colspan="5" class="mut">Carregando…</td></tr> }
         }
       </tbody>
     </table>

@@ -1,7 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
-import { ProdutoLinha } from '../../core/produtos';
+import { ProdutoLinha, ProdutosService } from '../../core/produtos';
 import { EstoqueService, MOTIVOS_AJUSTE } from '../../core/vendas';
 import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
@@ -23,7 +23,7 @@ interface Linha {
     <div class="grow"><h1>Ajuste de estoque</h1><p>Conte os produtos na prateleira e registre a diferença.</p></div>
   </div>
   <app-abas-estoque atual="ajuste" />
-  @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
   <div class="split">
     <div class="card">
@@ -38,7 +38,7 @@ interface Linha {
               <td class="r">{{ l.produto.estoque_atual }}</td>
               <td><label class="input" style="width:100px;height:36px"><span class="sr-only">Contagem de {{ l.produto.nome }}</span>
                 <input inputmode="decimal" [value]="l.contado ?? ''" (input)="contar(i, $any($event.target).value)" /></label></td>
-              <td class="r strong" [class.acc]="d > 0" [class.red]="d < 0" [class.mut]="!d">{{ d > 0 ? '+' : d < 0 ? '−' : '' }}{{ abs(d) }}</td>
+              <td class="r strong" [class.ok]="d > 0" [class.red]="d < 0" [class.mut]="!d">{{ d > 0 ? '+' : d < 0 ? '−' : '' }}{{ abs(d) }}</td>
               <td>@if (d) {
                 <label class="input" style="width:150px;height:36px"><span class="sr-only">Motivo</span>
                   <select [value]="l.motivo" (change)="motivo(i, $any($event.target).value)">
@@ -75,6 +75,10 @@ export class Ajuste {
   protected readonly motivos = MOTIVOS_AJUSTE;
   protected readonly abs = Math.abs;
 
+  /** ?produto=<id>: vindo do detalhe do produto ("Ajustar estoque"), já entra na lista. */
+  readonly produto = input<string>();
+  private readonly produtos = inject(ProdutosService);
+
   readonly linhas = signal<Linha[]>([]);
   readonly obs = signal('');
   readonly autorizado = signal(false);
@@ -85,6 +89,13 @@ export class Ajuste {
   readonly comDiferenca = computed(() => this.linhas().filter((l) => this.diferenca(l) !== 0));
   readonly entradas = computed(() => this.comDiferenca().reduce((s, l) => s + Math.max(0, this.diferenca(l)), 0));
   readonly saidas = computed(() => this.comDiferenca().reduce((s, l) => s + Math.max(0, -this.diferenca(l)), 0));
+
+  constructor() {
+    effect(() => {
+      const id = Number(this.produto());
+      if (id) untracked(() => this.produtos.detalhe(id).subscribe((p) => this.adicionar(p)));
+    });
+  }
 
   diferenca(l: Linha): number {
     return l.contado === null ? 0 : Math.round((l.contado - l.produto.estoque_atual) * 1000) / 1000;

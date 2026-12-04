@@ -16,13 +16,12 @@ import { AbasFinanceiro } from './abas';
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; } .estornado { text-decoration: line-through; }`,
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Financeiro</h1><p>Contas a pagar, fluxo de caixa e lançamentos da loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Lançamentos</h1><p>Cada entrada e saída de dinheiro, com a origem. Nada se apaga: erros se corrigem com estorno.</p></div></div>
   <app-abas-financeiro atual="lanc" />
-  <div>
     <div class="card">
       <div class="row">
         <label class="input white search grow"><app-icon name="search" class="mut" /><span class="sr-only">Buscar lançamento</span>
-          <input placeholder="Buscar por descrição ou categoria" [value]="busca()" (change)="busca.set($any($event.target).value); pagina.set(1)" /></label>
+          <input placeholder="Buscar por descrição ou categoria" [value]="busca()" (input)="busca.set($any($event.target).value); pagina.set(1)" /></label>
         <label class="input white"><span class="sr-only">Tipo</span>
           <select [value]="filtroTipo()" (change)="filtroTipo.set($any($event.target).value); pagina.set(1)">
             <option value="">Tipo: todos</option><option value="RECEITA">Receitas</option><option value="DESPESA">Despesas</option>
@@ -42,7 +41,7 @@ import { AbasFinanceiro } from './abas';
               </td>
               <td>{{ l.categoria }}</td>
               <td>{{ l.forma_pagamento ? nomeForma[l.forma_pagamento] : '—' }}</td>
-              <td class="r" [class.acc]="l.tipo === 'RECEITA' && !l.travado" [class.red]="l.tipo === 'DESPESA' && !l.travado">{{ l.tipo === 'RECEITA' ? '+' : '−' }} {{ reais(l.valor) }}</td>
+              <td class="r" [class.ok]="l.tipo === 'RECEITA' && !l.travado" [class.red]="l.tipo === 'DESPESA' && !l.travado">{{ l.tipo === 'RECEITA' ? '+' : '−' }} {{ reais(l.valor) }}</td>
               <td>
                 @if (l.origem === 'VENDA') { <a class="small acc" routerLink="/venda">Ver venda</a> }
                 @else if (l.origem === 'PAGAMENTO') { <a class="small acc" routerLink="/financeiro/contas" [queryParams]="{ conta: l.parcela_id }">Ver conta</a> }
@@ -51,7 +50,7 @@ import { AbasFinanceiro } from './abas';
               </td>
             </tr>
           } @empty {
-            @if (!lista.isLoading()) { <tr><td colspan="6" class="mut">Nenhum lançamento encontrado.</td></tr> }
+            @if (!lista.isLoading()) { <tr><td colspan="6" class="mut">Nenhum lançamento encontrado.</td></tr> } @else { <tr><td colspan="6" class="mut">Carregando…</td></tr> }
           }
         </tbody>
       </table>
@@ -65,8 +64,6 @@ import { AbasFinanceiro } from './abas';
       </div>
       <p class="small mut">Nada é editado ou apagado depois de gravado: erros se corrigem com estorno. Vendas se estornam na Venda rápida e pagamentos, reabrindo a conta.</p>
     </div>
-
-  </div>
 </div>
 
 @if (estornando(); as l) {
@@ -75,7 +72,7 @@ import { AbasFinanceiro } from './abas';
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="estornando.set(null)"><app-icon name="x" /></button></div>
     <p>Será gravado um lançamento inverso, com a data de hoje. O original continua registrado.</p>
     <div class="field"><label for="motivo-l">Motivo (opcional)</label><div class="input"><input #motivo id="motivo-l" maxlength="300" /></div></div>
-    @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="estornando.set(null)">Cancelar</button>
       <button type="button" class="btn danger" (click)="estornar(l, motivo.value)">Estornar</button></div>
   </div></div>

@@ -20,24 +20,25 @@ import { Steps } from '../../shared/steps';
 <div class="page">
   <div class="page-head">
     <div class="grow"><h1>Atualize as etiquetas na loja</h1><p>Lembrete dos preços que mudaram: troque a etiqueta de preço na prateleira e marque aqui.</p></div>
+    <a class="btn" routerLink="/notas"><app-icon name="arrow-left" />Notas fiscais</a>
   </div>
   <app-steps [atual]="4" />
 
   @if (estado() === 'sucesso' && dados.value()?.estado === 'APLICADA') {
     <div class="alert ok" role="status"><app-icon name="check-circle" /><span><span class="strong">Alterações aplicadas.</span> Catálogo, estoque e contas atualizados. Tudo foi registrado no histórico.</span></div>
   }
-  @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
-  @if (dados.error()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>As etiquetas só existem depois de aplicar a nota.</span></div> }
+  @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (dados.error()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>As etiquetas só existem depois de aplicar a nota.</span></div> }
 
   @if (dados.value(); as d) {
     @if (!d.total) {
-      <div class="card p24"><div class="empty"><span class="ico"><app-icon name="tag" [size]="32" /></span><h3 style="color:var(--ink)">Nenhum preço mudou nesta nota.</h3><p>Não há etiquetas para trocar.</p>
+      <div class="card p24"><div class="empty"><span class="ico"><app-icon name="tag" [size]="32" /></span><h3>Nenhum preço mudou nesta nota.</h3><p>Não há etiquetas para trocar.</p>
         @if (d.estado === 'APLICADA') { <button type="button" class="btn primary" [disabled]="ocupado()" (click)="concluir(true)">Concluir</button> }
         @else { <a class="btn" [routerLink]="['/notas', id()]">Ver a nota</a> }
       </div></div>
     } @else {
       <div class="card">
-        <div class="row sb"><h2>NF-e {{ numeroNota(nota.value()?.numero ?? null) }} • {{ nota.value()?.fornecedor_nome ?? '—' }}</h2><span class="small mut">{{ d.atualizadas }} de {{ d.total }} etiquetas trocadas</span></div>
+        <div class="row sb"><h2>NF-e {{ numeroNota(nota.value()?.numero ?? null) }} · {{ nota.value()?.fornecedor_nome ?? '—' }}</h2><span class="small mut">{{ d.atualizadas }} de {{ d.total }} etiquetas trocadas</span></div>
         <div class="progress" role="progressbar" aria-label="Etiquetas trocadas" [attr.aria-valuenow]="d.atualizadas" aria-valuemin="0" [attr.aria-valuemax]="d.total"><span [style.width.%]="(100 * d.atualizadas) / d.total"></span></div>
         <table class="table">
           <thead><tr><th>Produto</th><th>Preço antigo → novo</th><th>Unidade</th><th class="c">Etiqueta trocada</th></tr></thead>

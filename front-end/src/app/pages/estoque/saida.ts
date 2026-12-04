@@ -26,7 +26,7 @@ interface Linha {
     <a class="btn" routerLink="/venda"><app-icon name="scan" [size]="16" />Ir para a venda rápida</a>
   </div>
   <app-abas-estoque atual="saida" />
-  @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   <div class="card">
     <div class="row"><app-busca-produto (escolhido)="adicionar($event)" /></div>
     <table class="table">

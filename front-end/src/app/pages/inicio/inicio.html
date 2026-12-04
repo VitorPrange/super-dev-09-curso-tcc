@@ -14,22 +14,11 @@
 
     <!-- I-1 -->
     <div class="totals">
-      <a class="card metric" routerLink="/produtos">
-        <div class="row sb"><span class="small mut">Produtos cadastrados</span><app-icon name="package" class="acc" [size]="20" /></div>
-        <div class="num">{{ c.produtos }}</div><span class="small mut">Seu catálogo atual</span>
-      </a>
-      <a class="card metric" routerLink="/notas" [queryParams]="{ pendentes: true }">
-        <div class="row sb"><span class="small mut">Novas notas</span><app-icon name="file" class="acc" [size]="20" /></div>
-        <div class="num">{{ c.notas_novas }}</div><span class="small mut">Aguardando sua análise</span>
-      </a>
-      <a class="card metric" routerLink="/notas" [queryParams]="{ pendentes: true }">
-        <div class="row sb"><span class="small mut">Itens com preço sugerido</span><app-icon name="tag" class="acc" [size]="20" /></div>
-        <div class="num">{{ c.propostas_preco }}</div><span class="small mut">Ainda não aplicados</span>
-      </a>
-      <a class="card metric" routerLink="/produtos/baixo-estoque">
-        <div class="row sb"><span class="small mut">Itens com baixo estoque</span><app-icon name="alert" class="amb" [size]="20" /></div>
-        <div class="num">{{ c.baixo_estoque }}</div><span class="small mut">Vale conferir hoje</span>
-      </a>
+      <a appTotal routerLink="/produtos" rotulo="Produtos cadastrados" icone="package" [valor]="c.produtos" legenda="Seu catálogo atual"></a>
+      <a appTotal routerLink="/notas" [queryParams]="{ pendentes: true }" rotulo="Novas notas" icone="file" [valor]="c.notas_novas" legenda="Aguardando sua análise"></a>
+      <a appTotal routerLink="/financeiro/contas" [queryParams]="{ ver: '7dias' }" rotulo="Contas a vencer em 7 dias" icone="calendar"
+        [valor]="reais(c.contas_7_dias_valor)" [legenda]="c.contas_7_dias + (c.contas_7_dias === 1 ? ' parcela' : ' parcelas')"></a>
+      <a appTotal routerLink="/produtos/baixo-estoque" rotulo="Itens com baixo estoque" icone="alert" tom="amb" [valor]="c.baixo_estoque" legenda="Vale conferir hoje"></a>
     </div>
 
     <!-- I-8 -->
@@ -50,14 +39,11 @@
         <span class="btn sm">Ver</span>
       </a>
     }
-    @if (c.contas_atrasadas || c.contas_7_dias) {
-      <a class="card row" [class.warn]="c.contas_atrasadas" routerLink="/financeiro/contas" style="flex-direction:row">
-        <app-icon name="cash" class="amb" [size]="22" />
-        <div class="grow">
-          @if (c.contas_atrasadas) { <div class="strong">{{ c.contas_atrasadas }} conta(s) atrasada(s)</div> }
-          @if (c.contas_7_dias) { <div class="small">{{ c.contas_7_dias }} conta(s) vencem nos próximos 7 dias · {{ reais(c.contas_7_dias_valor) }}</div> }
-        </div>
-        <span class="btn sm">Contas a pagar</span>
+    @if (c.contas_atrasadas) {
+      <a class="card warn row" routerLink="/financeiro/contas" [queryParams]="{ ver: 'atrasadas' }" style="flex-direction:row">
+        <app-icon name="alert" class="red" [size]="22" />
+        <div class="grow strong">{{ c.contas_atrasadas }} conta(s) atrasada(s)</div>
+        <span class="btn sm">Ver contas atrasadas</span>
       </a>
     }
 
@@ -71,7 +57,7 @@
             </div>
             <div class="col g4">
               <h1>Uma nota chegou. A decisão é sua.</h1>
-              <div class="strong">NF-e {{ numeroNota(n.numero) }} • {{ n.fornecedor_nome ?? '—' }}</div>
+              <div class="strong">NF-e {{ numeroNota(n.numero) }} · {{ n.fornecedor_nome ?? '—' }}</div>
               <!-- I-7 -->
               <div class="small mut">
                 @if (n.origem === 'SEFAZ') { Recebida automaticamente em {{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }} }
@@ -113,7 +99,7 @@
         <div class="card">
           <div class="row sb"><h2>Atividade recente</h2><a class="small acc" routerLink="/historico">Ver histórico →</a></div>
           @for (r of d.atividade; track r.id) {
-            <div class="row"><app-icon name="clock" class="acc" /><span class="grow">{{ r.descricao }}</span><span class="small mut">{{ r.em | date: 'dd/MM/yyyy • HH:mm' }}</span></div>
+            <div class="row"><app-icon name="clock" class="acc" /><span class="grow">{{ r.descricao }}</span><span class="small mut">{{ r.em | date: "dd/MM/yyyy 'às' HH:mm" }}</span></div>
           } @empty {
             <p class="mut">Nada registrado ainda.</p>
           }
@@ -154,5 +140,5 @@
   </div>
   }
 } @else if (dados.error()) {
-  <div class="page"><div class="alert warn" role="alert"><app-icon name="alert" /><span>Não foi possível carregar o início. Verifique se o servidor está rodando.</span></div></div>
+  <div class="page"><div class="alert err" role="alert"><app-icon name="alert" /><span>Não foi possível carregar o início. Verifique se o servidor está rodando.</span></div></div>
 }

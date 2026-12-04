@@ -32,7 +32,7 @@ const INTRO = `
     <form class="card form" [formGroup]="form" (ngSubmit)="pedir()" novalidate>
       <div class="col g6"><h1>Esqueci minha senha</h1><p class="mut">Informe o e-mail da sua conta.</p></div>
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
-      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" />{{ e }}</div> }
+      @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="field"><label for="e-email">E-mail</label><div class="input"><app-icon name="mail" class="mut" /><input id="e-email" type="email" formControlName="email" autocomplete="email" /></div></div>
       <button class="btn primary block" type="submit" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : mensagem() ? 'Mandar de novo' : 'Mandar link' }}</button>
       <p class="small mut center"><a routerLink="/login">Voltar para o Entrar</a> · <a routerLink="/cadastro">Criar conta</a></p>
@@ -89,7 +89,7 @@ export class EsqueciSenha {
       } @else {
         <form class="col g20" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
           <div class="col g6"><h1>Criar senha nova</h1><p class="mut">Conta: <span class="strong">{{ link.value()?.usuario }}</span></p></div>
-          @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" />{{ e }}</div> }
+          @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
           <div class="field"><label for="n-senha">Senha nova (mín. 8 caracteres)</label><div class="input"><app-icon name="lock" class="mut" /><input id="n-senha" type="password" formControlName="senha" autocomplete="new-password" /></div></div>
           <div class="field"><label for="n-repetir">Repita a senha nova</label><div class="input"><app-icon name="lock" class="mut" /><input id="n-repetir" type="password" formControlName="repetir" autocomplete="new-password" /></div></div>
           <button class="btn primary block" type="submit" [disabled]="enviando()">{{ enviando() ? 'Salvando…' : 'Salvar senha nova' }}</button>

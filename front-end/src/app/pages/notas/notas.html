@@ -8,14 +8,19 @@
     <button type="button" class="btn" [disabled]="buscando() || !sefazStatus.value()?.pode_buscar" [title]="sefazStatus.value()?.motivo_espera ?? 'Pergunta à SEFAZ se há notas novas'" (click)="buscarAgora()">
       <app-icon name="refresh" />{{ buscando() ? 'Buscando…' : 'Buscar notas agora' }}</button>
   </div>
-  @if (erroBusca(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (erroBusca(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   @if (aviso(); as a) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ a }}</span></div> }
 
+  @let r = resumo.value();
   <div class="totals">
-    <div class="card metric"><div class="row sb"><span class="small mut">Aguardando você</span><app-icon name="clock" class="amb" /></div><div class="num">{{ resumo.value()?.pendentes ?? '…' }}</div><span class="small mut">{{ resumo.value()?.nao_abertas ?? 0 }} ainda não abertas</span></div>
-    <div class="card metric"><div class="row sb"><span class="small mut">Etiquetas pendentes</span><app-icon name="tag" class="acc" /></div><div class="num">{{ resumo.value()?.por_estado?.APLICADA ?? '…' }}</div><span class="small mut">Nota aplicada, falta a etapa 4</span></div>
-    <div class="card metric"><div class="row sb"><span class="small mut">Manifestações pendentes</span><app-icon name="alert" class="red" /></div><div class="num">{{ resumo.value()?.manifestacao_pendente ?? '…' }}</div><span class="small mut">Ciência dada, falta a final</span></div>
-    <div class="card metric"><div class="row sb"><span class="small mut">Concluídas</span><app-icon name="check-circle" class="acc" /></div><div class="num">{{ resumo.value()?.por_estado?.CONCLUIDA ?? '…' }}</div><span class="small mut">Desde o início</span></div>
+    <button type="button" appTotal rotulo="Aguardando você" icone="file" [valor]="r?.pendentes" [legenda]="(r?.nao_abertas ?? 0) + ' ainda não abertas'"
+      [ativo]="chip() === 'PENDENTES'" (click)="usarTotal('PENDENTES')"></button>
+    <button type="button" appTotal rotulo="Etiquetas pendentes" icone="tag" [valor]="r?.por_estado?.APLICADA" legenda="Nota aplicada, falta a etapa 4"
+      [ativo]="chip() === 'APLICADA'" (click)="usarTotal('APLICADA')"></button>
+    <button type="button" appTotal rotulo="Manifestações pendentes" icone="clock" tom="amb" [valor]="r?.manifestacao_pendente" legenda="Ciência dada, falta a final"
+      [ativo]="chip() === 'MANIFESTACAO'" (click)="usarTotal('MANIFESTACAO')"></button>
+    <button type="button" appTotal rotulo="Concluídas" icone="check-circle" tom="ok" [valor]="r?.por_estado?.CONCLUIDA" legenda="Desde o início"
+      [ativo]="chip() === 'CONCLUIDA'" (click)="usarTotal('CONCLUIDA')"></button>
   </div>
 
   <div class="card">
@@ -24,8 +29,8 @@
         <app-icon name="search" class="mut" />
         <input aria-label="Buscar nota" placeholder="Buscar por fornecedor, número ou chave de acesso" [value]="busca()" (input)="mudar('busca', $any($event.target).value)" />
       </div>
-      <label class="row g6 small mut">De <span class="input white"><input type="date" [value]="de()" (change)="mudar('de', $any($event.target).value)" /></span></label>
-      <label class="row g6 small mut">até <span class="input white"><input type="date" [value]="ate()" (change)="mudar('ate', $any($event.target).value)" /></span></label>
+      <label class="input white"><span class="small mut">De</span><input type="date" [value]="de()" (change)="mudar('de', $any($event.target).value)" /></label>
+      <label class="input white"><span class="small mut">Até</span><input type="date" [value]="ate()" (change)="mudar('ate', $any($event.target).value)" /></label>
       @if (temFiltro()) { <button type="button" class="btn ghost" (click)="limpar()">Limpar filtros</button> }
     </div>
 
@@ -38,13 +43,13 @@
     </div>
 
     @if (erro(); as msg) {
-      <div class="alert err" role="alert"><app-icon name="alert" />{{ msg }}</div>
+      <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ msg }}</span></div>
     }
 
     @if (notas.value()?.total === 0) {
       <div class="empty">
         <span class="ico"><app-icon name="search" [size]="32" /></span>
-        <h3 style="color:var(--ink)">Nenhuma nota encontrada</h3>
+        <h3>Nenhuma nota encontrada</h3>
         <p>{{ temFiltro() ? 'Ajuste os filtros ou importe um XML.' : 'Importe o XML da primeira nota para começar.' }}</p>
         <div class="row">
           @if (temFiltro()) { <button type="button" class="btn" (click)="limpar()">Limpar filtros</button> }
@@ -104,7 +109,7 @@
       <p>Isso registra na SEFAZ, e o fornecedor pode ver, que você tem conhecimento desta nota. <span class="strong">Não</span> confirma que a mercadoria chegou nem que você concorda com a operação.</p>
       <div class="alert warn"><app-icon name="alert" /><span>Depois você ainda precisará registrar a <span class="strong">manifestação final</span> (confirmar, não reconhecer ou informar operação não realizada) dentro do prazo.</span></div>
       <div class="small mut">Sem a ciência, a SEFAZ entrega só o resumo da nota, sem os itens. Os itens chegam na próxima busca.</div>
-      @if (erroCiencia(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      @if (erroCiencia(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="modal-foot"><button type="button" class="btn" (click)="cienciaDe.set(null)">Cancelar</button>
         <button type="button" class="btn primary" [disabled]="enviandoCiencia()" (click)="darCiencia(n)">Dar ciência</button></div>
     </div>

@@ -12,7 +12,7 @@
           @for (t of tipos; track t.valor) { <option [value]="t.valor">{{ t.nome }}</option> }
         </select></label>
       <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar</span>
-        <input placeholder="Buscar por cliente, produto, nota ou fornecedor" [value]="busca()" (change)="filtrar('busca', $any($event.target).value)" /></label>
+        <input placeholder="Buscar por cliente, produto, nota ou fornecedor" [value]="busca()" (input)="filtrar('busca', $any($event.target).value)" /></label>
     </div>
 
     @for (g of dias(); track g.dia) {
@@ -31,8 +31,8 @@
       }
     } @empty {
       @if (!registros.isLoading()) {
-        <div class="empty"><span class="ico"><app-icon name="clock" [size]="30" /></span><h3 style="color:var(--ink)">Nenhum registro encontrado</h3><p>Mude o período ou o tipo.</p></div>
-      }
+        <div class="empty"><span class="ico"><app-icon name="clock" [size]="30" /></span><h3>Nenhum registro encontrado</h3><p>Mude o período ou o tipo.</p></div>
+      } @else { <p class="mut">Carregando…</p> }
     }
 
     <div class="pager">

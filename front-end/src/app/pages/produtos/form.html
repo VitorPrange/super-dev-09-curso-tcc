@@ -7,7 +7,7 @@
     <a class="btn" [routerLink]="editando() ? ['/produtos', id()] : ['/produtos']">Cancelar</a>
     <button type="submit" class="btn primary" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : 'Salvar produto' }}</button>
   </div>
-  @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+  @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
   @if (produto.error()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>Produto não encontrado.</span></div> }
 
   <div class="split">

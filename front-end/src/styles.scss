@@ -31,7 +31,7 @@
   --corn-soft: #fbf0c9;
 
   /* ---- estados ---- */
-  --ok: #276b44;             /* pasto: só para "deu certo / em estoque" */
+  --ok: #276b44;             /* pasto: "deu certo" e tudo o que ENTRA (estoque e dinheiro); o que sai é --danger */
   --ok-soft: #e2efe6;
   --warn: #855b00;           /* milho escuro: atenção */
   --warn-soft: #fbf0c9;
@@ -181,8 +181,12 @@ h3 { font-size: 19px; line-height: 24px; }
 .totals > .metric > .row:first-child svg { width: 16px; height: 16px; }
 .totals .num { font-size: 40px; line-height: 44px; margin: 4px 0 0; }
 .totals > .metric:first-child .num { font-size: 52px; line-height: 54px; }
-.totals > a.metric:hover { background: var(--tint); }
-.totals > a.metric:hover .num { color: var(--accent); }
+.totals > button.metric { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+/* Só o total clicável (link ou filtro) reage ao mouse; o informativo fica parado. */
+.totals > a.metric:hover, .totals > button.metric:hover { background: var(--tint); }
+.totals > a.metric:hover .num, .totals > button.metric:hover .num { color: var(--accent); }
+/* Total que filtra a lista, com o filtro ligado. */
+.totals > .metric.on { background: var(--accent-soft); box-shadow: inset 0 -3px 0 var(--accent); }
 
 /* ---- colunas: conteúdo + margem tingida à direita ---- */
 .split, .split-wide {
@@ -428,7 +432,7 @@ textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; 
 
 /* ---------- vazio ---------- */
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 48px 24px; color: var(--muted); }
-.empty h2 { color: var(--ink); }
+.empty h1, .empty h2, .empty h3 { color: var(--ink); }
 .empty .ico { width: 72px; height: 72px; border-radius: var(--r-card); background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
 
 /* ---------- barras e progresso ---------- */
@@ -467,6 +471,10 @@ textarea.input { height: 88px; padding: 12px 14px; font: inherit; resize: none; 
 .pager .pages button { width: 34px; height: 34px; border: 1px solid var(--line-strong); border-radius: var(--r); display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--ink); cursor: pointer; }
 .pager .pages button[disabled] { opacity: .4; cursor: not-allowed; }
 button.chip { cursor: pointer; font: inherit; font-size: 14px; }
+/* Ação de linha em forma de link de texto ("Editar · Desativar"). :where() = sem peso, a tela pode sobrescrever. */
+:where(button.link) { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+:where(button.link.small) { font-size: 13px; }
+.nowrap { white-space: nowrap; }
 .check input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; }
 
 /* Impressão de etiquetas (N3): só o conteúdo da página. */

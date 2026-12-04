@@ -29,7 +29,7 @@
       </div>
 
       @if (erro(); as msg) {
-        <div class="alert err" role="alert"><app-icon name="alert" />{{ msg }}</div>
+        <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ msg }}</span></div>
       } @else if (estado() === 'erro') {
         <div class="alert err" role="alert"><app-icon name="alert" />Usuário ou senha incorretos</div>
       }

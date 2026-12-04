@@ -1,6 +1,6 @@
 <div class="page">
   <div class="page-head">
-    <div class="grow"><h1>Financeiro</h1><p>Contas a pagar, fluxo de caixa e lançamentos da loja.</p></div>
+    <div class="grow"><h1>Contas a pagar</h1><p>As parcelas das notas fiscais, com vencimento e pagamento.</p></div>
   </div>
   <app-abas-financeiro atual="contas" />
 
@@ -9,10 +9,13 @@
 
   @if (resumo.value(); as r) {
     <div class="totals">
-      <div class="card metric"><span class="small mut">A vencer (7 dias)</span><span class="num">{{ reais(r.a_vencer_7_dias.valor) }}</span><span class="small mut">{{ r.a_vencer_7_dias.quantidade }} parcela(s)</span></div>
-      <div class="card metric"><span class="small mut">Vencem hoje</span><span class="num" [class.amb]="r.vencem_hoje.quantidade">{{ reais(r.vencem_hoje.valor) }}</span><span class="small mut">{{ r.vencem_hoje.quantidade }} parcela(s)</span></div>
-      <div class="card metric"><span class="small mut">Atrasadas</span><span class="num" [class.red]="r.atrasadas.quantidade">{{ reais(r.atrasadas.valor) }}</span><span class="small mut">{{ r.atrasadas.quantidade }} parcela(s)</span></div>
-      <div class="card metric"><span class="small mut">Pagas no mês</span><span class="num acc">{{ reais(r.pagas_no_mes.valor) }}</span><span class="small mut">{{ r.pagas_no_mes.quantidade }} parcela(s)</span></div>
+      <button type="button" appTotal rotulo="A vencer (7 dias)" icone="calendar" [valor]="reais(r.a_vencer_7_dias.valor)" [legenda]="r.a_vencer_7_dias.quantidade + ' parcela(s), a partir de amanhã'"
+        [ativo]="totalAtivo() === 'proximos7'" (click)="usarTotal('proximos7')"></button>
+      <button type="button" appTotal rotulo="Vencem hoje" icone="clock" tom="amb" [valor]="reais(r.vencem_hoje.valor)" [tomValor]="r.vencem_hoje.quantidade ? 'amb' : null" [legenda]="r.vencem_hoje.quantidade + ' parcela(s)'"
+        [ativo]="totalAtivo() === 'hoje'" (click)="usarTotal('hoje')"></button>
+      <button type="button" appTotal rotulo="Atrasadas" icone="alert" tom="red" [valor]="reais(r.atrasadas.valor)" [tomValor]="r.atrasadas.quantidade ? 'red' : null" [legenda]="r.atrasadas.quantidade + ' parcela(s)'"
+        [ativo]="totalAtivo() === 'atrasadas'" (click)="usarTotal('atrasadas')"></button>
+      <a appTotal routerLink="/financeiro/fluxo" [queryParams]="{ so: 'contas' }" rotulo="Pagas no mês" icone="check-circle" tom="ok" [valor]="reais(r.pagas_no_mes.valor)" [legenda]="r.pagas_no_mes.quantidade + ' parcela(s) · ver no fluxo de caixa'"></a>
     </div>
   }
 
@@ -31,7 +34,7 @@
       <label class="input white"><span class="small mut">Vence de</span><input type="date" [value]="de()" (change)="filtrar(de, $any($event.target).value)" /></label>
       <label class="input white"><span class="small mut">até</span><input type="date" [value]="ate()" (change)="filtrar(ate, $any($event.target).value)" /></label>
       <label class="input white search"><app-icon name="search" class="mut" /><span class="sr-only">Buscar conta</span>
-        <input placeholder="Fornecedor, nota ou descrição" [value]="busca()" (change)="filtrar(busca, $any($event.target).value)" /></label>
+        <input placeholder="Fornecedor, nota ou descrição" [value]="busca()" (input)="filtrar(busca, $any($event.target).value)" /></label>
     </div>
 
     <table class="table">
@@ -65,8 +68,8 @@
           </tr>
         } @empty {
           @if (!lista.isLoading()) {
-            <tr><td colspan="6"><div class="empty"><span class="ico"><app-icon name="cash" [size]="30" /></span><h3 style="color:var(--ink)">Nenhuma conta aqui</h3><p>As parcelas das notas confirmadas aparecem aqui sozinhas.</p></div></td></tr>
-          }
+            <tr><td colspan="6"><div class="empty"><span class="ico"><app-icon name="cash" [size]="30" /></span><h3>Nenhuma conta aqui</h3><p>As parcelas das notas confirmadas aparecem aqui sozinhas.</p></div></td></tr>
+          } @else { <tr><td colspan="6" class="mut">Carregando…</td></tr> }
         }
       </tbody>
     </table>
@@ -111,7 +114,7 @@
     } @else {
       <p class="small mut">A parcela vira "Paga", gera uma saída no fluxo de caixa e entra no histórico. Se errar, use "Reabrir".</p>
     }
-    @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
       <button type="button" class="btn primary" [disabled]="enviando()" (click)="pagar(c)">{{ enviando() ? 'Registrando…' : 'Registrar pagamento' }}</button></div>
   </div></div>
@@ -123,7 +126,7 @@
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
     <p>A conta volta para "Em aberto", sem nada pago. Cada saída de pagamento (a inteira e as partes) ganha um estorno no fluxo de caixa. Os pagamentos originais continuam registrados.</p>
     <div class="field"><label for="motivo-reabrir">Motivo (opcional)</label><div class="input"><input #motivo id="motivo-reabrir" maxlength="300" /></div></div>
-    @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
+    @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
       <button type="button" class="btn danger" [disabled]="enviando()" (click)="reabrir(c, motivo.value)">{{ c.situacao === 'PAGA' ? 'Reabrir conta' : 'Desfazer pagamentos' }}</button></div>
   </div></div>

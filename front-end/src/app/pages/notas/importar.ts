@@ -42,7 +42,7 @@ import { Icon } from '../../shared/icon';
               }
             </tbody>
           </table>
-          @if (erro(); as msg) { <div class="alert err" role="alert"><app-icon name="alert" />{{ msg }}</div> }
+          @if (erro(); as msg) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ msg }}</span></div> }
           <div class="row sb">
             <span class="small mut">Duplicadas e arquivos com erro ficam registrados como "Com erro".</span>
             <div class="row"><button type="button" class="btn" (click)="limpar()">Limpar lista</button>
