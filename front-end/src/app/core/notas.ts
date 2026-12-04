@@ -43,6 +43,8 @@ export interface NotaLinha {
   aviso: string | null;
   erro_codigo: string | null;
   erro_detalhe: string | null;
+  /** O fornecedor cancelou a nota no site do governo (só marca; nada muda sozinho). */
+  cancelada_em: string | null;
 }
 
 export interface ResumoNotas {

@@ -89,6 +89,10 @@ export class SefazService {
   manifestar(notaId: number, tipo: TipoManifestacao, justificativa: string | null): Observable<EventoNota> {
     return this.http.post<EventoNota>(`${this.url}/notas/${notaId}/manifestacao`, { tipo, justificativa });
   }
+  /** Manda de novo a ciência e as manifestações que ainda não chegaram ao governo. */
+  enviarPendentes(): Observable<{ registrados: number; pendentes: number }> {
+    return this.http.post<{ registrados: number; pendentes: number }>(`${this.url}/eventos/enviar`, {});
+  }
   eventos(notaId: number): Observable<EventoNota[]> {
     return this.http.get<EventoNota[]>(`${this.url}/notas/${notaId}/eventos`);
   }

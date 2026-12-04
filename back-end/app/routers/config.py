@@ -77,6 +77,7 @@ TIPOS_AVISO = {
     "CONTA_ATRASADA": "Conta atrasada",
     "ETIQUETAS": "Etiquetas para atualizar",
     "ERRO_SEFAZ": "Erro na busca automática da SEFAZ",
+    "NOTA_CANCELADA": "Nota cancelada pelo fornecedor",
 }
 
 

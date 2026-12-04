@@ -20,6 +20,7 @@
   @if (nota.error()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>Nota não encontrada.</span></div> }
   @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
 
+  @if (n?.cancelada_em) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ n?.cancelada_em ? ' em ' + (n?.cancelada_em | date: 'dd/MM/yyyy') : '' }}. O PAM não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
   @if (n) {
     @if (n.estado === 'COM_ERRO') {
       <!-- N6 -->

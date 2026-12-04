@@ -70,7 +70,7 @@
                 @else { <div class="small mut">{{ n.qtd_itens }} {{ n.qtd_itens === 1 ? 'item' : 'itens' }}@if (n.aviso) { · <span class="amb">{{ n.aviso }}</span> }</div> }
               </td>
               <td>{{ reais(n.valor_total) }}</td>
-              <td><span class="badge" [class]="'badge ' + classeEstado(n.estado)">{{ nomeEstado[n.estado] }}</span></td>
+              <td><span class="badge" [class]="'badge ' + classeEstado(n.estado)">{{ nomeEstado[n.estado] }}</span>@if (n.cancelada_em) { <br /><span class="badge red sm">Cancelada pelo fornecedor</span> }</td>
               <td class="r">
                 @if (n.estado === 'AGUARDANDO_CIENCIA') { <button type="button" class="btn sm" (click)="erroCiencia.set(null); cienciaDe.set(n)">Dar ciência</button> }
                 @else { <a class="btn sm" [class.primary]="passo.primario" [routerLink]="passo.link">{{ passo.rotulo }}</a> }

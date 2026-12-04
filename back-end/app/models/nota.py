@@ -56,6 +56,8 @@ class Nota(Base):
     erro_detalhe: Mapped[str | None] = mapped_column(String(1000))
     duplicada_de_id: Mapped[int | None] = mapped_column(ForeignKey("nota.id"))
     descartada_em: Mapped[datetime | None] = mapped_column(DateTime)
+    # O fornecedor cancelou a nota no site do governo (dúvida 71). Só marca e avisa; nada muda sozinho.
+    cancelada_em: Mapped[datetime | None] = mapped_column(DateTime)
 
     margem_nota: Mapped[Percentual | None]  # "30% ✎" da etapa 3, só para esta nota
     aberta_em: Mapped[datetime | None] = mapped_column(DateTime)

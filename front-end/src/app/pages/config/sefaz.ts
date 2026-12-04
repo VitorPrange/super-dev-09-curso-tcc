@@ -34,7 +34,8 @@ import { ConfigNav } from './config-nav';
           <div class="alert warn"><app-icon name="alert" /><span>Em homologação as notas são de teste, sem valor fiscal. Produção fica bloqueada até a validação com o contador.</span></div>
           <div class="setting"><div class="grow"><span class="strong">Frequência da busca</span><p>A SEFAZ limita a frequência das consultas: no mínimo 1 hora entre buscas, e 1 hora de espera quando não há nada novo. Documentos ficam disponíveis por até 90 dias.</p></div><span class="badge neu">De hora em hora</span></div>
           @if (s.eventos_pendentes_envio) {
-            <div class="alert"><app-icon name="info" /><span>{{ s.eventos_pendentes_envio }} ciência(s) ou manifestação(ões) gravada(s) no PAM aguardam o envio à SEFAZ (a assinatura digital dos eventos ainda está em desenvolvimento).</span></div>
+            <div class="alert"><app-icon name="info" /><span class="grow">{{ s.eventos_pendentes_envio }} ciência(s) ou manifestação(ões) ainda não chegaram ao governo ({{ s.certificado ? 'sem conexão na hora; o PAM tenta de novo a cada busca' : 'falta o certificado digital' }}).</span>
+              @if (s.certificado) { <button type="button" class="btn sm" [disabled]="reenviando()" (click)="enviarPendentes()">{{ reenviando() ? 'Enviando…' : 'Enviar agora' }}</button> }</div>
           }
           <div class="row">
             <button type="button" class="btn" [disabled]="!s.pode_buscar || buscando()" [title]="s.motivo_espera ?? ''" (click)="buscar()"><app-icon name="refresh" [size]="16" />{{ buscando() ? 'Buscando…' : 'Buscar notas agora' }}</button>
@@ -134,6 +135,22 @@ export class CfgSefaz {
         senha.value = '';
         this.erro.set(mensagemDeErro(e));
       },
+    });
+  }
+
+  readonly reenviando = signal(false);
+
+  enviarPendentes(): void {
+    this.reenviando.set(true);
+    this.erro.set(null);
+    this.mensagem.set(null);
+    this.api.enviarPendentes().subscribe({
+      next: (r) => {
+        this.reenviando.set(false);
+        this.mensagem.set(r.pendentes ? `${r.registrados} enviada(s). ${r.pendentes} ainda esperando (o PAM tenta de novo sozinho).` : `${r.registrados} enviada(s) e aceita(s) pelo governo.`);
+        this.status.reload();
+      },
+      error: (e) => { this.reenviando.set(false); this.erro.set(mensagemDeErro(e)); this.status.reload(); },
     });
   }
 

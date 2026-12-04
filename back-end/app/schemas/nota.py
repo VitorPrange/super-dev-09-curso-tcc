@@ -36,6 +36,7 @@ class NotaLinha(BaseModel):
     aviso: str | None
     erro_codigo: ErroNota | None
     erro_detalhe: str | None
+    cancelada_em: datetime | None = None  # o fornecedor cancelou a nota no site do governo
 
 
 class ItemNotaSaida(DoBanco):

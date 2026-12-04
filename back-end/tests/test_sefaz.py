@@ -110,7 +110,8 @@ def test_resumo_ciencia_e_xml_completo(auth: TestClient, segredos, db: Session):
 
     ev = auth.post(f"/api/sefaz/notas/{nota.id}/ciencia")
     assert ev.status_code == 200, ev.text
-    assert ev.json()["situacao"] == "PENDENTE_ENVIO"  # assinatura ainda é placeholder
+    assert ev.json()["situacao"] == "PENDENTE_ENVIO"  # sem certificado: fica esperando para enviar
+    assert "certificado" in ev.json()["motivo"]
     assert auth.post(f"/api/sefaz/notas/{nota.id}/ciencia").status_code == 409
     db.expire_all()
     assert db.get(Nota, nota.id).estado == "BAIXANDO_ITENS" and db.get(Nota, nota.id).manifestacao == "CIENCIA"
@@ -193,3 +194,111 @@ def test_manifestacao_final(auth: TestClient, db: Session):
 
     r = auth.put("/api/sefaz/config", json={"modo_ciencia": "AUTOMATICA", "dias_lembrete_manifestacao": 20})
     assert r.json()["modo_ciencia"] == "AUTOMATICA" and r.json()["dias_lembrete_manifestacao"] == 20
+
+
+def chave_e_cert(senha: str = "1"):
+    return sefaz.ler_certificado(pfx(senha), senha)[1:]
+
+
+def test_assinatura_do_evento_confere():
+    """Confere a assinatura do jeito que a SEFAZ confere: refaz o resumo do infEvento e valida com a chave pública."""
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from lxml import etree
+    import hashlib
+
+    chave, cert = chave_e_cert()
+    xml = sefaz.xml_evento("4" * 44, "12345678000190", sefaz.TipoEvento.CIENCIA, 1, None, 2)
+    assinado = sefaz.assinar(xml, chave, cert)
+    raiz = etree.fromstring(assinado.encode())
+    ds = "http://www.w3.org/2000/09/xmldsig#"
+    evento = raiz.find(f"{{{NS}}}evento")
+    assert [etree.QName(f).localname for f in evento] == ["infEvento", "Signature"]
+    inf = evento.find(f"{{{NS}}}infEvento")
+    info = evento.find(f"{{{ds}}}Signature/{{{ds}}}SignedInfo")
+    assert info.find(f"{{{ds}}}Reference").get("URI") == "#" + inf.get("Id")
+    resumo_calc = base64.b64encode(hashlib.sha1(etree.tostring(inf, method="c14n")).digest()).decode()
+    assert info.findtext(f".//{{{ds}}}DigestValue") == resumo_calc
+    valor = base64.b64decode(evento.findtext(f"{{{ds}}}Signature/{{{ds}}}SignatureValue"))
+    certificado = x509.load_der_x509_certificate(base64.b64decode(evento.findtext(f".//{{{ds}}}X509Certificate")))
+    certificado.public_key().verify(valor, etree.tostring(info, method="c14n"), padding.PKCS1v15(), hashes.SHA1())
+    # mexer no evento depois de assinado quebra a assinatura
+    inf.find(f"{{{NS}}}tpAmb").text = "1"
+    assert base64.b64encode(hashlib.sha1(etree.tostring(inf, method="c14n")).digest()).decode() != resumo_calc
+
+
+def retorno_evento(cstat: str, motivo: str = "Evento registrado e vinculado a NF-e", lote: str = "128") -> bytes:
+    return (
+        '<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body>'
+        '<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4">'
+        f'<retEnvEvento xmlns="{NS}" versao="1.00"><idLote>1</idLote><tpAmb>2</tpAmb><cOrgao>91</cOrgao>'
+        f"<cStat>{lote}</cStat><xMotivo>Lote de evento processado</xMotivo>"
+        f'<retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><cOrgao>91</cOrgao><cStat>{cstat}</cStat>'
+        f"<xMotivo>{motivo}</xMotivo><nProt>891260000000001</nProt></infEvento></retEvento>"
+        "</retEnvEvento></nfeResultMsg></soap:Body></soap:Envelope>"
+    ).encode()
+
+
+def test_ciencia_enviada_assinada(auth: TestClient, segredos, db: Session, monkeypatch):
+    auth.post("/api/sefaz/certificado", files={"arquivo": ("loja.pfx", pfx("1"))}, data={"senha": "1"})
+    r = sefaz.processar_resposta(db, resposta("138", [("4", "resNFe_v1.01.xsd", resumo(EXEMPLOS[5]))]))
+    nota = r.notas[0]
+    enviados = []
+
+    def falso(url, xml, acao):
+        enviados.append((url, xml, acao))
+        return retorno_evento("135")
+
+    monkeypatch.setattr(sefaz, "_postar", falso)
+    ev = auth.post(f"/api/sefaz/notas/{nota}/ciencia").json()
+    assert ev["situacao"] == "REGISTRADO" and ev["protocolo"] == "891260000000001"
+    url, xml, acao = enviados[0]
+    assert "NFeRecepcaoEvento4" in url and acao.endswith("/nfeRecepcaoEvento")
+    assert "<SignatureValue>" in xml and "<tpEvento>210210</tpEvento>" in xml
+
+    # recusado pela SEFAZ: o evento fica REJEITADO e a nota volta a esperar ciência
+    nota2 = sefaz.processar_resposta(db, resposta("138", [("5", "resNFe_v1.01.xsd", resumo(EXEMPLOS[6]))])).notas[0]
+    monkeypatch.setattr(sefaz, "_postar", lambda url, xml, acao: retorno_evento("650", "Rejeicao: teste"))
+    ev = auth.post(f"/api/sefaz/notas/{nota2}/ciencia").json()
+    assert ev["situacao"] == "REJEITADO" and "Rejeicao" in ev["motivo"]
+    db.expire_all()
+    assert db.get(Nota, nota2).estado == "AGUARDANDO_CIENCIA" and db.get(Nota, nota2).manifestacao == "SEM"
+
+
+def test_sem_conexao_fica_pendente_e_reenvia(auth: TestClient, segredos, db: Session, monkeypatch):
+    from tests.test_analise import importar
+
+    auth.post("/api/sefaz/certificado", files={"arquivo": ("loja.pfx", pfx("1"))}, data={"senha": "1"})
+    nota = importar(auth, 1)
+
+    def sem_rede(url, xml, acao):
+        raise sefaz.ErroSefaz("Sem conexão com a SEFAZ: ConnectTimeout")
+
+    monkeypatch.setattr(sefaz, "_postar", sem_rede)
+    ev = auth.post(f"/api/sefaz/notas/{nota}/manifestacao", json={"tipo": "CONFIRMACAO"}).json()
+    assert ev["situacao"] == "PENDENTE_ENVIO" and "tenta de novo" in ev["motivo"]
+
+    monkeypatch.setattr(sefaz, "_postar", lambda url, xml, acao: retorno_evento("135"))
+    r = auth.post("/api/sefaz/eventos/enviar")
+    assert r.json() == {"registrados": 1, "pendentes": 0}
+    assert auth.get(f"/api/sefaz/notas/{nota}/eventos").json()[0]["situacao"] == "REGISTRADO"
+
+
+def test_nota_cancelada_pelo_fornecedor(auth: TestClient, segredos, db: Session):
+    ex = EXEMPLOS[7]
+    nota = sefaz.processar_resposta(db, resposta("138", [("3", "procNFe_v4.00.xsd", montar(ex))])).notas[0]
+    cancelamento = (
+        f'<resEvento xmlns="{NS}" versao="1.01"><cOrgao>42</cOrgao><CNPJ>{ex.emitente[0]}</CNPJ>'
+        f"<chNFe>{ex.chave}</chNFe><dhEvento>2026-12-03T10:00:00-03:00</dhEvento><tpEvento>110111</tpEvento>"
+        f"<nSeqEvento>1</nSeqEvento><xEvento>Cancelamento</xEvento><dhRecbto>2026-12-03T10:00:01-03:00</dhRecbto>"
+        f"<nProt>1</nProt></resEvento>"
+    )
+    r = sefaz.processar_resposta(db, resposta("138", [("4", "resEvento_v1.01.xsd", cancelamento)]))
+    assert r.canceladas == 1
+    db.expire_all()
+    n = db.get(Nota, nota)
+    assert n.cancelada_em is not None and n.estado == "AGUARDANDO_APROVACAO"  # nada muda sozinho
+    assert auth.get(f"/api/notas/{nota}").json()["cancelada_em"]
+    avisos = auth.get("/api/avisos").json()["itens"]
+    assert any(a["tipo"] == "NOTA_CANCELADA" for a in avisos)
+    # o mesmo aviso de novo não conta duas vezes
+    assert sefaz.processar_resposta(db, resposta("138", [("5", "resEvento_v1.01.xsd", cancelamento)])).canceladas == 0

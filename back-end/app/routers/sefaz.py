@@ -169,6 +169,21 @@ def _nota(db, nota_id: int) -> Nota:
     return nota
 
 
+class Reenvio(BaseModel):
+    registrados: int
+    pendentes: int
+
+
+@router.post("/eventos/enviar")
+def enviar_pendentes(db: DbSession) -> Reenvio:
+    """Botão "Enviar agora": manda de novo a ciência e as manifestações que ainda não chegaram ao governo."""
+    if not sefaz.tem_certificado():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Envie o certificado digital antes")
+    registrados = sefaz.enviar_pendentes(db)
+    pendentes = db.scalar(select(func.count(EventoNota.id)).where(EventoNota.situacao == SituacaoEvento.PENDENTE_ENVIO)) or 0
+    return Reenvio(registrados=registrados, pendentes=pendentes)
+
+
 @router.get("/notas/{nota_id}/eventos")
 def eventos(nota_id: int, db: DbSession) -> list[EventoSaida]:
     _nota(db, nota_id)

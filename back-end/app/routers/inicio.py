@@ -256,6 +256,16 @@ def calcular_avisos(db: Session, lidos_em: datetime | None, desde: datetime | No
     ).one()
     add("ETIQUETAS", "Etiquetas pendentes", f"{qtd} nota(s) com etiquetas para atualizar", "/notas?estado=APLICADA", qtd, em)
 
+    # Dúvida 71: nota que o fornecedor cancelou (some quando você rejeita a nota ou depois de 30 dias).
+    qtd, em = db.execute(
+        select(func.count(), func.max(Nota.cancelada_em)).where(
+            Nota.cancelada_em.is_not(None), Nota.cancelada_em >= agora - timedelta(days=30),
+            Nota.estado != EstadoNota.REJEITADA, Nota.descartada_em.is_(None),
+        )
+    ).one()
+    add("NOTA_CANCELADA", "Nota cancelada pelo fornecedor",
+        f"{qtd} nota(s) cancelada(s) pelo fornecedor. Confira o que fazer com cada uma.", "/notas", qtd, em, "erro")
+
     sefaz = db.get(EstadoSefaz, 1)
     if sefaz is not None and sefaz.erro_conexao:
         add("ERRO_SEFAZ", "Erro na busca da SEFAZ", sefaz.erro_conexao, "/configuracoes/sefaz", 1, sefaz.ultima_consulta_em, "erro")

@@ -76,7 +76,11 @@ const OPCOES: { valor: TipoManifestacao; nome: string; texto: string }[] = [
             @for (ev of eventos.value() ?? []; track ev.id) {
               <div><span class="tdot"></span><div><div>{{ nomeEvento[ev.tipo] }}</div>
                 <div class="small mut">{{ ev.criado_em | date: 'dd/MM/yyyy' }}{{ ev.automatico ? ' · automática' : ' · manual' }}</div>
-                @if (ev.situacao === 'PENDENTE_ENVIO') { <div class="small amb">Gravada no PAM; envio à SEFAZ pendente</div> }
+                @switch (ev.situacao) {
+                  @case ('PENDENTE_ENVIO') { <div class="small amb">Ainda não chegou ao governo{{ ev.motivo ? ': ' + ev.motivo : '' }}</div> }
+                  @case ('REGISTRADO') { <div class="small acc">Aceita pelo governo{{ ev.protocolo ? ' · protocolo ' + ev.protocolo : '' }}</div> }
+                  @case ('REJEITADO') { <div class="small red">Recusada pelo governo: {{ ev.motivo }}</div> }
+                }
                 @if (ev.justificativa) { <div class="small mut">"{{ ev.justificativa }}"</div> }</div></div>
             }
             @if (!jaFinal()) { <div><span class="tdot off"></span><div><div class="amb">Manifestação final</div><div class="small mut">{{ prazo() ? 'alerta em ' + (prazo() | date: 'dd/MM/yyyy') : 'pendente' }}</div></div></div> }

@@ -16,6 +16,13 @@ _agendador: BackgroundScheduler | None = None
 
 def _tarefa() -> None:
     with SessionLocal() as db:
+        # Ciência e manifestações que ainda não chegaram ao governo (sem conexão na hora): tenta de novo.
+        try:
+            if n := sefaz.enviar_pendentes(db):
+                log.info("SEFAZ: %s evento(s) pendente(s) registrado(s)", n)
+        except Exception:  # noqa: BLE001 — o agendador não pode morrer por causa disso
+            log.exception("Envio dos eventos pendentes falhou")
+            db.rollback()
         if sefaz.pode_buscar(db):  # sem certificado ou ainda no bloqueio de 1 hora
             return
         try:

@@ -1,4 +1,5 @@
-"""SEFAZ em homologação (encontro 10): certificado A1, distribuição DF-e por NSU, ciência e manifestação.
+"""SEFAZ em homologação (encontro 10): certificado A1, distribuição DF-e por NSU, ciência e manifestação
+(assinadas com o certificado da loja), e aviso de nota cancelada pelo fornecedor.
 
 O que NÃO foi verificado contra a SEFAZ de verdade está marcado com PLACEHOLDER. Sem um
 certificado da loja, o fluxo inteiro foi testado só com respostas de exemplo (tests/test_sefaz.py).
@@ -10,16 +11,19 @@ Referências usadas (não verificadas por mim nesta sessão, conferir no Portal 
 
 import base64
 import gzip
+import hashlib
 import re
 import tempfile
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat, pkcs12
 from cryptography.x509.oid import NameOID
 from lxml import etree
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import BACKEND_DIR, get_settings
@@ -39,6 +43,10 @@ from app.servicos.importacao import fornecedor_do_emitente, importar, texto_do_x
 
 NS = "http://www.portalfiscal.inf.br/nfe"
 NS_WSDL_DIST = "http://www.portalfiscal.inf.br/nfe/wsdl/NFeDistribuicaoDFe"
+NS_WSDL_EVENTO = "http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"
+NS_DSIG = "http://www.w3.org/2000/09/xmldsig#"
+C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315"
+TIPO_CANCELAMENTO = "110111"  # evento da própria NF-e: o fornecedor cancelou a nota (dúvida 71)
 
 # Ambiente nacional (AN) em homologação. PLACEHOLDER: endereços tirados da documentação, não testados.
 URL_DISTRIBUICAO = {
@@ -147,7 +155,7 @@ def salvar_certificado(db: Session, conteudo: bytes, senha: str, usuario: Usuari
     pasta = _pasta_segredos()
     pasta.mkdir(parents=True, exist_ok=True)
     caminho_certificado().write_bytes(conteudo)
-    # PLACEHOLDER (dúvida 64): senha em arquivo dentro de secrets/ (fora do git). Alternativa: só no .env.
+    # Dúvida 64 (jeito A): a senha fica num arquivo dentro de secrets/, fora do git e do banco.
     _caminho_senha().write_text(senha, encoding="utf-8")
     e = estado(db)
     e.certificado_titular = dados.titular[:160]
@@ -228,6 +236,7 @@ class ResultadoBusca:
     novas: int = 0  # notas criadas (resumo ou completas)
     completadas: int = 0  # resumos que receberam o XML completo
     ignorados: int = 0  # eventos e documentos repetidos
+    canceladas: int = 0  # notas que o fornecedor cancelou
     notas: list[int] = field(default_factory=list)
 
 
@@ -272,6 +281,8 @@ def _resumo(db: Session, doc: etree._Element, nsu: str, usuario: Usuario | None)
         db, TipoHistorico.NOTA_IMPORTADA, f"Resumo da NF-e {numero} de {nome or 'fornecedor'} recebido da SEFAZ",
         usuario, entidade="nota", entidade_id=nota.id,
     )
+    if _texto(doc, "n:cSitNFe") == "3":  # o resumo já chegou dizendo que a nota foi cancelada
+        marcar_cancelada(db, nota, usuario)
     return nota
 
 
@@ -299,6 +310,32 @@ def _completar(db: Session, nota: Nota, conteudo: bytes, usuario: Usuario | None
         usuario, entidade="nota", entidade_id=nota.id,
     )
     return True
+
+
+def marcar_cancelada(db: Session, nota: Nota, usuario: Usuario | None) -> bool:
+    """Dúvida 71, opção 2: só marca e avisa. Estoque, preços e contas não mudam sozinhos."""
+    if nota.cancelada_em is not None:
+        return False
+    nota.cancelada_em = datetime.now()
+    historico.registrar(
+        db, TipoHistorico.NOTA_IMPORTADA,
+        f"NF-e {nota.numero or '?'} de {nota.emitente_nome or 'fornecedor'} cancelada pelo fornecedor", usuario,
+        entidade="nota", entidade_id=nota.id,
+    )
+    return True
+
+
+def _cancelamento(db: Session, conteudo: bytes, usuario: Usuario | None) -> bool:
+    """resEvento / procEventoNFe de cancelamento (110111) de uma nota que já está no PAM."""
+    try:
+        doc = etree.fromstring(conteudo, etree.XMLParser(resolve_entities=False, no_network=True))
+    except etree.XMLSyntaxError:
+        return False
+    if _texto(doc, ".//n:tpEvento") != TIPO_CANCELAMENTO:
+        return False
+    chave = _texto(doc, ".//n:chNFe")
+    nota = db.scalar(select(Nota).where(Nota.chave == chave)) if chave else None
+    return nota is not None and marcar_cancelada(db, nota, usuario)
 
 
 def processar_resposta(db: Session, resposta: bytes, usuario: Usuario | None = None) -> ResultadoBusca:
@@ -369,7 +406,13 @@ def processar_resposta(db: Session, resposta: bytes, usuario: Usuario | None = N
                         nova.nsu = nsu
                     resultado.novas += 1
                     resultado.notas.append(r.nota_id)
-            else:  # resEvento, procEventoNFe: eventos de notas (cancelamento etc.). PLACEHOLDER: ignorados.
+            elif schema.startswith(("resEvento", "procEventoNFe")):
+                # Eventos de notas. Só o cancelamento pelo fornecedor interessa (dúvida 71); o resto é ignorado.
+                if _cancelamento(db, conteudo, usuario):
+                    resultado.canceladas += 1
+                else:
+                    resultado.ignorados += 1
+            else:
                 resultado.ignorados += 1
     e.ultimos_documentos = resultado.novas + resultado.completadas
     db.commit()
@@ -438,7 +481,7 @@ def buscar(db: Session, usuario: Usuario | None = None) -> ResultadoBusca:
 
 
 def xml_evento(chave: str, cnpj: str, tipo: TipoEvento, sequencia: int, justificativa: str | None, ambiente: int) -> str:
-    """envEvento sem assinatura. O cOrgao 91 é o Ambiente Nacional (manifestação do destinatário)."""
+    """envEvento ainda sem assinatura (ela entra em `assinar`, na hora do envio). O cOrgao 91 é o Ambiente Nacional (manifestação do destinatário)."""
     agora = datetime.now().astimezone().isoformat(timespec="seconds")
     id_evento = f"ID{tipo.value}{chave}{sequencia:02d}"
     just = f"<xJust>{justificativa}</xJust>" if justificativa else ""
@@ -451,32 +494,150 @@ def xml_evento(chave: str, cnpj: str, tipo: TipoEvento, sequencia: int, justific
     )
 
 
-def assinar(xml: str) -> str:
-    """PLACEHOLDER (dúvida 66): assinatura XMLDSig (RSA-SHA1, C14N) com o certificado da loja.
-    Biblioteca ainda não escolhida (signxml ou xmlsec). Enquanto isso o evento fica "pendente de envio"."""
-    raise NotImplementedError("Assinatura do evento ainda não implementada")
+def assinar(xml: str, chave, cert) -> str:
+    """Assinatura digital do evento (XMLDSig "enveloped", RSA-SHA1, C14N), como pede o manual da NF-e.
+
+    A assinatura vai dentro de <evento>, logo depois de <infEvento>, e cobre o <infEvento> (Reference URI="#Id")."""
+    raiz = etree.fromstring(xml.encode("utf-8"), etree.XMLParser(remove_blank_text=True))
+    inf = raiz.find(f".//{{{NS}}}infEvento")
+    if inf is None or not inf.get("Id"):
+        raise ErroSefaz("Evento sem infEvento para assinar")
+    digest = base64.b64encode(hashlib.sha1(etree.tostring(inf, method="c14n")).digest()).decode()
+
+    def no(pai, nome: str, texto: str | None = None, **atributos):
+        el = etree.SubElement(pai, f"{{{NS_DSIG}}}{nome}", **atributos)
+        el.text = texto
+        return el
+
+    assinatura = etree.SubElement(inf.getparent(), f"{{{NS_DSIG}}}Signature", nsmap={None: NS_DSIG})
+    info = no(assinatura, "SignedInfo")
+    no(info, "CanonicalizationMethod", Algorithm=C14N)
+    no(info, "SignatureMethod", Algorithm=f"{NS_DSIG}rsa-sha1")
+    ref = no(info, "Reference", URI=f"#{inf.get('Id')}")
+    transformacoes = no(ref, "Transforms")
+    no(transformacoes, "Transform", Algorithm=f"{NS_DSIG}enveloped-signature")
+    no(transformacoes, "Transform", Algorithm=C14N)
+    no(ref, "DigestMethod", Algorithm=f"{NS_DSIG}sha1")
+    no(ref, "DigestValue", digest)
+    valor = chave.sign(etree.tostring(info, method="c14n"), padding.PKCS1v15(), hashes.SHA1())
+    no(assinatura, "SignatureValue", base64.b64encode(valor).decode())
+    dados_x509 = no(no(assinatura, "KeyInfo"), "X509Data")
+    no(dados_x509, "X509Certificate", base64.b64encode(cert.public_bytes(Encoding.DER)).decode())
+    return etree.tostring(raiz, encoding="unicode")
+
+
+def envelope_evento(corpo: str) -> str:
+    """Serviços da versão 4.00: o nfeDadosMsg vai direto no Body, sem o elemento do método."""
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<soap12:Envelope xmlns:soap12="http://www.w3.org/2003/05/soap-envelope"><soap12:Body>'
+        f'<nfeDadosMsg xmlns="{NS_WSDL_EVENTO}">{corpo}</nfeDadosMsg>'
+        "</soap12:Body></soap12:Envelope>"
+    )
+
+
+# Respostas em que vale a pena tentar de novo mais tarde (serviço parado ou fora do ar).
+CSTAT_TENTAR_DE_NOVO = {"108", "109"}
+
+
+def ler_retorno_evento(resposta: bytes) -> tuple[SituacaoEvento, str, str, str | None]:
+    """retEnvEvento → (situação, cStat, motivo, protocolo). 135/136 registrado; 573 (já registrado antes) também."""
+    try:
+        raiz = etree.fromstring(resposta, etree.XMLParser(resolve_entities=False, no_network=True))
+    except etree.XMLSyntaxError as e:
+        raise ErroSefaz("Resposta da SEFAZ ilegível") from e
+    ret = raiz if etree.QName(raiz).localname == "retEnvEvento" else raiz.find(f".//{{{NS}}}retEnvEvento")
+    if ret is None:
+        raise ErroSefaz("Resposta da SEFAZ sem retEnvEvento")
+    cstat = _texto(ret, "n:cStat") or "?"
+    motivo = _texto(ret, "n:xMotivo") or ""
+    inf = ret.find(f"{{{NS}}}retEvento/{{{NS}}}infEvento")
+    if cstat == "128" and inf is not None:  # lote processado: o resultado de verdade está no evento
+        cstat = _texto(inf, "n:cStat") or "?"
+        motivo = _texto(inf, "n:xMotivo") or motivo
+    if cstat in ("135", "136", "573"):
+        return SituacaoEvento.REGISTRADO, cstat, motivo, _texto(inf, "n:nProt") if inf is not None else None
+    if cstat in CSTAT_TENTAR_DE_NOVO:
+        return SituacaoEvento.PENDENTE_ENVIO, cstat, motivo, None
+    return SituacaoEvento.REJEITADO, cstat, motivo, None
+
+
+def _desfazer_na_nota(db: Session, evento: EventoNota) -> None:
+    """Evento recusado pela SEFAZ: a nota volta a como estava antes dele."""
+    nota = db.get(Nota, evento.nota_id)
+    if nota is None:
+        return
+    if evento.tipo is TipoEvento.CIENCIA:
+        nota.manifestacao = Manifestacao.SEM
+        nota.ciencia_em = None
+        nota.ciencia_automatica = None
+        if nota.estado is EstadoNota.BAIXANDO_ITENS:
+            nota.estado = EstadoNota.AGUARDANDO_CIENCIA
+    elif nota.manifestacao is MANIFESTACAO_DO_EVENTO[evento.tipo]:
+        nota.manifestacao = Manifestacao.CIENCIA if nota.ciencia_em else Manifestacao.SEM
+
+
+def enviar_evento(db: Session, evento: EventoNota) -> None:
+    """Assina e manda um evento PENDENTE_ENVIO. Sem certificado ou sem conexão, continua pendente
+    (o PAM tenta de novo na busca automática ou no botão "Enviar agora"). Não dá commit."""
+    if evento.situacao is not SituacaoEvento.PENDENTE_ENVIO or not evento.xml_enviado:
+        return
+    if not tem_certificado():
+        evento.motivo = "Aguardando o certificado digital para enviar"
+        return
+    e = estado(db)
+    try:
+        _, chave, cert = ler_certificado(caminho_certificado().read_bytes(), _senha())
+        corpo = assinar(evento.xml_enviado, chave, cert)
+        resposta = _postar(URL_EVENTO[e.ambiente], envelope_evento(corpo), f"{NS_WSDL_EVENTO}/nfeRecepcaoEvento")
+        situacao, cstat, motivo, protocolo = ler_retorno_evento(resposta)
+    except ErroSefaz as erro:
+        evento.motivo = f"Não enviado ainda ({erro}). O PAM tenta de novo sozinho."[:255]
+        return
+    evento.situacao = situacao
+    evento.cstat = cstat[:4]
+    evento.motivo = motivo[:255]
+    evento.protocolo = protocolo
+    if situacao is SituacaoEvento.REJEITADO:
+        _desfazer_na_nota(db, evento)
+        historico.registrar(
+            db, TipoHistorico.MANIFESTACAO, f"SEFAZ recusou o evento {evento.tipo.value}: {motivo}"[:255], None,
+            entidade="nota", entidade_id=evento.nota_id, depois={"cstat": cstat},
+        )
+
+
+def enviar_pendentes(db: Session) -> int:
+    """Tenta de novo todos os eventos que ainda não foram aceitos. Devolve quantos foram registrados. Dá commit."""
+    registrados = 0
+    for evento in db.scalars(
+        select(EventoNota).where(EventoNota.situacao == SituacaoEvento.PENDENTE_ENVIO).order_by(EventoNota.id)
+    ):
+        enviar_evento(db, evento)
+        registrados += evento.situacao is SituacaoEvento.REGISTRADO
+    db.commit()
+    return registrados
 
 
 def registrar_evento(
     db: Session, nota: Nota, tipo: TipoEvento, justificativa: str | None, usuario: Usuario | None,
     *, automatico: bool = False,
 ) -> EventoNota:
-    """Grava o evento e atualiza a nota. Tenta enviar; sem assinatura, fica PENDENTE_ENVIO. Não dá commit."""
+    """Grava o evento, atualiza a nota e já tenta enviar (assinado) à SEFAZ. Não dá commit."""
     if not nota.chave:
         raise ErroSefaz("Nota sem chave de acesso não pode ser manifestada")
     e = estado(db)
     cnpj = e.certificado_cnpj or (db.get(Configuracao, 1).cnpj_loja if db.get(Configuracao, 1) else None) or ""
-    sequencia = 1  # PLACEHOLDER: a SEFAZ aceita reenvio do mesmo tipo com nSeqEvento maior; não tratado.
+    # A SEFAZ numera os eventos do mesmo tipo na mesma nota: 1, 2, 3...
+    anteriores = db.scalar(
+        select(func.count(EventoNota.id)).where(EventoNota.nota_id == nota.id, EventoNota.tipo == tipo,
+                                                EventoNota.situacao == SituacaoEvento.REGISTRADO)
+    ) or 0
+    sequencia = anteriores + 1
     xml = xml_evento(nota.chave, cnpj, tipo, sequencia, justificativa, e.ambiente)
     evento = EventoNota(
         nota_id=nota.id, tipo=tipo, sequencia=sequencia, justificativa=justificativa, automatico=automatico,
         situacao=SituacaoEvento.PENDENTE_ENVIO, xml_enviado=xml[:4000], usuario_id=usuario.id if usuario else None,
-        motivo="Aguardando assinatura digital (em desenvolvimento)",
     )
-    try:
-        assinar(xml)  # quando existir: enviar a URL_EVENTO e ler cStat 135/136 → REGISTRADO
-    except NotImplementedError:
-        pass
     db.add(evento)
     agora = datetime.now()
     if tipo is TipoEvento.CIENCIA:
@@ -492,5 +653,7 @@ def registrar_evento(
         f"{nomes[tipo]}{' (automática)' if automatico else ''} na NF-e {nota.numero or '?'}", usuario,
         entidade="nota", entidade_id=nota.id, depois={"evento": tipo.value, "justificativa": justificativa},
     )
+    db.flush()
+    enviar_evento(db, evento)
     db.flush()
     return evento

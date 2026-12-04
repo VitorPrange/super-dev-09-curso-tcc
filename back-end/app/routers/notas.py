@@ -55,7 +55,7 @@ def _linha(n: Nota, fornecedor: str | None, qtd: int) -> NotaLinha:
         valor_total=n.valor_total, emitida_em=n.emitida_em, recebida_em=n.recebida_em,
         origem=n.origem, estado=n.estado, manifestacao=n.manifestacao, qtd_itens=qtd,
         aberta=n.aberta_em is not None, aviso=n.aviso,
-        erro_codigo=n.erro_codigo, erro_detalhe=n.erro_detalhe,
+        erro_codigo=n.erro_codigo, erro_detalhe=n.erro_detalhe, cancelada_em=n.cancelada_em,
     )
 
 

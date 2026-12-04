@@ -136,10 +136,13 @@ export class Notas {
     this.enviandoCiencia.set(true);
     this.erroCiencia.set(null);
     this.sefaz.ciencia(n.id).subscribe({
-      next: () => {
+      next: (ev) => {
         this.enviandoCiencia.set(false);
         this.cienciaDe.set(null);
-        this.aviso.set(`Ciência registrada na NF-e ${numeroNota(n.numero)}. Os itens chegam na próxima busca na SEFAZ.`);
+        this.aviso.set(
+          ev.situacao === 'REGISTRADO' ? `Ciência aceita pelo governo na NF-e ${numeroNota(n.numero)}. Os itens chegam na próxima busca.`
+          : ev.situacao === 'REJEITADO' ? `O governo recusou a ciência da NF-e ${numeroNota(n.numero)}: ${ev.motivo ?? ''}`
+          : `Ciência gravada na NF-e ${numeroNota(n.numero)}, mas ainda não chegou ao governo (${ev.motivo ?? 'sem conexão'}). O PAM tenta de novo sozinho.`);
         this.recarregar();
       },
       error: (e) => {

@@ -5,6 +5,7 @@
   </div>
 
   <app-steps [atual]="2" />
+  @if (nota.value()?.cancelada_em; as c) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ c ? ' em ' + (c | date: 'dd/MM/yyyy') : '' }}. O PAM não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
 
   @if (nota.value(); as n) {
     <div class="card">
