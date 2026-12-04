@@ -1,4 +1,4 @@
-# Sobe o MySQL da máquina em segundo plano (sem serviço do Windows).
+﻿# Sobe o MySQL da máquina em segundo plano (sem serviço do Windows).
 # Uso: .\scripts\mysql-iniciar.ps1   (rode de novo depois de reiniciar o PC)
 $base = "C:\Program Files\MySQL\MySQL Server 8.4"
 $ini  = "C:\ProgramData\MySQL\MySQL Server 8.4\my.ini"

@@ -38,7 +38,7 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
       <div class="field"><label for="c-email">E-mail</label><div class="input"><app-icon name="mail" class="mut" /><input id="c-email" type="email" formControlName="email" autocomplete="email" maxlength="120" aria-describedby="c-email-dica" /></div>
         <span class="hint" id="c-email-dica">Serve para entrar e para receber o link se esquecer a senha.</span></div>
       <div class="field"><label for="c-usuario">Usuário</label><div class="input"><input id="c-usuario" formControlName="usuario" autocomplete="username" maxlength="60" aria-describedby="c-usuario-dica" /></div>
-        <span class="hint" id="c-usuario-dica">De 3 a 60 caracteres: letras sem acento, números, ponto, hífen ou _.</span></div>
+        <span class="hint" id="c-usuario-dica">De 3 a 60 caracteres, sem espaço: letras sem acento, números e os sinais . - _</span></div>
       <div class="field"><label for="c-senha">Senha (mín. 8 caracteres)</label><div class="input"><app-icon name="lock" class="mut" /><input id="c-senha" [type]="mostrarSenha() ? 'text' : 'password'" formControlName="senha" autocomplete="new-password" />
         <button type="button" class="acc small linkbtn" (click)="mostrarSenha.set(!mostrarSenha())" [attr.aria-pressed]="mostrarSenha()">{{ mostrarSenha() ? 'Ocultar' : 'Mostrar' }}</button></div></div>
       <div class="field" [class.err]="form.hasError('diferentes')"><label for="c-repetir">Repita a senha</label><div class="input"><app-icon name="lock" class="mut" /><input id="c-repetir" [type]="mostrarSenha() ? 'text' : 'password'" formControlName="repetir" autocomplete="new-password" /></div>

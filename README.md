@@ -11,6 +11,10 @@ estoque, venda rápida com leitor de código de barras, contas a pagar e fluxo d
 
 ## Subir tudo (Windows, PowerShell)
 
+**Atalho (depois de ligar o PC):** na pasta do projeto, rode `.\iniciar-pam.ps1`. Ele sobe o MySQL, aplica as migrações,
+abre o back-end e o front-end em janelas próprias e abre o navegador. Rodar de novo não duplica nada. Os passos abaixo
+são o mesmo, à mão.
+
 1. **Banco.** O MySQL desta máquina não é serviço do Windows; depois de ligar o PC:
    ```powershell
    cd back-end; .\scripts\mysql-iniciar.ps1
