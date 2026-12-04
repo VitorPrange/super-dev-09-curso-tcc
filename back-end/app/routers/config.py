@@ -1,10 +1,6 @@
-from pathlib import Path
-
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
-from app.config import BACKEND_DIR
 from app.database import DbSession
 from app.models import Configuracao
 from app.models.enums import TipoHistorico
@@ -16,12 +12,6 @@ from app.servicos import historico
 router = APIRouter(
     prefix="/api/config", tags=["configurações"], dependencies=[Depends(usuario_atual)]
 )
-# Sem login: a logomarca é pública (o <img> do navegador não manda o token).
-publico = APIRouter(prefix="/api/config", tags=["configurações"])
-
-PASTA_UPLOADS = BACKEND_DIR / "uploads"
-# Assinatura dos primeiros bytes → extensão. Não confia na extensão nem no tipo mandados pelo navegador.
-FORMATOS_LOGO = {b"\x89PNG\r\n\x1a\n": ".png", b"\xff\xd8\xff": ".jpg", b"RIFF": ".webp"}
 
 
 def _config(db: DbSession) -> Configuracao:
@@ -49,16 +39,7 @@ def salvar_precos(dados: ConfigPrecos, db: DbSession) -> ConfigPrecos:
 
 
 def _loja(config: Configuracao) -> ConfigLoja:
-    loja = ConfigLoja.model_validate(config)
-    loja.tem_logo = _arquivo_logo(config) is not None
-    return loja
-
-
-def _arquivo_logo(config: Configuracao) -> Path | None:
-    if not config.logo_arquivo:
-        return None
-    caminho = PASTA_UPLOADS / config.logo_arquivo
-    return caminho if caminho.is_file() else None
+    return ConfigLoja.model_validate(config)
 
 
 @router.get("/loja")
@@ -83,50 +64,6 @@ def salvar_loja(dados: ConfigLoja, db: DbSession, usuario: UsuarioAtual) -> Conf
         )
     db.commit()
     return _loja(config)
-
-
-@router.post("/logo")
-async def enviar_logo(arquivo: UploadFile, db: DbSession, usuario: UsuarioAtual) -> ConfigLoja:
-    """C1: logomarca das etiquetas. PNG, JPG ou WebP, até 1 MB. Fica em back-end/uploads/ (fora do git)."""
-    bruto = await arquivo.read(1024 * 1024 + 1)
-    if len(bruto) > 1024 * 1024:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Imagem maior que 1 MB")
-    ext = next((e for assinatura, e in FORMATOS_LOGO.items() if bruto.startswith(assinatura)), None)
-    if ext == ".webp" and bruto[8:12] != b"WEBP":
-        ext = None
-    if ext is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Envie uma imagem PNG, JPG ou WebP")
-    config = _config(db)
-    PASTA_UPLOADS.mkdir(exist_ok=True)
-    antigo = _arquivo_logo(config)
-    if antigo is not None:
-        antigo.unlink()
-    (PASTA_UPLOADS / f"logo{ext}").write_bytes(bruto)
-    config.logo_arquivo = f"logo{ext}"
-    historico.registrar(db, TipoHistorico.CONFIGURACAO, "Logomarca da loja enviada", usuario, entidade="configuracao", entidade_id=1)
-    db.commit()
-    return _loja(config)
-
-
-@router.delete("/logo")
-def remover_logo(db: DbSession, usuario: UsuarioAtual) -> ConfigLoja:
-    config = _config(db)
-    antigo = _arquivo_logo(config)
-    if antigo is not None:
-        antigo.unlink()
-    if config.logo_arquivo:
-        config.logo_arquivo = None
-        historico.registrar(db, TipoHistorico.CONFIGURACAO, "Logomarca da loja removida", usuario, entidade="configuracao", entidade_id=1)
-    db.commit()
-    return _loja(config)
-
-
-@publico.get("/logo", response_class=FileResponse)
-def ver_logo(db: DbSession) -> FileResponse:
-    caminho = _arquivo_logo(_config(db))
-    if caminho is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Loja sem logomarca")
-    return FileResponse(caminho, headers={"Cache-Control": "no-cache"})
 
 
 # --- C6: avisos do sino -------------------------------------------------------------------

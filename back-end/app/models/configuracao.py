@@ -25,7 +25,6 @@ class Configuracao(Base):
     cnpj_loja: Mapped[str | None] = mapped_column(String(14))
     contato_loja: Mapped[str | None] = mapped_column(String(120))
     endereco_loja: Mapped[str | None] = mapped_column(String(255))
-    logo_arquivo: Mapped[str | None] = mapped_column(String(60))  # nome do arquivo em uploads/
 
     # C2 — Preços
     margem_global: Mapped[Percentual] = mapped_column(default=Decimal("30.00"))

@@ -13,7 +13,6 @@ export interface Etiqueta {
   unidade_venda: string;
   preco_antes: number | null;
   preco_novo: number;
-  quantidade: number;
   atualizada: boolean;
 }
 
@@ -60,8 +59,8 @@ export class PosNotaService {
   etiquetas(nota: number): Observable<Etiquetas> {
     return this.http.get<Etiquetas>(`${this.url}/${nota}/etiquetas`);
   }
-  marcar(nota: number, produto: number, corpo: { atualizada?: boolean; quantidade?: number }): Observable<Etiquetas> {
-    return this.http.patch<Etiquetas>(`${this.url}/${nota}/etiquetas/${produto}`, corpo);
+  marcar(nota: number, produto: number, atualizada: boolean): Observable<Etiquetas> {
+    return this.http.patch<Etiquetas>(`${this.url}/${nota}/etiquetas/${produto}`, { atualizada });
   }
   marcarTodas(nota: number): Observable<Etiquetas> {
     return this.http.post<Etiquetas>(`${this.url}/${nota}/etiquetas/todas`, {});

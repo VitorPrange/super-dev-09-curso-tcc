@@ -72,14 +72,13 @@ worker só (padrão do `fastapi dev` e do `fastapi run`), senão cada worker ter
 
 ## Rotas
 
-Todas pedem login, menos `health`, `auth/login`, `auth/cadastro`, `auth/esqueci-senha`, `auth/redefinir-senha` e a
-logomarca (`GET /api/config/logo`). O login limita as tentativas erradas por IP (10 a cada 15 minutos); os pedidos de
+Todas pedem login, menos `health`, `auth/login`, `auth/cadastro`, `auth/esqueci-senha` e `auth/redefinir-senha`. O login limita as tentativas erradas por IP (10 a cada 15 minutos); os pedidos de
 link e os links inválidos, 5 a cada 15 minutos. A lista completa, com o formato de cada uma, está em http://localhost:8000/docs.
 
 | Grupo | Prefixo | Telas |
 |---|---|---|
 | Contas | `/api/auth` (login, cadastro, esqueci-senha, redefinir-senha, eu, trocar-senha) | X1, C1 |
-| Configurações | `/api/config` (loja, logo, precos, estoque, notificacoes), `/api/categorias`, `/api/restritas`, `/api/sefaz` | C1–C8 |
+| Configurações | `/api/config` (loja, precos, estoque, notificacoes), `/api/categorias`, `/api/restritas`, `/api/sefaz` | C1–C8 |
 | Produtos e preços | `/api/produtos`, `/api/precos-travados`, `/api/margens-individuais` | P1–P3 |
 | Notas | `/api/notas` (importar, análise, decisão, aplicar, etiquetas, linha do tempo) | N1–N11 |
 | SEFAZ | `/api/sefaz` (status, certificado, buscar, ciência, manifestação) | C5, X5, N1, N10 |

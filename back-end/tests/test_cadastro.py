@@ -1,4 +1,4 @@
-"""Criar conta, "Esqueci minha senha" (link por e-mail), sessões, loja, logomarca e avisos (C6)."""
+"""Criar conta, "Esqueci minha senha" (link por e-mail), sessões, dados da loja e avisos (C6)."""
 
 import re
 import time
@@ -104,20 +104,10 @@ def test_trocar_senha_derruba_outras_sessoes(auth: TestClient):
     assert auth.get("/api/auth/eu", headers={"Authorization": antigo}).status_code == 401
 
 
-def test_loja_endereco_logo_e_historico(auth: TestClient, tmp_path, monkeypatch):
-    from app.routers import config
-
-    monkeypatch.setattr(config, "PASTA_UPLOADS", tmp_path)
+def test_loja_endereco_e_historico(auth: TestClient):
     loja = auth.put("/api/config/loja", json={"nome_loja": "Loja", "endereco_loja": "Rua A, 10 — Gaspar/SC"}).json()
-    assert loja["endereco_loja"] == "Rua A, 10 — Gaspar/SC" and loja["tem_logo"] is False
+    assert loja["endereco_loja"] == "Rua A, 10 — Gaspar/SC"
     assert any(h["descricao"] == "Dados da loja alterados" for h in auth.get("/api/historico").json()["itens"])
-
-    assert auth.post("/api/config/logo", files={"arquivo": ("x.png", b"nao e imagem", "image/png")}).status_code == 422
-    png = b"\x89PNG\r\n\x1a\n" + b"0" * 100
-    assert auth.post("/api/config/logo", files={"arquivo": ("logo.png", png, "image/png")}).json()["tem_logo"] is True
-    auth.headers.pop("Authorization")
-    r = auth.get("/api/config/logo")  # pública: o <img> não manda token
-    assert r.status_code == 200 and r.content == png
 
 
 def test_preferencias_de_avisos(auth: TestClient):

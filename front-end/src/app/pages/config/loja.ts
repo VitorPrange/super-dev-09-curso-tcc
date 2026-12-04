@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { API_URL, mensagemDeErro } from '../../core/api';
@@ -13,14 +13,12 @@ interface Loja {
   cnpj_loja: string | null;
   contato_loja: string | null;
   endereco_loja: string | null;
-  tem_logo: boolean;
 }
 
 /** C1 — Loja e conta. */
 @Component({
   selector: 'app-cfg-loja',
   imports: [Icon, ConfigNav],
-  styles: `.logo { object-fit: contain; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); } .lbl { font-weight: 600; }`,
   template: `
 <div class="page">
   <div class="page-head"><div class="grow"><h1>Configurações</h1><p>Ajuste o PAM ao jeito da sua loja.</p></div></div>
@@ -31,7 +29,7 @@ interface Loja {
       @if (erro(); as e) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24">
         <h2>Dados da loja</h2>
-        <p class="small mut">Aparecem nas etiquetas impressas. O CNPJ confere o destinatário das notas importadas.</p>
+        <p class="small mut">O CNPJ confere se as notas importadas são mesmo para esta loja.</p>
         <div class="field"><label for="l-nome">Nome da loja</label><div class="input"><input id="l-nome" maxlength="120" [value]="nomeLoja()" (input)="nomeLoja.set($any($event.target).value)" /></div></div>
         <div class="grid-2">
           <div class="field"><label for="l-cnpj">CNPJ</label><div class="input"><input id="l-cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" [value]="cnpj()" (input)="cnpj.set($any($event.target).value)" /></div>
@@ -39,14 +37,6 @@ interface Loja {
           <div class="field"><label for="l-contato">Telefone / WhatsApp</label><div class="input"><input id="l-contato" maxlength="120" [value]="contato()" (input)="contato.set($any($event.target).value)" /></div></div>
         </div>
         <div class="field"><label for="l-end">Endereço</label><div class="input"><input id="l-end" maxlength="255" placeholder="Rua, número, bairro, cidade/UF" [value]="endereco()" (input)="endereco.set($any($event.target).value)" /></div></div>
-        <div class="field"><span class="lbl" id="lbl-logo">Logomarca</span>
-          <div class="row">
-            @if (loja.value()?.tem_logo) { <img class="logo" [src]="logoUrl()" alt="Logomarca atual da loja" width="120" height="60" /> }
-            <label class="btn sm"><app-icon name="upload" [size]="15" />{{ loja.value()?.tem_logo ? 'Trocar imagem' : 'Enviar imagem' }}
-              <input #logo type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" aria-labelledby="lbl-logo" (change)="enviarLogo(logo)" /></label>
-            @if (loja.value()?.tem_logo) { <button type="button" class="btn sm ghost" (click)="removerLogo()">Remover</button> }
-          </div>
-          <span class="hint">PNG, JPG ou WebP, até 1 MB. Sai nas etiquetas.</span></div>
       </div>
       <div class="card p24">
         <h2>Sua conta</h2>
@@ -86,8 +76,6 @@ export class CfgLoja {
   readonly cnpj = signal('');
   readonly contato = signal('');
   readonly endereco = signal('');
-  readonly versaoLogo = signal(0);
-  readonly logoUrl = computed(() => `${API_URL}/config/logo?v=${this.versaoLogo()}`);
   readonly nome = signal('');
   readonly email = signal('');
   readonly salvando = signal(false);
@@ -117,36 +105,6 @@ export class CfgLoja {
     this.cnpj.set(l.cnpj_loja ? formatarCnpj(l.cnpj_loja) : '');
     this.contato.set(l.contato_loja ?? '');
     this.endereco.set(l.endereco_loja ?? '');
-  }
-
-  enviarLogo(campo: HTMLInputElement): void {
-    const arquivo = campo.files?.[0];
-    if (!arquivo) return;
-    const form = new FormData();
-    form.append('arquivo', arquivo);
-    this.erro.set(null);
-    this.http.post<Loja>(`${API_URL}/config/logo`, form).subscribe({
-      next: (l) => {
-        campo.value = '';
-        this.loja.set(l);
-        this.versaoLogo.update((v) => v + 1);
-        this.mensagem.set('Logomarca enviada.');
-      },
-      error: (e) => {
-        campo.value = '';
-        this.erro.set(mensagemDeErro(e));
-      },
-    });
-  }
-
-  removerLogo(): void {
-    this.http.delete<Loja>(`${API_URL}/config/logo`).subscribe({
-      next: (l) => {
-        this.loja.set(l);
-        this.mensagem.set('Logomarca removida.');
-      },
-      error: (e) => this.erro.set(mensagemDeErro(e)),
-    });
   }
 
   descartar(): void {

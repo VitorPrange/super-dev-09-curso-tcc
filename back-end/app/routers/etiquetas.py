@@ -1,11 +1,14 @@
 """Depois de aplicar: etapa 4 "Atualizar etiquetas" (N3) e as abas do detalhe
-da nota (N4: itens e decisões, estoque, linha do tempo)."""
+da nota (N4: itens e decisões, estoque, linha do tempo).
+
+N3 é só um lembrete: a lista dos produtos cujo preço mudou (ou que entraram novos), para trocar a etiqueta de
+preço na prateleira, com "já troquei" em cada um. O PAM não imprime etiquetas."""
 
 from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
@@ -46,7 +49,6 @@ class Etiqueta(BaseModel):
     unidade_venda: str
     preco_antes: int | None  # None = produto novo
     preco_novo: int
-    quantidade: int
     atualizada: bool
 
 
@@ -59,8 +61,7 @@ class Etiquetas(BaseModel):
 
 
 class EtiquetaAlteracao(BaseModel):
-    atualizada: bool | None = None
-    quantidade: int | None = Field(default=None, ge=0, le=999)
+    atualizada: bool
 
 
 def _etiquetas(db: Session, nota: Nota) -> Etiquetas:
@@ -79,7 +80,7 @@ def _etiquetas(db: Session, nota: Nota) -> Etiquetas:
             Etiqueta(
                 produto_id=p.id, nome=p.nome, unidade_venda=p.unidade_venda,
                 preco_antes=h.preco_anterior, preco_novo=h.preco_novo,
-                quantidade=m.get("quantidade", 1), atualizada=bool(m.get("atualizada")),
+                atualizada=bool(m.get("atualizada")),
             )
         )
     return Etiquetas(
@@ -105,10 +106,7 @@ def marcar_etiqueta(nota_id: int, produto_id: int, dados: EtiquetaAlteracao, db:
     nota = _nota_aplicada(db, nota_id)
     r = _escolhas(db, nota_id)
     m = r.escolhas.setdefault("etiquetas", {}).setdefault(str(produto_id), {})
-    if dados.atualizada is not None:
-        m["atualizada"] = dados.atualizada
-    if dados.quantidade is not None:
-        m["quantidade"] = dados.quantidade
+    m["atualizada"] = dados.atualizada
     flag_modified(r, "escolhas")
     db.commit()
     return _etiquetas(db, nota)

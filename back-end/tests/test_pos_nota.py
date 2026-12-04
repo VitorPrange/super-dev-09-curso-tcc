@@ -22,11 +22,11 @@ def test_etiquetas_e_concluir(auth: TestClient, catalogo):
     e = auth.get(f"/api/notas/{nota}/etiquetas").json()
     assert e["total"] == 2 and e["atualizadas"] == 0
     racao = next(i for i in e["itens"] if i["nome"].startswith("Ração"))
-    assert (racao["preco_antes"], racao["preco_novo"], racao["quantidade"]) == (10400, 10985, 1)
+    assert (racao["preco_antes"], racao["preco_novo"]) == (10400, 10985)
+    assert "quantidade" not in racao  # N3 é só lembrete: não imprime, não conta etiquetas
 
-    e = auth.patch(f"/api/notas/{nota}/etiquetas/{racao['produto_id']}", json={"atualizada": True, "quantidade": 3}).json()
+    e = auth.patch(f"/api/notas/{nota}/etiquetas/{racao['produto_id']}", json={"atualizada": True}).json()
     assert e["atualizadas"] == 1
-    assert next(i for i in e["itens"] if i["produto_id"] == racao["produto_id"])["quantidade"] == 3
     assert auth.post(f"/api/notas/{nota}/etiquetas/todas").json()["atualizadas"] == 2
 
     assert auth.post(f"/api/notas/{nota}/concluir").json()["estado"] == "CONCLUIDA"

@@ -300,12 +300,11 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### N3 — Etapa 4 · Atualizar etiquetas `[NOVA]` · P1 · `/notas/:id/etiquetas`
 
-- **Objetivo:** guiar a troca de preços nas prateleiras depois de confirmar.
+- **Objetivo:** lembrar quais etiquetas de preço trocar nas prateleiras depois de confirmar. É só um lembrete: o PAM não imprime etiquetas.
 - **Como se chega:** redirecionamento após "Confirmar e aplicar" (Dec-9) ou botão na nota no estado 5.
-- **Conteúdo:** título "Atualize as etiquetas na loja"; barra "2 de 5 etiquetas atualizadas"; tabela Produto · Preço antigo → novo · Qtd. de etiquetas (editável, padrão 1) · Caixa "Etiqueta atualizada". Entram produtos com preço alterado e produtos novos.
-- **Ações:** "Imprimir etiquetas" (versão de impressão com nome, preço e unidade) · "Marcar todas como atualizadas" · "Concluir" (com pendentes: "Concluir mesmo assim?") · "Fazer depois" (nota fica no estado 5).
+- **Conteúdo:** título "Atualize as etiquetas na loja"; barra "2 de 5 etiquetas trocadas"; tabela Produto · Preço antigo → novo · Unidade · Caixa "Etiqueta trocada". Entram produtos com preço alterado e produtos novos.
+- **Ações:** "Marcar todas como trocadas" · "Concluir" (com pendentes: "Concluir mesmo assim?") · "Fazer depois" (nota fica no estado 5 e o Início continua lembrando).
 - **Estado vazio:** "Nenhum preço mudou nesta nota." com botão Concluir.
-- **Nota técnica:** a impressão usa recursos do navegador; o método exato deve ser confirmado na documentação ao implementar (não verificado).
 
 #### N4 — Detalhe da nota (somente leitura) `[NOVA]` · P1 · `/notas/:id`
 
@@ -494,7 +493,7 @@ Dados; abas Produtos vinculados (código → produto, fator, último custo; edit
 
 #### C1 — Loja e conta `[NOVA]` · P2
 
-Nome da loja, CNPJ, contato (para etiquetas), logomarca (P3); perfil do único usuário: nome, e-mail, trocar senha (`[TCC 2]`).
+Nome da loja, CNPJ, contato, endereço; perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
 
 #### C2 — Preços `[NOVA]` · P1 · `/configuracoes/precos` (3 abas)
 
