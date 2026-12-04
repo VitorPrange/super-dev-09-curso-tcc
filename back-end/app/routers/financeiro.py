@@ -47,9 +47,17 @@ class ContaSaida(BaseModel):
     situacao: SituacaoConta
     dias_atraso: int
     paga_em: date | None
-    valor_pago: int | None
+    valor_pago: int | None  # numa conta em aberto: o que já foi pago em partes
+    falta: int  # quanto ainda falta pagar (0 se paga)
     forma_pagamento: str | None
     observacao: str | None
+
+
+def falta_pagar(p: Parcela) -> int:
+    """O que ainda falta da conta: o valor menos o que já foi pago em partes."""
+    if p.situacao is SituacaoParcela.PAGA:
+        return 0
+    return max(p.valor - (p.valor_pago or 0), 0)
 
 
 class ResumoValor(BaseModel):
@@ -107,7 +115,8 @@ def contas_saida(db: Session, parcelas: list[Parcela]) -> list[ContaSaida]:
             fornecedor_nome=nome_fornecedor(fornecedor) or (p.nota.emitente_nome if p.nota else None),
             nota_id=p.nota_id, nota_numero=p.nota.numero if p.nota else None, parcela_de=ordem.get(p.id),
             manual=p.nota_id is None, situacao=situacao, dias_atraso=atraso, paga_em=p.paga_em,
-            valor_pago=p.valor_pago, forma_pagamento=p.forma_pagamento, observacao=p.observacao,
+            valor_pago=p.valor_pago, falta=falta_pagar(p), forma_pagamento=p.forma_pagamento,
+            observacao=p.observacao,
         ))
     return saida
 
@@ -179,10 +188,12 @@ def resumo_contas(db: DbSession) -> ResumoContas:
         return ResumoValor(valor=int(valor), quantidade=qtd)
 
     aberta = Parcela.situacao == SituacaoParcela.ABERTA
+    falta = Parcela.valor - func.coalesce(Parcela.valor_pago, 0)  # conta paga em partes: só o que falta
     return ResumoContas(
-        a_vencer_7_dias=soma(aberta, Parcela.vencimento > hoje, Parcela.vencimento <= hoje + timedelta(days=7)),
-        vencem_hoje=soma(aberta, Parcela.vencimento == hoje),
-        atrasadas=soma(aberta, Parcela.vencimento < hoje),
+        a_vencer_7_dias=soma(aberta, Parcela.vencimento > hoje, Parcela.vencimento <= hoje + timedelta(days=7),
+                             coluna=falta),
+        vencem_hoje=soma(aberta, Parcela.vencimento == hoje, coluna=falta),
+        atrasadas=soma(aberta, Parcela.vencimento < hoje, coluna=falta),
         pagas_no_mes=soma(Parcela.situacao == SituacaoParcela.PAGA, Parcela.paga_em >= inicio_mes,
                           coluna=Parcela.valor_pago),
     )
@@ -225,9 +236,12 @@ def nova_conta(dados: NovaConta, db: DbSession, usuario: UsuarioAtual) -> ContaS
 
 class Pagamento(BaseModel):
     data: date | None = None  # hoje se vazio
-    valor_pago: Valor | None = None  # o valor da conta se vazio
+    valor_pago: Valor | None = None  # o que falta da conta se vazio
     forma_pagamento: FormaPagamento
     observacao: Texto | None = None
+    # False = pagamento de uma parte: a conta continua em aberto com o resto (dúvida 52).
+    # True = este pagamento fecha a conta, mesmo com valor diferente (desconto ou juros).
+    quitar: bool = True
 
 
 def _descricao_conta(p: Parcela) -> str:
@@ -239,28 +253,40 @@ def _descricao_conta(p: Parcela) -> str:
 
 @router.post("/contas/{conta_id}/pagar")
 def pagar(conta_id: int, dados: Pagamento, db: DbSession, usuario: UsuarioAtual) -> ContaSaida:
-    """F2: a parcela vira PAGA e gera uma despesa (origem PAGAMENTO) no fluxo de caixa, numa transação só."""
+    """F2: gera uma despesa (origem PAGAMENTO) no fluxo de caixa e, se `quitar`, a parcela vira PAGA.
+
+    Pagamento de uma parte (`quitar=false`): a conta segue em aberto e `valor_pago` soma o que já foi pago."""
     p = _parcela(db, conta_id)
     if p.situacao is SituacaoParcela.PAGA:
         raise HTTPException(status.HTTP_409_CONFLICT, "Esta conta já está paga")
     data = dados.data or date.today()
     if data > date.today():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A data do pagamento não pode ser no futuro")
-    valor = dados.valor_pago or p.valor
-    p.situacao = SituacaoParcela.PAGA
-    p.paga_em = data
-    p.valor_pago = valor
+    falta = falta_pagar(p)
+    valor = dados.valor_pago or falta
+    parte = not dados.quitar
+    if parte and valor >= falta:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Para pagar só uma parte, o valor tem que ser menor do que falta. Para pagar tudo, marque que quita a conta.",
+        )
+    p.valor_pago = (p.valor_pago or 0) + valor
     p.forma_pagamento = dados.forma_pagamento.value
+    if not parte:
+        p.situacao = SituacaoParcela.PAGA
+        p.paga_em = data
     if dados.observacao:
         p.observacao = dados.observacao
     categoria = "Fornecedores" if (p.nota_id or p.fornecedor_id) else "Outros"
+    descricao = _descricao_conta(p) + (" (parte)" if parte else "")
     financeiro.lancar(
-        db, TipoLancamento.DESPESA, valor, _descricao_conta(p), categoria, OrigemLancamento.PAGAMENTO, usuario,
+        db, TipoLancamento.DESPESA, valor, descricao, categoria, OrigemLancamento.PAGAMENTO, usuario,
         data=data, forma=dados.forma_pagamento, parcela_id=p.id, observacao=dados.observacao or None,
     )
     historico.registrar(
-        db, TipoHistorico.PAGAMENTO, _descricao_conta(p), usuario, entidade="parcela", entidade_id=p.id,
-        depois={"valor_pago": valor, "data": data.isoformat(), "forma": dados.forma_pagamento.value},
+        db, TipoHistorico.PAGAMENTO, descricao, usuario, entidade="parcela", entidade_id=p.id,
+        depois={"valor_pago": valor, "data": data.isoformat(), "forma": dados.forma_pagamento.value,
+                "parte": parte, "falta": falta_pagar(p)},
     )
     db.commit()
     return contas_saida(db, [p])[0]
@@ -272,18 +298,18 @@ class Motivo(BaseModel):
 
 @router.post("/contas/{conta_id}/reabrir")
 def reabrir(conta_id: int, dados: Motivo, db: DbSession, usuario: UsuarioAtual) -> ContaSaida:
-    """Desfaz um pagamento: a conta volta a ABERTA e a despesa ganha um estorno (receita)."""
+    """Desfaz os pagamentos (o inteiro e as partes): a conta volta a ABERTA, sem nada pago,
+    e cada despesa ganha um estorno (receita)."""
     p = _parcela(db, conta_id)
-    if p.situacao is not SituacaoParcela.PAGA:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Esta conta não está paga")
+    if p.situacao is not SituacaoParcela.PAGA and not p.valor_pago:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Esta conta não tem pagamento para desfazer")
     estornados = select(Lancamento.estorno_de_id).where(Lancamento.estorno_de_id.is_not(None))
-    lanc = db.scalar(
+    for lanc in db.scalars(
         select(Lancamento).where(
             Lancamento.parcela_id == p.id, Lancamento.origem == OrigemLancamento.PAGAMENTO,
             Lancamento.id.not_in(estornados),
-        ).order_by(Lancamento.id.desc())
-    )
-    if lanc is not None:
+        ).order_by(Lancamento.id)
+    ):
         financeiro.estornar(db, lanc, dados.motivo or "Pagamento reaberto", usuario)
     antes = {"valor_pago": p.valor_pago, "data": p.paga_em.isoformat() if p.paga_em else None}
     p.situacao = SituacaoParcela.ABERTA
@@ -468,6 +494,7 @@ def fluxo(
     ate: date | None = None,
     previsto: bool = True,
     origem: Annotated[list[OrigemLancamento] | None, Query()] = None,
+    grupo: Literal["VENDAS", "CONTAS"] | None = None,
 ) -> Fluxo:
     """Calculado em Python a partir de `lancamento` e `parcela` (sem view no MySQL: o volume é pequeno)."""
     hoje = date.today()
@@ -481,6 +508,11 @@ def fluxo(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Período de no máximo um ano")
 
     filtro_origem = [Lancamento.origem.in_(origem)] if origem else []
+    # Filtro "De onde veio" da tela (dúvida 60): vendas ou contas pagas, cada um com os próprios estornos.
+    if grupo == "VENDAS":
+        filtro_origem.append(Lancamento.venda_id.is_not(None))
+    elif grupo == "CONTAS":
+        filtro_origem.append(Lancamento.parcela_id.is_not(None))
     saldo_inicial = int(db.scalar(
         select(func.coalesce(func.sum(_sinal()), 0)).where(Lancamento.data < de, *filtro_origem)
     ) or 0)
@@ -489,7 +521,7 @@ def fluxo(
         .order_by(Lancamento.data, Lancamento.id)
     ))
     previstas: list[Parcela] = []
-    if previsto and ate >= hoje:
+    if previsto and ate >= hoje and grupo != "VENDAS":
         previstas = list(db.scalars(
             select(Parcela).where(Parcela.situacao == SituacaoParcela.ABERTA, Parcela.vencimento <= ate)
             .order_by(Parcela.vencimento, Parcela.id)
@@ -522,16 +554,17 @@ def fluxo(
     contas = {c.id: c for c in contas_saida(db, previstas)}
     for p in previstas:
         dia = max(p.vencimento, hoje, de)  # atrasada conta como "a pagar hoje"
-        previsto_total += p.valor
-        saldo -= p.valor
-        dias[dia].saidas_previstas += p.valor
+        resto = falta_pagar(p)  # paga em partes: só o que falta
+        previsto_total += resto
+        saldo -= resto
+        dias[dia].saidas_previstas += resto
         c = contas[p.id]
         quem = c.fornecedor_nome or ""
         texto = f"NF {c.nota_numero}{' · ' + c.parcela_de if c.parcela_de else ''}" if c.nota_id else (c.descricao or "Conta")
         linhas.append(LinhaFluxo(
             data=p.vencimento, descricao=f"Previsto: {texto}{' · ' + quem if quem and c.nota_id else ''}",
             categoria="Fornecedores" if c.fornecedor_id or c.nota_id else "Outros", origem="PREVISTO",
-            entrada=0, saida=p.valor, saldo=saldo, lancamento_id=None, parcela_id=p.id, venda_id=None,
+            entrada=0, saida=resto, saldo=saldo, lancamento_id=None, parcela_id=p.id, venda_id=None,
         ))
     linhas.reverse()
     return Fluxo(

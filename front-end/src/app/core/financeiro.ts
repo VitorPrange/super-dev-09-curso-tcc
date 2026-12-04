@@ -26,7 +26,10 @@ export interface Conta {
   situacao: SituacaoConta;
   dias_atraso: number;
   paga_em: string | null;
+  /** Numa conta em aberto: o que já foi pago em partes. */
   valor_pago: number | null;
+  /** Quanto ainda falta pagar (0 se paga). */
+  falta: number;
   forma_pagamento: FormaPagamento | null;
   observacao: string | null;
 }
@@ -141,7 +144,7 @@ export class FinanceiroService {
   novaConta(c: { descricao: string; vencimento: string; valor: number; fornecedor_id: number | null; numero: string | null; observacao: string | null }): Observable<Conta> {
     return this.http.post<Conta>(`${this.url}/contas`, c);
   }
-  pagar(id: number, p: { data: string | null; valor_pago: number | null; forma_pagamento: FormaPagamento; observacao: string | null }): Observable<Conta> {
+  pagar(id: number, p: { data: string | null; valor_pago: number | null; forma_pagamento: FormaPagamento; observacao: string | null; quitar: boolean }): Observable<Conta> {
     return this.http.post<Conta>(`${this.url}/contas/${id}/pagar`, p);
   }
   reabrir(id: number, motivo: string | null): Observable<Conta> {
@@ -159,7 +162,7 @@ export class FinanceiroService {
   estornar(id: number, motivo: string | null): Observable<Lancamento> {
     return this.http.post<Lancamento>(`${this.url}/lancamentos/${id}/estornar`, { motivo });
   }
-  fluxo(f: { de?: string; ate?: string; previsto: boolean }): Observable<Fluxo> {
+  fluxo(f: { de?: string; ate?: string; previsto: boolean; grupo?: 'VENDAS' | 'CONTAS' }): Observable<Fluxo> {
     return this.http.get<Fluxo>(`${this.url}/fluxo`, { params: semVazios({ ...f, previsto: f.previsto ? 'true' : 'false' }) });
   }
 }

@@ -128,7 +128,7 @@ def inicio(db: DbSession, usuario: UsuarioAtual) -> Inicio:
         .where(Nota.manifestacao == Manifestacao.CIENCIA)
     ).one()
     parcelas_7 = db.execute(
-        select(func.count(), func.coalesce(func.sum(Parcela.valor), 0)).where(
+        select(func.count(), func.coalesce(func.sum(Parcela.valor - func.coalesce(Parcela.valor_pago, 0)), 0)).where(
             Parcela.situacao == SituacaoParcela.ABERTA, Parcela.vencimento >= hoje,
             Parcela.vencimento <= hoje + timedelta(days=7),
         )

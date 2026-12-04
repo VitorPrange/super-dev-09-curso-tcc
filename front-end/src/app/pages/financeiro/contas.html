@@ -45,19 +45,20 @@
               @if (c.manual) { <span class="badge blu sm">Manual</span> {{ c.descricao }} }
               @else { <a [routerLink]="['/notas', c.nota_id]">NF {{ numeroNota(c.nota_numero) }}</a>{{ c.parcela_de ? ' · ' + c.parcela_de : '' }} }
             </td>
-            <td class="r strong">{{ reais(c.valor) }}</td>
+            <td class="r strong">{{ reais(c.valor) }}@if (c.situacao !== 'PAGA' && c.valor_pago) { <br /><span class="small mut">falta {{ reais(c.falta) }}</span> }</td>
             <td>
               @switch (c.situacao) {
                 @case ('ATRASADA') { <span class="badge red">Atrasada · {{ c.dias_atraso }} dia(s)</span> }
                 @case ('VENCE_HOJE') { <span class="badge amb">Vence hoje</span> }
                 @case ('PAGA') { <span class="badge">Paga em {{ c.paga_em | date: 'dd/MM' }}{{ c.forma_pagamento ? ' · ' + nomeForma[c.forma_pagamento] : '' }}{{ c.valor_pago !== c.valor ? ' · ' + reais(c.valor_pago) : '' }}</span> }
-                @default { <span class="badge neu">Em aberto</span> }
+                @default { @if (c.valor_pago) { <span class="badge blu">Paga em parte · {{ reais(c.valor_pago) }}</span> } @else { <span class="badge neu">Em aberto</span> } }
               }
             </td>
             <td class="r">
               @if (c.situacao === 'PAGA') {
                 <button type="button" class="small acc link" (click)="erro.set(null); reabrindo.set(c)">Reabrir</button>
               } @else {
+                @if (c.valor_pago) { <button type="button" class="small acc link" (click)="erro.set(null); reabrindo.set(c)">Desfazer</button> }
                 <button type="button" class="btn sm" [class.primary]="c.situacao === 'VENCE_HOJE'" (click)="abrirPagamento(c)">Registrar pagamento</button>
               }
             </td>
@@ -86,18 +87,30 @@
 @if (pagando(); as c) {
   <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-pagar">
     <div class="modal-head"><div class="grow"><h2 id="titulo-pagar">Registrar pagamento</h2>
-      <p>{{ c.fornecedor_nome ?? 'Sem fornecedor' }} · {{ origemTexto(c) }} · vence {{ c.vencimento | date: 'dd/MM/yyyy' }}</p></div>
+      <p>{{ c.fornecedor_nome ?? 'Sem fornecedor' }} · {{ origemTexto(c) }} · vence {{ c.vencimento | date: 'dd/MM/yyyy' }}</p>
+      @if (c.valor_pago) { <p class="small">Valor da conta {{ reais(c.valor) }} · já pago {{ reais(c.valor_pago) }} · <strong>falta {{ reais(c.falta) }}</strong></p> }</div>
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
     <div class="grid-2">
       <div class="field"><label for="pg-data">Data do pagamento</label><div class="input"><input id="pg-data" type="date" [max]="hoje" [value]="dataPg()" (change)="dataPg.set($any($event.target).value)" /></div></div>
       <div class="field"><label for="pg-valor">Valor pago</label><div class="input"><span class="suf">R$</span><input id="pg-valor" inputmode="decimal" [value]="valorPg()" (input)="valorPg.set($any($event.target).value)" /></div></div>
     </div>
+    @if (menorQueFalta()) {
+      <div class="field" role="radiogroup" aria-labelledby="pg-tipo"><span class="lbl" id="pg-tipo">Esse valor é menor do que falta ({{ reais(c.falta) }}). O que fazer?</span>
+        <div class="chips">
+          <button type="button" class="chip" role="radio" [class.on]="!quitarPg()" [attr.aria-checked]="!quitarPg()" (click)="quitarPg.set(false)">Pagar só uma parte (o resto fica em aberto)</button>
+          <button type="button" class="chip" role="radio" [class.on]="quitarPg()" [attr.aria-checked]="quitarPg()" (click)="quitarPg.set(true)">Quitar a conta (ganhei desconto)</button>
+        </div></div>
+    }
     <div class="field" role="radiogroup" aria-labelledby="pg-forma"><span class="lbl" id="pg-forma">Forma</span>
       <div class="chips">
         @for (f of formas; track f) { <button type="button" class="chip" role="radio" [class.on]="formaPg() === f" [attr.aria-checked]="formaPg() === f" (click)="formaPg.set(f)">{{ nomeForma[f] }}</button> }
       </div></div>
     <div class="field"><label for="pg-obs">Observação</label><div class="input"><input id="pg-obs" maxlength="300" placeholder="Opcional" [value]="obsPg()" (input)="obsPg.set($any($event.target).value)" /></div></div>
-    <p class="small mut">A parcela vira "Paga", gera uma saída no fluxo de caixa e entra no histórico. Se errar, use "Reabrir".</p>
+    @if (menorQueFalta() && !quitarPg()) {
+      <p class="small mut">Esta parte vira uma saída no fluxo de caixa e a conta continua em aberto, mostrando quanto falta. Se errar, use "Desfazer".</p>
+    } @else {
+      <p class="small mut">A parcela vira "Paga", gera uma saída no fluxo de caixa e entra no histórico. Se errar, use "Reabrir".</p>
+    }
     @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
       <button type="button" class="btn primary" [disabled]="enviando()" (click)="pagar(c)">{{ enviando() ? 'Registrando…' : 'Registrar pagamento' }}</button></div>
@@ -106,12 +119,12 @@
 
 @if (reabrindo(); as c) {
   <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-reabrir">
-    <div class="modal-head"><div class="grow"><h2 id="titulo-reabrir">Reabrir esta conta?</h2><p>{{ c.fornecedor_nome ?? '' }} · {{ origemTexto(c) }} · paga {{ reais(c.valor_pago) }} em {{ c.paga_em | date: 'dd/MM/yyyy' }}</p></div>
+    <div class="modal-head"><div class="grow"><h2 id="titulo-reabrir">{{ c.situacao === 'PAGA' ? 'Reabrir esta conta?' : 'Desfazer os pagamentos desta conta?' }}</h2><p>{{ c.fornecedor_nome ?? '' }} · {{ origemTexto(c) }} · pago {{ reais(c.valor_pago) }}@if (c.paga_em) { em {{ c.paga_em | date: 'dd/MM/yyyy' }} }</p></div>
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
-    <p>A conta volta para "Em aberto" e a saída do pagamento ganha um estorno no fluxo de caixa. O pagamento original continua registrado.</p>
+    <p>A conta volta para "Em aberto", sem nada pago. Cada saída de pagamento (a inteira e as partes) ganha um estorno no fluxo de caixa. Os pagamentos originais continuam registrados.</p>
     <div class="field"><label for="motivo-reabrir">Motivo (opcional)</label><div class="input"><input #motivo id="motivo-reabrir" maxlength="300" /></div></div>
     @if (erro()) { <div class="alert warn" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="fechar()">Cancelar</button>
-      <button type="button" class="btn danger" [disabled]="enviando()" (click)="reabrir(c, motivo.value)">Reabrir conta</button></div>
+      <button type="button" class="btn danger" [disabled]="enviando()" (click)="reabrir(c, motivo.value)">{{ c.situacao === 'PAGA' ? 'Reabrir conta' : 'Desfazer pagamentos' }}</button></div>
   </div></div>
 }

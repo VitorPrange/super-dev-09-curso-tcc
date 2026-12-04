@@ -42,6 +42,10 @@ export class Fluxo {
   readonly de = signal(somarDias(this.hoje, -29));
   readonly ate = signal(this.hoje);
   readonly previsto = signal(true);
+  /** "De onde veio": tudo, só vendas ou só contas pagas. */
+  readonly grupo = signal<'' | 'VENDAS' | 'CONTAS'>('');
+  /** Contas abertas (previstas) não aparecem quando o filtro é "Só vendas". */
+  readonly comPrevisto = computed(() => this.previsto() && this.grupo() !== 'VENDAS');
 
   readonly intervalo = computed<{ de?: string; ate?: string }>(() => {
     switch (this.periodo()) {
@@ -53,7 +57,7 @@ export class Fluxo {
   });
 
   readonly fluxo = rxResource({
-    params: () => ({ ...this.intervalo(), previsto: this.previsto() }),
+    params: () => ({ ...this.intervalo(), previsto: this.comPrevisto(), grupo: this.grupo() || undefined }),
     stream: ({ params }) => this.api.fluxo(params),
   });
 

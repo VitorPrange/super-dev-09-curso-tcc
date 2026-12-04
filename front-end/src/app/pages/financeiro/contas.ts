@@ -72,6 +72,13 @@ export class Contas {
   readonly valorPg = signal('');
   readonly formaPg = signal<FormaPagamento>('PIX');
   readonly obsPg = signal('');
+  readonly quitarPg = signal(false);
+  /** Valor digitado menor do que falta: pergunta se é só uma parte ou se quita com desconto. */
+  readonly menorQueFalta = computed(() => {
+    const c = this.pagando();
+    const v = paraCentavos(this.valorPg());
+    return !!c && !!v && v > 0 && v < c.falta;
+  });
 
 
   protected readonly hoje = hojeIso();
@@ -108,7 +115,8 @@ export class Contas {
   abrirPagamento(c: Conta): void {
     this.erro.set(null);
     this.dataPg.set(this.hoje);
-    this.valorPg.set(valorCampo(c.valor));
+    this.valorPg.set(valorCampo(c.falta));
+    this.quitarPg.set(false);
     this.formaPg.set('PIX');
     this.obsPg.set('');
     this.pagando.set(c);
@@ -122,8 +130,10 @@ export class Contas {
     }
     this.enviando.set(true);
     this.erro.set(null);
-    this.api.pagar(c.id, { data: this.dataPg() || null, valor_pago: valor, forma_pagamento: this.formaPg(), observacao: this.obsPg().trim() || null }).subscribe({
-      next: () => this.depois(`Pagamento de ${reais(valor)} registrado. A saída já está no fluxo de caixa.`),
+    this.api.pagar(c.id, { data: this.dataPg() || null, valor_pago: valor, forma_pagamento: this.formaPg(), observacao: this.obsPg().trim() || null, quitar: !this.menorQueFalta() || this.quitarPg() }).subscribe({
+      next: (conta) => this.depois(conta.situacao === 'PAGA'
+        ? `Pagamento de ${reais(valor)} registrado. A saída já está no fluxo de caixa.`
+        : `Parte de ${reais(valor)} paga. Falta ${reais(conta.falta)} nesta conta.`),
       error: (e) => this.falhou(e),
     });
   }
@@ -131,7 +141,7 @@ export class Contas {
   reabrir(c: Conta, motivo: string): void {
     this.enviando.set(true);
     this.api.reabrir(c.id, motivo.trim() || null).subscribe({
-      next: () => this.depois('Conta reaberta. O pagamento ganhou um estorno no financeiro.'),
+      next: () => this.depois('Pagamentos desfeitos. A conta voltou para "Em aberto" e as saídas ganharam estorno no financeiro.'),
       error: (e) => this.falhou(e),
     });
   }

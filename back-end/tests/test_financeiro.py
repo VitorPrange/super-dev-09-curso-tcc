@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Lancamento, Parcela, Vinculo
@@ -126,3 +126,37 @@ def test_fornecedores(auth: TestClient, catalogo, db: Session):
     assert db.scalar(select(Vinculo).where(Vinculo.id == v[0]["id"])) is None
     assert auth.get("/api/fornecedores/999999").status_code == 404
     assert db.scalar(select(Parcela).limit(1)) is not None
+
+
+def test_pagar_conta_em_partes(auth: TestClient, db: Session):
+    c = auth.post("/api/financeiro/contas", json={"descricao": "Boleto", "vencimento": HOJE.isoformat(), "valor": 30000}).json()
+    url = f"/api/financeiro/contas/{c['id']}"
+    # uma parte do valor: a conta continua em aberto com o resto
+    r = auth.post(f"{url}/pagar", json={"forma_pagamento": "PIX", "valor_pago": 10000, "quitar": False})
+    assert r.status_code == 200, r.text
+    assert r.json()["situacao"] == "VENCE_HOJE" and r.json()["valor_pago"] == 10000 and r.json()["falta"] == 20000
+    assert auth.get("/api/financeiro/contas/resumo").json()["vencem_hoje"]["valor"] == 20000
+    # "parte" igual ou maior do que falta não vale
+    assert auth.post(f"{url}/pagar", json={"forma_pagamento": "PIX", "valor_pago": 20000, "quitar": False}).status_code == 422
+    # sem valor: paga o que falta e fecha a conta
+    r = auth.post(f"{url}/pagar", json={"forma_pagamento": "DINHEIRO"})
+    assert r.json()["situacao"] == "PAGA" and r.json()["valor_pago"] == 30000 and r.json()["falta"] == 0
+    lancs = list(db.scalars(select(Lancamento).where(Lancamento.parcela_id == c["id"]).order_by(Lancamento.id)))
+    assert [lanc.valor for lanc in lancs] == [10000, 20000]
+    assert lancs[0].descricao.endswith("(parte)")
+    # desfazer volta tudo: as duas despesas ganham estorno
+    r = auth.post(f"{url}/reabrir", json={})
+    assert r.json()["valor_pago"] is None and r.json()["falta"] == 30000
+    assert db.scalar(select(func.count()).select_from(Lancamento).where(Lancamento.estorno_de_id.in_([x.id for x in lancs]))) == 2
+
+
+def test_fluxo_filtra_vendas_ou_contas(auth: TestClient):
+    c = auth.post("/api/financeiro/contas", json={"descricao": "Luz", "vencimento": HOJE.isoformat(), "valor": 5000}).json()
+    auth.post(f"/api/financeiro/contas/{c['id']}/pagar", json={"forma_pagamento": "PIX"})
+    r = auth.post("/api/vendas/so-valor", json={"valor": 2000, "forma_pagamento": "DINHEIRO"})
+    assert r.status_code in (200, 201), r.text
+    def fluxo(**p):
+        return auth.get("/api/financeiro/fluxo", params={"de": HOJE.isoformat(), "ate": HOJE.isoformat(), **p}).json()
+    assert (fluxo()["entradas"], fluxo()["saidas"]) == (2000, 5000)
+    assert (fluxo(grupo="VENDAS")["entradas"], fluxo(grupo="VENDAS")["saidas"]) == (2000, 0)
+    assert (fluxo(grupo="CONTAS")["entradas"], fluxo(grupo="CONTAS")["saidas"]) == (0, 5000)

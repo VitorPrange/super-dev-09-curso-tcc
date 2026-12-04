@@ -36,7 +36,7 @@ class FornecedorLinha(BaseModel):
 
 def _conta_aberta_do(fornecedor_id):
     return (
-        select(Parcela.valor, Parcela.vencimento)
+        select((Parcela.valor - func.coalesce(Parcela.valor_pago, 0)).label("valor"), Parcela.vencimento)  # só o que falta
         .outerjoin(Nota, Nota.id == Parcela.nota_id)
         .where(Parcela.situacao == SituacaoParcela.ABERTA,
                func.coalesce(Parcela.fornecedor_id, Nota.fornecedor_id) == fornecedor_id)

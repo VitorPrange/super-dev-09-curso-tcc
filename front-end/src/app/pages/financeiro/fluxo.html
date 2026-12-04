@@ -10,10 +10,18 @@
         <button type="button" class="chip" role="radio" [class.on]="periodo() === p[0]" [attr.aria-checked]="periodo() === p[0]" (click)="escolher($any(p[0]))">{{ p[1] }}</button>
       }
     </div>
+    <label class="input white"><span class="small mut">De onde veio</span>
+      <select [value]="grupo()" (change)="grupo.set($any($event.target).value)">
+        <option value="">Tudo</option>
+        <option value="VENDAS">Só vendas</option>
+        <option value="CONTAS">Só contas pagas</option>
+      </select></label>
+    @if (grupo() !== 'VENDAS') {
     <div class="chips" role="radiogroup" aria-label="Previsto">
       <button type="button" class="chip" role="radio" [class.on]="previsto()" [attr.aria-checked]="previsto()" (click)="previsto.set(true)">Realizado + previsto</button>
       <button type="button" class="chip" role="radio" [class.on]="!previsto()" [attr.aria-checked]="!previsto()" (click)="previsto.set(false)">Só realizado</button>
     </div>
+    }
   </div>
   @if (periodo() === 'custom') {
     <div class="row">
@@ -28,14 +36,14 @@
       <div class="card metric"><span class="small mut">Entradas</span><span class="num acc">{{ reais(f.entradas) }}</span><span class="small mut">Vendas + lançamentos</span></div>
       <div class="card metric"><span class="small mut">Saídas</span><span class="num red">{{ reais(f.saidas) }}</span><span class="small mut">Contas pagas + lançamentos</span></div>
       <div class="card metric"><span class="small mut">Saldo do período</span><span class="num">{{ reais(f.saldo_periodo) }}</span><span class="small mut">{{ f.de | date: 'dd/MM' }} a {{ f.ate | date: 'dd/MM' }} · caixa antes: {{ reais(f.saldo_inicial) }}</span></div>
-      @if (previsto()) {
+      @if (comPrevisto()) {
         <div class="card metric"><span class="small mut">Saldo previsto ({{ f.ate | date: 'dd/MM' }})</span><span class="num">{{ reais(f.saldo_previsto) }}</span><span class="small mut">− {{ reais(f.previsto_saidas) }} em contas abertas</span></div>
       }
     </div>
 
     <div class="card">
       <div class="row sb"><h2>Entradas e saídas por dia</h2>
-        <div class="legend" aria-hidden="true"><span><i class="in"></i>Entradas</span><span><i class="out"></i>Saídas</span>@if (previsto()) { <span><i class="prev"></i>Saídas previstas</span> }</div>
+        <div class="legend" aria-hidden="true"><span><i class="in"></i>Entradas</span><span><i class="out"></i>Saídas</span>@if (comPrevisto()) { <span><i class="prev"></i>Saídas previstas</span> }</div>
       </div>
       <div class="chart" role="img" [attr.aria-label]="'Gráfico de entradas e saídas por dia. Entradas ' + reais(f.entradas) + ', saídas ' + reais(f.saidas) + '. Os valores estão na tabela abaixo.'">
         @for (d of dias(); track d.dia) {
