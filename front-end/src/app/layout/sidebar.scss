@@ -1,4 +1,7 @@
 .nav { position: sticky; top: 0; height: 100vh; width: 256px; background: var(--stamp); color: var(--stamp-text); padding: 28px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; overflow: auto; }
+/* Rola se a tela for baixa, mas sem mostrar a barra de rolagem. */
+.nav { scrollbar-width: none; -ms-overflow-style: none; }
+.nav::-webkit-scrollbar { display: none; }
 .brand { display: flex; gap: 12px; align-items: center; padding: 0 4px; }
 .mark { width: 42px; height: 42px; border-radius: var(--r); background: var(--corn); color: var(--stamp); display: inline-flex; align-items: center; justify-content: center; }
 .name { font-family: var(--font-brand); color: var(--surface); font-size: 24px; line-height: 26px; letter-spacing: 0.04em; text-transform: uppercase; }
