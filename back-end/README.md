@@ -50,6 +50,7 @@ python -m scripts.criar_usuario            # pelo terminal: cria uma conta ou tr
 python -m scripts.verificar_certificado    # abre secrets\certificado.pfx com a senha do .env e mostra a validade
 python -m scripts.seed_demo                # dados de demonstração para a banca (recusa se já houver notas)
 python -m scripts.xml_exemplo              # grava os 10 XMLs de exemplo em exemplos\xml
+python -m scripts.xml_exemplo --lote 1     # 9 notas com parcelas (vencimentos a partir de hoje) em exemplos\xml\lote-01; --lote 2, 3… geram notas novas
 ```
 
 Contas pela tela, como em qualquer sistema: o Entrar tem sempre **Criar conta** e **Esqueci minha senha**. O "Esqueci"

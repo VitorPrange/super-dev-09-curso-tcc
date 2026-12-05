@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+ <NFe>
+  <infNFe Id="NFe41261177888999000181550010000010051000070358" versao="4.00">
+    <ide><cUF>41</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>1005</nNF>
+      <dhEmi>2026-11-22T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
+    <emit><CNPJ>77888999000181</CNPJ><xNome>COOPERATIVA AGRO MODELO</xNome></emit>
+    <dest><CNPJ>12345678000195</CNPJ><xNome>LOJA DE EXEMPLO</xNome></dest>
+    <det nItem="1">
+      <prod>
+        <cProd>AR-01</cProd><cEAN>7891000100172</cEAN><xProd>ARAME FARPADO 500M</xProd>
+        <NCM>73130000</NCM><CFOP>5102</CFOP><uCom>UN</uCom>
+        <qCom>6.0000</qCom><vUnCom>289.9000000000</vUnCom>
+        <vProd>1739.40</vProd><cEANTrib>7891000100172</cEANTrib><uTrib>UN</uTrib>
+        <qTrib>6.0000</qTrib><vUnTrib>289.9000000000</vUnTrib>
+        <indTot>1</indTot>
+      </prod>
+    </det>
+    <det nItem="2">
+      <prod>
+        <cProd>MO-01</cProd><cEAN>SEM GTIN</cEAN><xProd>MOURAO EUCALIPTO TRATADO 2,2M</xProd>
+        <NCM>44039900</NCM><CFOP>5102</CFOP><uCom>UN</uCom>
+        <qCom>50.0000</qCom><vUnCom>21.4000000000</vUnCom>
+        <vProd>1070.00</vProd><cEANTrib>SEM GTIN</cEANTrib><uTrib>UN</uTrib>
+        <qTrib>50.0000</qTrib><vUnTrib>21.4000000000</vUnTrib>
+        <indTot>1</indTot>
+      </prod>
+    </det>
+    <total><ICMSTot><vProd>2809.40</vProd><vNF>2809.40</vNF></ICMSTot></total>
+    <cobr><fat><nFat>1005</nFat><vOrig>2809.40</vOrig><vLiq>2809.40</vLiq></fat><dup><nDup>001</nDup><dVenc>2027-01-03</dVenc><vDup>936.46</vDup></dup><dup><nDup>002</nDup><dVenc>2027-02-02</dVenc><vDup>936.46</vDup></dup><dup><nDup>003</nDup><dVenc>2027-03-04</dVenc><vDup>936.48</vDup></dup></cobr>
+  </infNFe>
+ </NFe>
+ <protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><chNFe>41261177888999000181550010000010051000070358</chNFe>
+   <dhRecbto>2026-11-22T10:16:02-03:00</dhRecbto><nProt>141260000000005</nProt><cStat>100</cStat></infProt></protNFe>
+</nfeProc>

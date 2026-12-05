@@ -1,13 +1,20 @@
 """XMLs de NF-e de exemplo (fictícios) para testes e para a demonstração.
 
-Uso: python -m scripts.xml_exemplo   → grava os 10 arquivos em back-end/exemplos/xml/
+Uso: python -m scripts.xml_exemplo            → grava os 10 arquivos em back-end/exemplos/xml/
+     python -m scripts.xml_exemplo --lote 1   → grava um lote de notas com parcelas em
+                                                back-end/exemplos/xml/lote-01/ (vencimentos
+                                                contados a partir de hoje; cada lote tem
+                                                números novos, então pode importar de novo
+                                                sem limpar o banco: --lote 2, --lote 3…)
 
 Fornecedores, CNPJs e chaves são inventados (os dígitos verificadores são
 calculados só para a chave e o CNPJ passarem na validação). Nenhuma nota tem
 valor fiscal. Os produtos batem com o catálogo de `scripts/seed_demo.py`.
 """
 
+import argparse
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -39,6 +46,7 @@ def chave(cnpj_emit: str, numero: int, serie: int = 1, aamm: str = "2611", cuf: 
 LOJA_CNPJ = cnpj("123456780001")
 FORNECEDOR_A = (cnpj("112223330001"), "AGRO DISTRIBUIDORA EXEMPLO LTDA")
 FORNECEDOR_B = (cnpj("445556660001"), "NUTRICAO ANIMAL MODELO S.A.")
+FORNECEDOR_C = (cnpj("778889990001"), "COOPERATIVA AGRO MODELO")
 
 
 @dataclass
@@ -61,6 +69,7 @@ class Exemplo:
     itens: list[Item]
     duplicatas: list[tuple[str, str, str]] = field(default_factory=list)  # nDup, dVenc, vDup
     dest: str = LOJA_CNPJ
+    emissao: str = "2026-11-24"
 
     @property
     def chave(self) -> str:
@@ -100,7 +109,7 @@ def montar(ex: Exemplo) -> str:
  <NFe>
   <infNFe Id="NFe{ex.chave}" versao="4.00">
     <ide><cUF>41</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>{ex.numero}</nNF>
-      <dhEmi>2026-11-24T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
+      <dhEmi>{ex.emissao}T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
     <emit><CNPJ>{ex.emitente[0]}</CNPJ><xNome>{ex.emitente[1]}</xNome></emit>
     <dest><CNPJ>{ex.dest}</CNPJ><xNome>LOJA DE EXEMPLO</xNome></dest>
 {det}
@@ -108,7 +117,7 @@ def montar(ex: Exemplo) -> str:
   </infNFe>
  </NFe>
  <protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><chNFe>{ex.chave}</chNFe>
-   <dhRecbto>2026-11-24T10:16:02-03:00</dhRecbto><nProt>141260000000{ex.numero % 1000:03d}</nProt><cStat>100</cStat></infProt></protNFe>
+   <dhRecbto>{ex.emissao}T10:16:02-03:00</dhRecbto><nProt>141260000000{ex.numero % 1000:03d}</nProt><cStat>100</cStat></infProt></protNFe>
 </nfeProc>
 """
 
@@ -131,6 +140,64 @@ EXEMPLOS = [
 ]
 
 
+def _parcelas(total: str, dias: list[int], hoje: date) -> list[tuple[str, str, str]]:
+    """Divide o total em parcelas (a última leva os centavos que sobram), vencendo `dias` a partir de hoje."""
+    centavos = int(Decimal(total) * 100)
+    parte = centavos // len(dias)
+    valores = [parte] * (len(dias) - 1) + [centavos - parte * (len(dias) - 1)]
+    return [
+        (f"{n:03d}", (hoje + timedelta(days=d)).isoformat(), f"{v / 100:.2f}")
+        for n, (d, v) in enumerate(zip(dias, valores, strict=True), start=1)
+    ]
+
+
+def lote(n: int, hoje: date | None = None) -> list[Exemplo]:
+    """Notas para testar o financeiro: cada uma com uma situação de conta diferente.
+
+    Números 1000·n + 1…: lotes diferentes nunca repetem chave."""
+    hoje = hoje or date.today()
+    base = 1000 * n
+    emissao = (hoje - timedelta(days=12)).isoformat()
+
+    def ex(i: int, nome: str, emit: tuple[str, str], itens: list[Item], dias: list[int]) -> Exemplo:
+        e = Exemplo(f"{i:02d}-{nome}.xml", base + i, emit, itens, emissao=emissao)
+        total = sum((Decimal(it.q_com) * Decimal(it.v_un_com)).quantize(Decimal("0.01")) for it in e.itens)
+        e.duplicatas = _parcelas(f"{total:.2f}", dias, hoje) if dias else []
+        return e
+
+    racao = Item(RACAO.c_prod, RACAO.x_prod, "10", "82.00", RACAO.c_ean)
+    farelo = Item(FARELO.c_prod, FARELO.x_prod, "20", "41.00", FARELO.c_ean)
+    milho = Item(MILHO.c_prod, MILHO.x_prod, "12", "58.00", MILHO.c_ean)
+    sal = Item("NA-500", "SAL MINERAL BOVINO 25KG", "10", "95.00", ncm="23099090")
+    return [
+        ex(1, "parcela-unica-30-dias", FORNECEDOR_A, [racao], [30]),
+        ex(2, "vence-hoje", FORNECEDOR_B, [sal], [0]),
+        ex(3, "ja-atrasada", FORNECEDOR_A, [milho], [-6]),
+        ex(4, "vence-em-3-dias", FORNECEDOR_C, [Item("CP-20", "CALCARIO DOLOMITICO 50KG", "40", "18.50", ncm="25210000")], [3]),
+        ex(5, "tres-parcelas-30-60-90", FORNECEDOR_C, [
+            Item("AR-01", "ARAME FARPADO 500M", "6", "289.90", c_ean="7891000100172", ncm="73130000"),
+            Item("MO-01", "MOURAO EUCALIPTO TRATADO 2,2M", "50", "21.40", ncm="44039900"),
+        ], [30, 60, 90]),
+        ex(6, "duas-parcelas-uma-atrasada", FORNECEDOR_B, [farelo, sal], [-3, 27]),
+        ex(7, "seis-parcelas-mensais", FORNECEDOR_C, [
+            Item("BB-01", "BEBEDOURO AUTOMATICO 50L", "4", "312.00", c_ean="7891000100189", ncm="39229000"),
+        ], [30, 60, 90, 120, 150, 180]),
+        ex(8, "a-vista-sem-parcela", FORNECEDOR_A, [Item(RACAO.c_prod, RACAO.x_prod, "5", "82.00", RACAO.c_ean)], []),
+        ex(9, "para-rejeitar", FORNECEDOR_B, [Item("NA-900", "SUPLEMENTO EQUINO 20KG", "8", "142.00", ncm="23099090")], [15, 45]),
+    ]
+
+
+def gravar_lote(n: int) -> list[Path]:
+    pasta = PASTA / f"lote-{n:02d}"
+    pasta.mkdir(parents=True, exist_ok=True)
+    feitos = []
+    for ex in lote(n):
+        caminho = pasta / ex.arquivo
+        caminho.write_text(montar(ex), encoding="utf-8")
+        feitos.append(caminho)
+    return feitos
+
+
 def gravar() -> list[Path]:
     PASTA.mkdir(parents=True, exist_ok=True)
     feitos = []
@@ -148,5 +215,10 @@ def gravar() -> list[Path]:
 
 
 if __name__ == "__main__":
-    for c in gravar():
+    args = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    args.add_argument("--lote", type=int, help="grava um lote de notas com parcelas (1, 2, 3…)")
+    numero = args.parse_args().lote
+    if numero is not None and numero < 1:
+        raise SystemExit("--lote começa em 1")
+    for c in gravar_lote(numero) if numero else gravar():
         print(c.relative_to(BACKEND_DIR))
