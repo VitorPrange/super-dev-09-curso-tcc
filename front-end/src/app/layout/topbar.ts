@@ -27,8 +27,8 @@ import { Sino } from './sino';
     </header>
   `,
   styles: `
-    .top { height: 72px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 20; }
-    .crumb { color: var(--muted); font-size: 14px; font-weight: 600; }
+    .top { height: 64px; background: color-mix(in oklab, var(--paper) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 20; }
+    .crumb { color: var(--muted); font-size: 14px; font-weight: 500; }
   `,
 })
 export class Topbar {

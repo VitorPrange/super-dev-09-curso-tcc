@@ -29,14 +29,14 @@ interface Linha {
     .qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r); }
     .qty button { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; font: inherit; cursor: pointer; }
     .qty input { width: 52px; height: 30px; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); text-align: center; font: inherit; font-weight: 600; }
-    .foot { position: sticky; bottom: 0; background: var(--stamp); color: var(--surface); border-radius: var(--r-card); padding: 20px 24px; display: flex; align-items: center; gap: 24px; border-top: 2px dashed var(--stamp-text); flex-wrap: wrap; }
+    .foot { position: sticky; bottom: 0; background: var(--stamp); color: var(--surface); border-radius: var(--r-card); padding: 20px 24px; display: flex; align-items: center; gap: 24px; box-shadow: var(--shadow); flex-wrap: wrap; }
     .foot .soft { color: var(--stamp-text); }
     .foot .corn { color: var(--corn); }
-    .total { font-family: var(--font-display); font-size: 46px; line-height: 46px; font-weight: 700; white-space: nowrap; color: var(--corn); }
+    .total { font-family: var(--font-display); font-size: 46px; line-height: 48px; font-weight: 500; letter-spacing: -0.04em; white-space: nowrap; color: var(--surface); }
     .on-dark { background: transparent; color: var(--surface); border-color: rgba(255, 255, 255, .35); }
     .on-dark:hover { background: rgba(255, 255, 255, .08); border-color: var(--surface); }
-    .corn-btn { background: var(--corn); color: var(--stamp); border-color: var(--corn); }
-    .corn-btn:hover { background: var(--surface); border-color: var(--surface); }
+    .corn-btn { background: var(--surface); color: var(--ink); border-color: var(--surface); }
+    .corn-btn:hover { background: #fff; border-color: #fff; }
     .pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .pay button { padding: 12px; font: inherit; cursor: pointer; }
     .link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }

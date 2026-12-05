@@ -90,7 +90,7 @@ let proximoId = 0;
       border-radius: var(--r-card); box-shadow: var(--shadow);
     }
     .cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .mes { font-family: var(--font-display); font-weight: 600; font-size: 18px; }
+    .mes { font-family: var(--font-display); font-weight: 500; font-size: 17px; letter-spacing: -0.01em; }
     table { width: 100%; border-collapse: collapse; }
     th { font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 0; }
     abbr { text-decoration: none; }

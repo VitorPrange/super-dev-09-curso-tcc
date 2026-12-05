@@ -34,7 +34,7 @@ import { Icon } from '../../shared/icon';
     </div>
   </div>
 </div>`,
-  styles: `.stepn { width: 40px; height: 40px; border-radius: var(--r); background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 20px; flex: none; } .stepn.done { background: var(--accent); color: var(--surface); }`,
+  styles: `.stepn { width: 40px; height: 40px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 500; font-size: 18px; flex: none; } .stepn.done { background: var(--accent); color: var(--surface); }`,
 })
 export class PrimeiroAcesso {
   readonly nome = input('');
