@@ -50,6 +50,13 @@ nada. Na primeira vez, clique em **Criar conta**.
 Testes do back-end: `cd back-end; pytest` (usa o banco `pam_agro_test`).
 Build do front-end: `cd front-end; npx ng build`.
 
+## Dia da apresentação
+
+- **`Iniciar PAM.bat`** (duplo clique): o mesmo que `.\iniciar-pam.ps1`, sem precisar liberar scripts no PowerShell.
+- **`Resetar demo.bat`** (duplo clique) ou `.\resetar-demo.ps1`: apaga notas, produtos, vendas, financeiro e
+  histórico e monta de novo o cenário do `seed_demo`. As contas ficam (mesmo login e senha). Use depois de ensaiar,
+  para a banca ver tudo do começo.
+
 ## Fluxo para a apresentação
 
 1. Notas fiscais > Importar XML: os arquivos de `back-end/exemplos/xml` (gerados por `python -m scripts.xml_exemplo`).
