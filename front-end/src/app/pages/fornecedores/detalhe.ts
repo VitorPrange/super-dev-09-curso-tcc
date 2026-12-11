@@ -87,7 +87,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
       <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-apelido">
         <div class="modal-head"><div class="grow"><h2 id="titulo-apelido">Apelido do fornecedor</h2><p>{{ f.nome }}</p></div>
           <button type="button" class="icon-btn" aria-label="Fechar" (click)="editandoApelido.set(false)"><app-icon name="x" /></button></div>
-        <div class="field"><label for="apelido">Apelido (vazio usa a razão social)</label><div class="input"><input #ap id="apelido" maxlength="60" [value]="f.apelido ?? ''" /></div></div>
+        <div class="field"><label for="apelido">Apelido (vazio usa a razão social)</label><div class="input"><input #ap id="apelido" maxlength="60" style="text-transform:uppercase" [value]="f.apelido ?? ''" /></div></div>
         @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
         <div class="modal-foot"><button type="button" class="btn" (click)="editandoApelido.set(false)">Cancelar</button>
           <button type="button" class="btn primary" (click)="salvarApelido(ap.value)">Salvar</button></div>
@@ -151,7 +151,7 @@ export class FornecedorDetalhe {
   });
 
   salvarApelido(valor: string): void {
-    this.api.apelido(this.num(), valor.trim() || null).subscribe({
+    this.api.apelido(this.num(), valor.trim().toUpperCase() || null).subscribe({
       next: (f) => {
         this.forn.set(f);
         this.editandoApelido.set(false);

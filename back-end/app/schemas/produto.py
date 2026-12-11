@@ -9,10 +9,10 @@ from app.models.enums import MargemUsada, OrigemPreco, TipoMovimento
 from app.schemas.comum import Centavos, CustoJson, DoBanco, Percentual, Qtd
 from app.servicos.restrita import MarcaRestrita
 
-Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+Nome = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=120)]
 CodigoBarras = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{8,14}$")]
 Ncm = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{8}$")]
-Unidade = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6)]
+Unidade = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=6)]
 QtdNaoNegativa = Annotated[Qtd, Field(ge=0)]
 
 

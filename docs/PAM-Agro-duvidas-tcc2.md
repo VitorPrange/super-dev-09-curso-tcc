@@ -7,7 +7,7 @@ Legenda:
 - ❓ **Falta responder**: preciso da sua resposta.
 - ℹ️ **Só aviso**: não precisa responder, é só para você saber como ficou.
 
-**Falta você responder:** 55, 73, 75, 77, 78, 82 e 83.
+**Falta você responder:** 73, 75, 77, 78, 82 e 83.
 
 Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Vendas restritas > Mostrar itens de venda restrita** é o interruptor "Mostrar itens de venda restrita" dentro da aba "Vendas restritas" das Configurações.
 
@@ -188,8 +188,7 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 
 54. ✅ **Reabrir uma conta paga.** Fica como está: o link **"Reabrir"** desfaz um pagamento registrado por engano; a conta volta para "Em aberto" e o PAM lança uma devolução do mesmo valor no Fluxo de caixa, sem apagar nada. Com o pagamento em partes (52), a conta paga em parte ganhou o link **"Desfazer"**, que faz o mesmo com todas as partes.
 
-55. ❓ **Financeiro só das notas.** Já está feito: saíram o botão "Nova conta", o lançamento à mão e o filtro de origem das contas.
-    - **Falta só isto:** o seu handout (item 11, Financeiro) ainda diz "mais lançamento manual", que não existe mais. **Quer que eu corrija o texto do handout, ou você corrige?**
+55. ✅ **Financeiro só das notas.** Feito: saíram o botão "Nova conta", o lançamento à mão e o filtro de origem das contas. O handout (item 11, Financeiro) também foi corrigido.
 
 56. ✅ **Categorias do financeiro.** Não se aplica mais (ver 55).
 

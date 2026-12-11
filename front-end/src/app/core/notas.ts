@@ -78,7 +78,8 @@ export interface FiltroNotas {
 /** "000.123" a partir do número da nota. */
 export function numeroNota(numero: string | null): string {
   if (!numero) return '—';
-  return numero.padStart(6, '0').replace(/(\d{3})(\d{3})$/, '$1.$2');
+  // Pelo menos 6 dígitos, com ponto a cada 3: 000.118 · 1.355.203 (igual ao histórico).
+  return /^\d+$/.test(numero) ? numero.padStart(6, '0').replace(/\B(?=(\d{3})+$)/g, '.') : numero;
 }
 
 @Service()
@@ -127,6 +128,10 @@ export interface ItemAnalise {
   x_prod: string;
   c_prod: string;
   c_ean: string | null;
+  /** Código de barras da unidade avulsa tirado da nota (cEANTrib ou código de caixa), quando dá para saber. */
+  codigo_unidade: string | null;
+  /** Unidades avulsas em 1 unidade da nota, pela própria nota (qTrib ÷ qCom). */
+  fator_nota: number | null;
   ncm: string | null;
   u_com: string;
   q_com: number;

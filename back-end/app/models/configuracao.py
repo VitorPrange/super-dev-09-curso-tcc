@@ -61,4 +61,10 @@ class Configuracao(Base):
     regra_palavra_ativa: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     regra_fornecedor_ativa: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
+    # C9 — Pix: dados para o QR code com o valor da venda (Pix estático, sem banco no meio).
+    pix_tipo_chave: Mapped[str | None] = mapped_column(String(10))  # CPF, CNPJ, TELEFONE, EMAIL, ALEATORIA
+    pix_chave: Mapped[str | None] = mapped_column(String(77))
+    pix_nome: Mapped[str | None] = mapped_column(String(25))  # nome do recebedor, como aparece no app do banco
+    pix_cidade: Mapped[str | None] = mapped_column(String(15))
+
     atualizado_em: Mapped[AtualizadoEm]

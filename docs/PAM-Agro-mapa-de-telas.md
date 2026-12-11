@@ -659,8 +659,8 @@ Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais 
 
 ### 9.2 Ainda em aberto
 
-- **D14 (detalhe):** com "Mostrar itens de venda restrita" desligada, o que a revisão da nota faz com o item restrito, e se o leitor da venda rápida ainda aceita o código dele.
-- **D15 (detalhe):** haverá desconto na venda (proposta: não)?
+- ~~**D14 (detalhe)**~~ fechada no TCC 2: com a opção desligada, a revisão da nota não mostra o item restrito, mas ele é cadastrado, precificado e entra no estoque ao confirmar; o leitor da venda rápida trata o código dele como "não cadastrado" (dúvidas 21 e 43 de `PAM-Agro-duvidas-tcc2.md`).
+- ~~**D15 (detalhe)**~~ fechada no TCC 2: sem desconto na venda (dúvida 44).
 - **D16 — Manifestação final.** Se a loja é obrigada, qual o prazo exato e quem registra (você ou o contador). Depende do texto completo da NT 2020.001 e do contador.
 
 ---

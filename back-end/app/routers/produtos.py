@@ -35,7 +35,7 @@ from app.schemas.produto import (
     situacao_estoque,
 )
 from app.seguranca import UsuarioAtual, usuario_atual
-from app.servicos import estoque, historico, planilha, restrita
+from app.servicos import abreviacao, estoque, historico, planilha, restrita
 
 router = APIRouter(
     prefix="/api/produtos", tags=["produtos"], dependencies=[Depends(usuario_atual)]
@@ -354,6 +354,8 @@ def alterar(
     _campos_simples(p, dados)
     depois = {c: getattr(p, c) for c in campos}
     mudou = {c: (antes[c], depois[c]) for c in campos if antes[c] != depois[c]}
+    if "nome" in mudou:  # "WHI SACHE AD ATUM" → "WHISKAS SACHE ADULTO ATUM" ensina WHI e AD
+        abreviacao.aprender(db, antes["nome"], depois["nome"])
 
     marca_antes = restrita.marca_atual(p)
     restrita.aplicar_marca(db, p, dados.restrita_marca)

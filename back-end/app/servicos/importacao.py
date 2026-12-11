@@ -115,7 +115,7 @@ def importar(
 
     historico.registrar(
         db, TipoHistorico.NOTA_IMPORTADA,
-        f"NF-e {nota.numero or '?'} de {nota.emitente_nome or 'fornecedor'} importada "
+        f"{historico.nome_nota(nota)} importada "
         f"({len(nota.itens)} itens)",
         usuario, entidade="nota", entidade_id=nota.id,
     )

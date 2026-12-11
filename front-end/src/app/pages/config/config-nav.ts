@@ -11,7 +11,9 @@ import { Icon } from '../../shared/icon';
       <a routerLink="/configuracoes/loja" routerLinkActive="on"><app-icon name="store" />Loja e conta</a>
       <a routerLink="/configuracoes/precos" routerLinkActive="on"><app-icon name="tag" />Preços</a>
       <a routerLink="/configuracoes/categorias" routerLinkActive="on"><app-icon name="folder" />Categorias</a>
+      <a routerLink="/configuracoes/abreviacoes" routerLinkActive="on"><app-icon name="edit" />Abreviações</a>
       <a routerLink="/configuracoes/estoque" routerLinkActive="on"><app-icon name="package" />Estoque e vendas</a>
+      <a routerLink="/configuracoes/pix" routerLinkActive="on"><app-icon name="qr" />Pix</a>
       <a routerLink="/configuracoes/restritas" routerLinkActive="on"><app-icon name="shield" />Vendas restritas</a>
       <a routerLink="/configuracoes/sefaz" routerLinkActive="on"><app-icon name="wifi" />Conexão com a SEFAZ</a>
       <a routerLink="/configuracoes/notificacoes" routerLinkActive="on"><app-icon name="bell" />Notificações</a>

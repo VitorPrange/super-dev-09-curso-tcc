@@ -61,7 +61,7 @@ def test_aumento_atualiza_e_reducao_pede_confirmacao(auth: TestClient, catalogo,
     d = decisao(auth, nota)
     assert d["itens"][0]["decisao"] == "MANTER" and d["selecao"]["reducoes"] == 0  # redução começa mantida
     d = escolher(auth, nota, racao["item_id"], decisao="ATUALIZAR")
-    assert d["selecao"]["reducoes"] == 1 and d["selecao"]["pendencias"] == ["Confirme a redução de preço de Ração bovina 25 kg"]
+    assert d["selecao"]["reducoes"] == 1 and d["selecao"]["pendencias"] == ["Confirme a redução de preço de RAÇÃO BOVINA 25 KG"]
     escolher(auth, nota, racao["item_id"], reducao_confirmada=True)
     escolher(auth, nota, farelo["item_id"], decisao="MANTER")
     d = decisao(auth, nota)

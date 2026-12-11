@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { paraCentavos } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
-import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_FORMA, VendaSaida, VendasService } from '../../core/vendas';
+import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_FORMA, PixService, VendaSaida, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { Escolha, Opcao } from '../../shared/escolha';
 
@@ -42,12 +42,16 @@ interface Linha {
     .link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }
     .resultados { max-height: 260px; overflow: auto; }
     .estornada { text-decoration: line-through; color: var(--muted); }
+    .pix { display: flex; gap: 16px; align-items: center; }
+    .pix img { flex: none; border: 1px solid var(--line); border-radius: var(--r); }
+    .pix code { word-break: break-all; font-size: 11px; color: var(--muted); max-height: 3.6em; overflow: hidden; }
   `,
 })
 export class Venda {
   private readonly api = inject(VendasService);
   private readonly produtos = inject(ProdutosService);
   private readonly estoque = inject(EstoqueService);
+  private readonly pix = inject(PixService);
   protected readonly reais = reais;
   protected readonly formas = FORMAS_VENDA;
   protected readonly nomeForma = NOME_FORMA;
@@ -89,6 +93,19 @@ export class Venda {
   );
   readonly podeConfirmar = computed(() => this.linhas().length > 0 && this.semSaldo().length === 0);
   readonly pedeForma = computed(() => this.config.value()?.pedir_forma_pagamento ?? true);
+  /** Valor do QR code do Pix (centavos): o total da venda ou o valor digitado em "Venda só com valor". */
+  readonly valorPix = computed(() => {
+    if (!this.pedeForma() || this.forma() !== 'PIX') return 0;
+    if (this.soValor()) return paraCentavos(this.valorSo()) ?? 0;
+    return this.confirmando() ? this.total() : 0;
+  });
+  readonly cobranca = rxResource({
+    params: () => (this.valorPix() > 0 ? this.valorPix() : undefined),
+    stream: ({ params }) => this.pix.cobranca(params),
+  });
+  /** 404 = Pix ainda não configurado; aí o modal mostra o atalho para a configuração. */
+  readonly pixSemConfig = computed(() => (this.cobranca.error() as { status?: number } | undefined)?.status === 404);
+  readonly copiado = signal(false);
 
   constructor() {
     afterNextRender(() => this.focar());
@@ -158,6 +175,13 @@ export class Venda {
     this.linhas.set([]);
     this.naoEncontrado.set(null);
     this.focar();
+  }
+
+  copiarPix(texto: string): void {
+    navigator.clipboard.writeText(texto).then(() => {
+      this.copiado.set(true);
+      setTimeout(() => this.copiado.set(false), 2000);
+    });
   }
 
   abrirConfirmacao(): void {

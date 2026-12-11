@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pam-front",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "front-end", "start"],
+      "port": 4200
+    },
+    {
+      "name": "pam-back",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "Set-Location back-end; .\\.venv\\Scripts\\python -m fastapi dev app/main.py"],
+      "port": 8000
+    }
+  ]
+}

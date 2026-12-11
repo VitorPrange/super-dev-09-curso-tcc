@@ -6,7 +6,7 @@ Caminhos usados (namespace http://www.portalfiscal.inf.br/nfe):
   infNFe/emit ............... CNPJ ou CPF, xNome, xFant
   infNFe/dest ............... CNPJ ou CPF
   infNFe/det[@nItem]/prod ... cProd, cEAN, xProd, NCM, CFOP, uCom, qCom, vUnCom, vProd,
-                              uTrib, qTrib, vUnTrib, vFrete, vSeg, vDesc
+                              cEANTrib, uTrib, qTrib, vUnTrib, vFrete, vSeg, vDesc
   infNFe/total/ICMSTot ...... vNF, vProd
   infNFe/cobr/dup ........... nDup, dVenc, vDup (grupo opcional)
   nfeProc/protNFe/infProt ... chNFe, dhRecbto, nProt, cStat
@@ -52,6 +52,7 @@ class ItemLido:
     q_com: Decimal
     v_un_com: Decimal
     v_prod: int
+    c_ean_trib: str | None = None
     u_trib: str | None = None
     q_trib: Decimal | None = None
     v_un_trib: Decimal | None = None
@@ -191,6 +192,7 @@ def ler(conteudo: bytes) -> NFeLida:
                 q_com=q_com,
                 v_un_com=v_un,
                 v_prod=v_prod,
+                c_ean_trib=_gtin(_texto(prod, "n:cEANTrib")),
                 u_trib=(_texto(prod, "n:uTrib") or None),
                 q_trib=_decimal(_texto(prod, "n:qTrib")),
                 v_un_trib=_decimal(_texto(prod, "n:vUnTrib")),

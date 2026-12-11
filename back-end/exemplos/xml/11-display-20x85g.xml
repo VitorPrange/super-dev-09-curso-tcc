@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+ <NFe>
+  <infNFe Id="NFe41261144555666000181550010000001111000007778" versao="4.00">
+    <ide><cUF>41</cUF><natOp>VENDA</natOp><mod>55</mod><serie>1</serie><nNF>111</nNF>
+      <dhEmi>2026-11-24T10:15:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb></ide>
+    <emit><CNPJ>44555666000181</CNPJ><xNome>NUTRICAO ANIMAL MODELO S.A.</xNome></emit>
+    <dest><CNPJ>12345678000195</CNPJ><xNome>LOJA DE EXEMPLO</xNome></dest>
+    <det nItem="1">
+      <prod>
+        <cProd>SG-AT20</cProd><cEAN>7891000100196</cEAN><xProd>SACHE GATO AD ATUM 20X85G</xProd>
+        <NCM>23099010</NCM><CFOP>5102</CFOP><uCom>DP</uCom>
+        <qCom>2.0000</qCom><vUnCom>19.0000000000</vUnCom>
+        <vProd>38.00</vProd><cEANTrib>7891000100202</cEANTrib><uTrib>UN</uTrib>
+        <qTrib>40.0000</qTrib><vUnTrib>0.9500000000</vUnTrib>
+        <indTot>1</indTot>
+      </prod>
+    </det>
+    <total><ICMSTot><vProd>38.00</vProd><vNF>38.00</vNF></ICMSTot></total>
+  </infNFe>
+ </NFe>
+ <protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><chNFe>41261144555666000181550010000001111000007778</chNFe>
+   <dhRecbto>2026-11-24T10:16:02-03:00</dhRecbto><nProt>141260000000111</nProt><cStat>100</cStat></infProt></protNFe>
+</nfeProc>

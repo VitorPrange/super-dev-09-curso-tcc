@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import agendador
 from app.config import get_settings
 from app.routers import (
-    auth, categorias, config, estoque, etiquetas, financeiro, fornecedores, historico, inicio, notas, precos, produtos,
+    abreviacoes, auth, categorias, config, estoque, etiquetas, financeiro, fornecedores, historico, inicio, notas, precos, produtos,
     restritas, revisao, sefaz, vendas,
 )
 
@@ -45,6 +45,7 @@ app.include_router(estoque.router)
 app.include_router(financeiro.router)
 app.include_router(fornecedores.router)
 app.include_router(sefaz.router)
+app.include_router(abreviacoes.router)
 
 
 @app.get("/api/health")

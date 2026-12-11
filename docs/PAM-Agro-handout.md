@@ -73,7 +73,7 @@
     - **Entrada pela nota:** opção em Configurações com 3 modos (Automática · Por item, o recomendado · Manual).
     - **Saída:** pela **Venda rápida com leitor de código de barras**. Os produtos lidos são destacados e os valores somados; depois da confirmação o estoque baixa automaticamente e entra no financeiro. Há também saída manual (perda, uso interno) e ajuste por contagem.
     - **Forma de pagamento da venda (D15):** ao finalizar, o usuário escolhe **uma** entre Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro. O total inteiro da venda é registrado como pago nessa forma (ex.: venda de R$ 10,00 com Dinheiro → R$ 10,00 pagos em dinheiro); não há divisão entre formas. "Outro" fica para casos imprevistos. A escolha é pedida enquanto a opção "Pedir forma de pagamento" (C4, **ligada por padrão**) estiver ligada.
-11. **Financeiro:** entradas e saídas vêm do estoque (vendas confirmadas, contas pagas), mais lançamento manual. As contas a pagar saem das parcelas da nota (`cobr/dup`).
+11. **Financeiro:** só o que vem das notas e das vendas. Entradas = vendas confirmadas; saídas = contas pagas. As contas a pagar saem das parcelas da nota (`cobr/dup`) ou das parcelas adicionadas à mão na etapa 3. Não há "Nova conta" nem lançamento manual (saíram no TCC 2, dúvida 55).
 12. **Venda restrita:** identificação **automática** por regras com liga/desliga:
     - NCM, categoria, lista importada (CSV), palavras na descrição e fornecedor.
     - Palavras e fornecedor ficam desligadas por padrão.
@@ -84,11 +84,13 @@
 13. **Ciência da nota:** opção em Configurações, manual (recomendada) ou automática, com as implicações explicadas na tela.
 14. Somente **desktop**, **1 usuário**.
 
+### Fechadas no TCC 2 (ver `PAM-Agro-duvidas-tcc2.md`)
+- **D14 (detalhe):** com "Mostrar itens de venda restrita" desligada, (a) os itens restritos não aparecem na nota, mas ao confirmar são cadastrados, recebem preço e entram no estoque (dúvida 21); (b) o leitor da venda rápida trata o código de um item restrito como "não cadastrado"; com a opção ligada, vende normalmente (dúvida 43).
+- **D15 (detalhe):** não há desconto na venda (dúvida 44).
+- Arredondamento: vem ligado; ,50 → ,90 mantido (dúvida 27).
+
 ### Ainda em aberto
-- **D14 (detalhe):** com "Mostrar itens de venda restrita" desligada, (a) o item restrito de uma nota segue a proposta padrão sem ser revisado, ou a nota avisa só a quantidade? (b) o leitor na venda rápida ainda aceita o código de um item restrito?
-- **D15 (detalhe):** haverá desconto na venda? (proposta: não)
 - **D16:** manifestação final (se a loja é obrigada, prazo exato, quem registra). Depende do contador.
-- O caso ,50 → ,90 no arredondamento foi mantido pela regra "50 ou acima"; confirmar se é isso mesmo.
 
 ---
 

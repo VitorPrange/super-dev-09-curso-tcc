@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import Configuracao, ItemNota, Nota, Produto, RascunhoNota, Vinculo
 from app.models.enums import MargemUsada
 from app.servicos import preco as motor
-from app.servicos import parecido, restrita
+from app.servicos import gtin, parecido, restrita
 
 
 class CasadoPor(StrEnum):
     VINCULO = "VINCULO"  # fornecedor + cProd
-    EAN = "EAN"  # cEAN = código de barras do produto
+    EAN = "EAN"  # cEAN (ou o código da unidade tirado da nota) = código de barras do produto
     ESCOLHA = "ESCOLHA"  # "Vincular a existente" no rascunho
 
 
@@ -76,7 +76,8 @@ def escolhas_da_nota(db: Session, nota_id: int) -> dict[str, Any]:
 
 
 def casar(db: Session, fornecedor_id: int | None, item: ItemNota) -> tuple[Produto | None, CasadoPor | None, Vinculo | None]:
-    """3.5: vínculo salvo (fornecedor + cProd), depois código de barras. Nunca pelo nome."""
+    """3.5: vínculo salvo (fornecedor + cProd), depois código de barras (o da nota e, se for
+    caixa ou display, o da unidade avulsa: servicos/gtin.py). Nunca pelo nome."""
     if fornecedor_id is not None:
         v = db.scalar(
             select(Vinculo).where(Vinculo.fornecedor_id == fornecedor_id, Vinculo.codigo_fornecedor == item.c_prod)
@@ -87,7 +88,20 @@ def casar(db: Session, fornecedor_id: int | None, item: ItemNota) -> tuple[Produ
         p = db.scalar(select(Produto).where(Produto.codigo_barras == item.c_ean))
         if p is not None:
             return p, CasadoPor.EAN, None
+    unidade = gtin.codigo_da_unidade(item)
+    if unidade:
+        p = db.scalar(select(Produto).where(Produto.codigo_barras == unidade))
+        if p is not None:
+            return p, CasadoPor.EAN, None
     return None, None, None
+
+
+def _fator_padrao(item: ItemNota, produto: Produto | None) -> Decimal:
+    """Sem vínculo nem escolha: qTrib ÷ qCom quando a nota diz quantas unidades vêm na embalagem.
+    Se o produto casou pelo próprio cEAN, a unidade da nota já é a vendida (fator 1)."""
+    if produto is not None and item.c_ean and produto.codigo_barras == item.c_ean:
+        return Decimal("1")
+    return gtin.fator_da_nota(item) or Decimal("1")
 
 
 def decisao_padrao(estado: motor.EstadoItem) -> Decisao | None:
@@ -126,8 +140,9 @@ def analisar(db: Session, nota: Nota) -> Analise:
         elif decisao in (Decisao.CADASTRAR, Decisao.NAO_CADASTRAR) and por is None:
             produto = None
 
-        fator = _decimal(e.get("fator")) or (vinculo.fator_conversao if vinculo else Decimal("1"))
-        custo = motor.custo_unitario(item.v_un_com, fator)
+        fator = _decimal(e.get("fator")) or (vinculo.fator_conversao if vinculo else _fator_padrao(item, produto))
+        # Custo digitado na revisão (por unidade de venda) vence o da nota.
+        custo = _decimal(e.get("custo_manual")) or motor.custo_unitario(item.v_un_com, fator)
 
         sug = motor.decidir(
             custo=custo,
@@ -152,7 +167,9 @@ def analisar(db: Session, nota: Nota) -> Analise:
                 restrita.Dados(
                     ncm=item.ncm,
                     categoria_id=cadastro.get("categoria_id"),
-                    codigos={c for c in (item.c_ean, item.c_prod, cadastro.get("codigo_barras")) if c},
+                    codigos={
+                        c for c in (item.c_ean, gtin.codigo_da_unidade(item), item.c_prod, cadastro.get("codigo_barras")) if c
+                    },
                     descricao=item.x_prod,
                     fornecedor_ids={nota.fornecedor_id} if nota.fornecedor_id else set(),
                 ),

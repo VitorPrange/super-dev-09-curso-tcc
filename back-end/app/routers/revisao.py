@@ -31,7 +31,7 @@ from app.schemas.revisao import (
 )
 from app.seguranca import UsuarioAtual, usuario_atual
 from app.servicos import aplicar as aplicar_svc
-from app.servicos import historico, restrita
+from app.servicos import gtin, historico, restrita
 from app.servicos.analise import Analise, CasadoPor, Decisao, ItemAnalisado, analisar, carregar_nota
 from app.servicos.preco import EstadoItem
 
@@ -53,6 +53,7 @@ def item_saida(i: ItemAnalisado) -> ItemAnaliseSaida:
     p, s, it = i.produto, i.sugestao, i.item
     return ItemAnaliseSaida(
         item_id=it.id, n_item=it.n_item, x_prod=it.x_prod, c_prod=it.c_prod, c_ean=it.c_ean,
+        codigo_unidade=gtin.codigo_da_unidade(it), fator_nota=gtin.fator_da_nota(it),
         ncm=it.ncm, u_com=it.u_com, q_com=it.q_com, v_un_com=it.v_un_com,
         produto=ProdutoCasado(
             id=p.id, nome=p.nome, categoria_id=p.categoria_id, categoria_nome=p.categoria.nome,
@@ -61,6 +62,7 @@ def item_saida(i: ItemAnalisado) -> ItemAnaliseSaida:
             margem_individual=p.margem_individual.percentual if p.margem_individual else None,
         ) if p else None,
         casado_por=i.casado_por, fator=i.fator, custo_unitario=i.custo,
+        custo_manual=i.escolha.get("custo_manual") is not None,
         quantidade_estoque=i.quantidade_estoque, estado=s.estado,
         margem_usada=s.margem_usada, margem_percentual=s.margem_percentual,
         preco_calculado=s.preco_calculado, preco_sugerido=s.preco_sugerido, preco_proposto=s.preco_proposto,
@@ -279,7 +281,7 @@ def escolher(nota_id: int, item_id: int, dados: EscolhaItem, db: DbSession) -> D
             e.pop(campo, None)
         elif campo in ("cadastro", "estoque"):
             e[campo] = (e.get(campo) or {}) | valor.model_dump(mode="json", exclude_unset=True)
-        elif campo == "fator":
+        elif campo in ("fator", "custo_manual"):
             e[campo] = str(valor)
         else:
             e[campo] = valor.value if hasattr(valor, "value") else valor
@@ -288,7 +290,7 @@ def escolher(nota_id: int, item_id: int, dados: EscolhaItem, db: DbSession) -> D
     if e.get("restrita_marca") == "AUTO":
         e.pop("restrita_marca")
     # Dec-11: o que muda o preço proposto pede nova confirmação de redução.
-    if enviados & {"decisao", "vincular_produto_id", "fator", "atualizar_preco"} and "reducao_confirmada" not in enviados:
+    if enviados & {"decisao", "vincular_produto_id", "fator", "custo_manual", "atualizar_preco"} and "reducao_confirmada" not in enviados:
         e.pop("reducao_confirmada", None)
     salvar(r)
     db.commit()

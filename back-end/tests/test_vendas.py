@@ -122,7 +122,7 @@ def test_historico_mostra_cliente_e_busca_por_nome(auth: TestClient, catalogo):
     assert len(registros) == 1
     texto = registros[0]["descricao"]
     assert texto.startswith(f"Venda nº {v['id']} — Seu Luiz — 1 item — R$ ") and texto.endswith("(Crédito em 3x)")
-    assert registros[0]["depois"]["itens"][0].startswith("Ração")
+    assert registros[0]["depois"]["itens"][0].startswith("RAÇÃO")
     # Busca também pelo produto vendido.
     assert auth.get("/api/historico", params={"q": "ração", "tipo": "VENDA"}).json()["total"] == 1
 

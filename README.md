@@ -15,7 +15,7 @@ Precisa ter instalado antes: **Git**, **Python 3.12+** (marque "Add to PATH"), *
 (guarde a senha do root). Depois, num PowerShell:
 
 ```powershell
-git clone -b feat/back-end-base https://github.com/VitorPrange/super-dev-09-curso-tcc.git pam-agro
+git clone https://github.com/VitorPrange/super-dev-09-curso-tcc.git pam-agro
 cd pam-agro
 .\instalar-pam.ps1
 ```

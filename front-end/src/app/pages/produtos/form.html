@@ -14,7 +14,7 @@
     <div class="col g20">
       <div class="card p24">
         <h2>Identificação</h2>
-        <div class="field"><label for="p-nome">Nome *</label><div class="input"><input id="p-nome" maxlength="120" placeholder="Ex.: Ração bovina 25 kg" [value]="nome()" (input)="nome.set($any($event.target).value)" /></div></div>
+        <div class="field"><label for="p-nome">Nome *</label><div class="input"><input id="p-nome" maxlength="120" placeholder="Ex.: RAÇÃO BOVINA 25 KG" style="text-transform:uppercase" [value]="nome()" (input)="nome.set($any($event.target).value)" /></div></div>
         <div class="grid-2">
           <div class="field"><label for="p-cat">Categoria *</label>
             <app-escolha idCampo="p-cat" placeholder="Escolha a categoria" [valor]="categoria()" (valorChange)="categoria.set(+$any($event) || null)">

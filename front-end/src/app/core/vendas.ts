@@ -140,3 +140,81 @@ export class EstoqueService {
     return this.http.put<ConfigEstoque>(`${API_URL}/config/estoque`, c);
   }
 }
+
+// ---------- Pix (C9 e QR code na venda) ----------
+
+export type TipoChavePix = 'CPF' | 'CNPJ' | 'TELEFONE' | 'EMAIL' | 'ALEATORIA';
+
+export interface ConfigPix {
+  pix_tipo_chave: TipoChavePix | null;
+  pix_chave: string | null;
+  pix_nome: string | null;
+  pix_cidade: string | null;
+}
+
+/** QR code de Pix estático com o valor; `valor` em centavos. */
+export interface CobrancaPix {
+  copia_e_cola: string;
+  imagem: string;
+  valor: number;
+  nome: string;
+  cidade: string;
+  chave: string;
+}
+
+@Service()
+export class PixService {
+  private readonly http = inject(HttpClient);
+
+  config(): Observable<ConfigPix> {
+    return this.http.get<ConfigPix>(`${API_URL}/config/pix`);
+  }
+  salvar(dados: ConfigPix): Observable<ConfigPix> {
+    return this.http.put<ConfigPix>(`${API_URL}/config/pix`, dados);
+  }
+  cobranca(valor: number): Observable<CobrancaPix> {
+    return this.http.get<CobrancaPix>(`${API_URL}/config/pix/cobranca`, { params: { valor } });
+  }
+}
+
+/**
+ * Máscara da chave Pix enquanto digita, conforme o tipo: CPF 000.000.000-00, CNPJ 00.000.000/0000-00,
+ * celular (00) 00000-0000 e chave aleatória 8-4-4-4-12. E-mail fica como digitado (sem espaços).
+ * A chave salva (+5547999990000) também passa por aqui para aparecer formatada.
+ */
+export function mascaraChavePix(tipo: TipoChavePix | null, texto: string): string {
+  const digitos = texto.replace(/\D/g, '');
+  const montar = (d: string, partes: [number, string][]): string => {
+    let saida = '';
+    let i = 0;
+    for (const [tam, antes] of partes) {
+      if (i >= d.length) break;
+      saida += (i > 0 || antes === '(' ? antes : '') + d.slice(i, i + tam);
+      i += tam;
+    }
+    return saida;
+  };
+  switch (tipo) {
+    case 'CPF':
+      return montar(digitos.slice(0, 11), [[3, ''], [3, '.'], [3, '.'], [2, '-']]);
+    case 'CNPJ':
+      return montar(digitos.slice(0, 14), [[2, ''], [3, '.'], [3, '.'], [4, '/'], [2, '-']]);
+    case 'TELEFONE': {
+      // Chave salva vem como +55DDDNÚMERO; tira o 55 para mostrar só DDD + número.
+      const d = (texto.trim().startsWith('+55') ? digitos.slice(2) : digitos).slice(0, 11);
+      const fixo = d.length <= 10; // 8 dígitos depois do DDD: (47) 3333-0000
+      return montar(d, [[2, '('], [fixo ? 4 : 5, ') '], [4, '-']]);
+    }
+    case 'ALEATORIA': {
+      const hex = texto.toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 32);
+      return [8, 4, 4, 4, 12].reduce<{ s: string[]; i: number }>(
+        (acc, tam) => (acc.i < hex.length ? { s: [...acc.s, hex.slice(acc.i, acc.i + tam)], i: acc.i + tam } : acc),
+        { s: [], i: 0 },
+      ).s.join('-');
+    }
+    case 'EMAIL':
+      return texto.replace(/\s/g, '').slice(0, 77);
+    default:
+      return texto;
+  }
+}

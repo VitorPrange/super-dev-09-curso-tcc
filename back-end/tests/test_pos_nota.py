@@ -21,7 +21,7 @@ def test_etiquetas_e_concluir(auth: TestClient, catalogo):
     nota = aplicada(auth)  # 2 aumentos
     e = auth.get(f"/api/notas/{nota}/etiquetas").json()
     assert e["total"] == 2 and e["atualizadas"] == 0
-    racao = next(i for i in e["itens"] if i["nome"].startswith("Ração"))
+    racao = next(i for i in e["itens"] if i["nome"].startswith("RAÇÃO"))
     assert (racao["preco_antes"], racao["preco_novo"]) == (10400, 10985)
     assert "quantidade" not in racao  # N3 é só lembrete: não imprime, não conta etiquetas
 
@@ -44,7 +44,7 @@ def test_abas_do_detalhe(auth: TestClient, catalogo):
     nota = aplicada(auth)
     d = auth.get(f"/api/notas/{nota}/decisoes").json()
     assert d[0]["decisao"] == "ATUALIZAR" and d[0]["preco_antes"] == 10400 and d[0]["preco_depois"] == 10985
-    assert d[0]["produto_nome"] == "Ração bovina 25 kg"
+    assert d[0]["produto_nome"] == "RAÇÃO BOVINA 25 KG"
     mov = auth.get(f"/api/notas/{nota}/estoque").json()
     assert len(mov) == 2 and mov[0]["quantidade"] > 0
     assert auth.get(f"/api/notas/{nota}").json()["itens"][0]["produto_id"] == catalogo["Ração"]
@@ -97,7 +97,7 @@ def test_desfazer_precos_da_nota(auth: TestClient, catalogo):
     previa = auth.get(f"/api/notas/{nota}/desfazer-precos").json()
     assert previa["total_pode"] == 2
     # Um dos produtos teve o preço mudado à mão depois da nota: esse fica como está.
-    outro = next(i for i in previa["itens"] if not i["nome"].startswith("Ração"))
+    outro = next(i for i in previa["itens"] if not i["nome"].startswith("RAÇÃO"))
     p = auth.get(f"/api/produtos/{outro['produto_id']}").json()
     auth.put(f"/api/produtos/{outro['produto_id']}", json={
         "nome": p["nome"], "categoria_id": p["categoria"]["id"], "unidade_venda": p["unidade_venda"],

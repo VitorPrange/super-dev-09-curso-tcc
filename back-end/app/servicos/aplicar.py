@@ -21,7 +21,7 @@ from app.models.enums import (
     TipoHistorico,
     TipoMovimento,
 )
-from app.servicos import estoque, historico, restrita
+from app.servicos import abreviacao, estoque, gtin, historico, restrita
 from app.servicos.analise import Analise, CasadoPor, Decisao, ItemAnalisado
 
 ITENS_NOVOS = (Decisao.CADASTRAR, Decisao.VINCULAR, Decisao.NAO_CADASTRAR)
@@ -168,12 +168,13 @@ def _cadastrar(db: Session, p: PlanoItem, nota: Nota, config: Configuracao, usua
     categoria = db.get(Categoria, int(c["categoria_id"]))
     if categoria is None:
         raise NaoPodeAplicar(f"A categoria escolhida para {i.item.x_prod} não existe mais")
-    # N2: o cEAN só é usado sozinho com fator 1 (com outro fator pode não ser o da unidade vendida).
-    codigo = c.get("codigo_barras") or (i.item.c_ean if i.fator == 1 else None)
+    # N2: com fator 1 vale o cEAN; com outro fator, só o código da unidade tirado da nota (gtin.py),
+    # porque o cEAN aí é o da caixa.
+    codigo = c.get("codigo_barras") or (i.item.c_ean if i.fator == 1 else gtin.codigo_da_unidade(i.item))
     if c.get("codigo_barras") and _codigo_barras_livre(db, codigo) is None:
         raise NaoPodeAplicar(f"O código de barras {codigo} já é de outro produto ({i.item.x_prod})")
     produto = Produto(
-        nome=(c.get("nome") or i.item.x_prod)[:120],
+        nome=(c.get("nome") or i.item.x_prod).upper()[:120],
         categoria_id=categoria.id,
         unidade_venda=(c.get("unidade_venda") or (i.item.u_com if i.fator == 1 else "UN"))[:6].upper(),
         preco_venda=p.preco_novo or 0,
@@ -188,6 +189,8 @@ def _cadastrar(db: Session, p: PlanoItem, nota: Nota, config: Configuracao, usua
     db.flush()
     db.refresh(produto, ["categoria", "preco_travado", "margem_individual"])
     _salvar_vinculo(db, nota, i, produto)
+    if c.get("nome"):  # nome escolhido no cadastro rápido: aprende as abreviações do nome da nota
+        abreviacao.aprender(db, i.item.x_prod, produto.nome)
     marca = i.escolha.get("restrita_marca") or "AUTO"
     restrita.aplicar_marca(db, produto, restrita.MarcaRestrita(marca))
     historico.mudar_preco(
@@ -279,7 +282,7 @@ def aplicar(db: Session, plano: Plano, usuario: Usuario) -> dict[str, Any]:
     }
     resumo["contagem"] = contagem
     historico.registrar(
-        db, TipoHistorico.NOTA_APLICADA, f"Nota {nota.numero or nota.id} aplicada", usuario,
+        db, TipoHistorico.NOTA_APLICADA, f"{historico.nome_nota(nota)} aplicada", usuario,
         entidade="nota", entidade_id=nota.id, depois=contagem,
     )
 
@@ -303,6 +306,6 @@ def rejeitar(db: Session, nota: Nota, usuario: Usuario) -> None:
     nota.decidida_em = datetime.now()
     nota.decidida_por_id = usuario.id
     historico.registrar(
-        db, TipoHistorico.NOTA_REJEITADA, f"Nota {nota.numero or nota.id} rejeitada", usuario,
+        db, TipoHistorico.NOTA_REJEITADA, f"{historico.nome_nota(nota)} rejeitada", usuario,
         entidade="nota", entidade_id=nota.id,
     )

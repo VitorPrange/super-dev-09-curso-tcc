@@ -11,11 +11,14 @@ import {
   ItemDecisao,
   MarcaRestrita,
   RevisaoService,
+  arredondar,
   itemNovo,
   numeroNota,
   paraCentavos,
 } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
+import { SugestaoEmbalagem, sugerirEmbalagem } from '../../core/embalagem';
+import { AbreviacoesService, expandir } from '../../core/abreviacoes';
 import { Icon } from '../../shared/icon';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { Data } from '../../shared/data';
@@ -31,6 +34,8 @@ interface FormCadastro {
   estoque_minimo: string;
   codigo_barras: string;
   restrita_marca: MarcaRestrita;
+  /** Preço de venda; só vai como preço manual se a pessoa mexer no campo. */
+  preco: string;
 }
 
 /** Etapa 3 — Você decide o que vai mudar (Dec-1 a Dec-11, N2, N7), ligada à API. */
@@ -57,6 +62,7 @@ export class NotaDecisao {
   private readonly revisao = inject(RevisaoService);
   private readonly produtos = inject(ProdutosService);
   private readonly router = inject(Router);
+  private readonly abreviacoesApi = inject(AbreviacoesService);
   protected readonly reais = reais;
   protected readonly numeroNota = numeroNota;
   protected readonly itemNovo = itemNovo;
@@ -68,6 +74,7 @@ export class NotaDecisao {
   readonly nota = rxResource({ params: () => this.notaId(), stream: ({ params }) => this.revisao.nota(params) });
   readonly dados = rxResource({ params: () => this.notaId(), stream: ({ params }) => this.api.carregar(params) });
   readonly categorias = rxResource({ stream: () => this.produtos.categorias() });
+  readonly abreviacoes = rxResource({ stream: () => this.abreviacoesApi.listar() });
 
   readonly erro = signal<string | null>(null);
   readonly falhaAplicar = signal<string | null>(null);
@@ -98,6 +105,24 @@ export class NotaDecisao {
 
   // --- N2 ---
   readonly form = signal<FormCadastro>(this.formVazio());
+  readonly precoMexido = signal(false);
+  /** O que o nome da nota disse sobre a embalagem ("20X85G" → fator 20), quando a sugestão foi usada. */
+  readonly embalagem = signal<SugestaoEmbalagem | null>(null);
+  /** O fator veio da própria nota (qTrib ÷ qCom), não do nome. */
+  readonly fatorDaNota = signal(false);
+  /** Abreviações trocadas no nome sugerido ("WHI → WHISKAS"). */
+  readonly trocasNome = signal<string[]>([]);
+
+  /** Preço que a margem dá com o fator do campo; com o fator já salvo, é o do back (exato). */
+  readonly precoPrevia = computed(() => {
+    const pn = this.painel();
+    const d = this.dados.value();
+    const fator = this.fatorValido();
+    if (!pn || !d || fator === null) return null;
+    if (fator === Number(pn.item.fator)) return pn.item.preco_sugerido;
+    const centavos = Math.round((pn.item.v_un_com / fator) * (1 + this.margem() / 100) * 100);
+    return d.arredondar_precos ? arredondar(centavos) : centavos;
+  });
   readonly busca = signal('');
   readonly escolhido = signal<number | null>(null);
   readonly resultados = rxResource({
@@ -109,7 +134,7 @@ export class NotaDecisao {
   readonly novaParcela = signal<{ vencimento: string; valor: string } | null>(null);
 
   private formVazio(): FormCadastro {
-    return { nome: '', categoria_id: '', unidade_venda: '', fator: '1', estoque_minimo: '', codigo_barras: '', restrita_marca: 'AUTO' };
+    return { nome: '', categoria_id: '', unidade_venda: '', fator: '1', estoque_minimo: '', codigo_barras: '', restrita_marca: 'AUTO', preco: '' };
   }
 
   campo(nome: keyof FormCadastro, valor: string): void {
@@ -194,15 +219,29 @@ export class NotaDecisao {
   // --- N2 ---
   abrirCadastro(i: ItemDecisao): void {
     const c = i.cadastro ?? {};
+    // Só na primeira vez (nada salvo ainda): o fator vem da nota (qTrib ÷ qCom) quando ela diz;
+    // senão, do nome ("20X85G"). O nome também perde a parte da embalagem.
+    const primeira = c.nome == null;
+    const pelaNota = primeira && i.fator_nota != null && Number(i.fator) === Number(i.fator_nota);
+    const sug = primeira && (pelaNota || Number(i.fator) === 1) ? sugerirEmbalagem(i.x_prod, i.u_com) : null;
+    this.embalagem.set(pelaNota ? null : sug);
+    this.fatorDaNota.set(pelaNota);
+    const fator = pelaNota ? Number(i.fator) : sug ? sug.fator : Number(i.fator);
+    // Nome ainda não escolhido: troca as abreviações que a loja já corrigiu antes (WHI → WHISKAS).
+    const sugerido = c.nome == null ? expandir(sug?.nome ?? i.x_prod, this.abreviacoes.value() ?? []) : null;
+    this.trocasNome.set(sugerido?.trocas ?? []);
     this.form.set({
-      nome: c.nome ?? i.x_prod,
+      nome: (c.nome ?? sugerido!.texto).toUpperCase(),
       categoria_id: c.categoria_id ? String(c.categoria_id) : '',
-      unidade_venda: c.unidade_venda ?? i.u_com,
-      fator: String(i.fator),
+      unidade_venda: (c.unidade_venda ?? (sug || pelaNota ? 'UN' : i.u_com)).toUpperCase(),
+      fator: String(fator),
       estoque_minimo: String(c.estoque_minimo ?? this.dados.value()?.estoque_minimo_padrao ?? 0),
-      codigo_barras: c.codigo_barras ?? (i.fator === 1 ? (i.c_ean ?? '') : ''),
+      // Com fator > 1 o cEAN é o da caixa: vai o da unidade, se a nota permitiu descobrir.
+      codigo_barras: c.codigo_barras ?? (fator === 1 ? (i.c_ean ?? '') : (i.codigo_unidade ?? '')),
       restrita_marca: 'AUTO',
+      preco: this.precoTexto(i.preco_proposto),
     });
+    this.precoMexido.set(false);
     this.erro.set(null);
     this.painel.set({ tipo: 'cadastrar', item: i });
   }
@@ -215,9 +254,24 @@ export class NotaDecisao {
     this.painel.set({ tipo: 'vincular', item: i });
   }
 
+  /** Ao focar, o fator fica em branco para digitar direto; saindo vazio, volta o que era. */
+  private fatorAntes = '';
+  fatorFoco(): void {
+    this.fatorAntes = this.form().fator;
+    this.campo('fator', '');
+  }
+  fatorSaiu(): void {
+    if (this.form().fator.trim() === '') this.campo('fator', this.fatorAntes);
+  }
+
   fatorValido(): number | null {
     const f = Number(this.form().fator.replace(',', '.'));
     return isNaN(f) || f <= 0 ? null : f;
+  }
+
+  precoDigitado(texto: string): void {
+    this.campo('preco', texto);
+    this.precoMexido.set(true);
   }
 
   salvarCadastro(i: ItemDecisao): void {
@@ -231,6 +285,38 @@ export class NotaDecisao {
       this.erro.set('O fator deve ser maior que zero.');
       return;
     }
+    // Campo vazio = volta ao sugerido pela margem; com valor = preço manual deste item.
+    let acaoPreco: { acao: 'MANUAL' | 'RESTAURAR'; preco?: number } | null = null;
+    if (this.precoMexido()) {
+      if (f.preco.trim() === '') {
+        if (i.preco_manual !== null) acaoPreco = { acao: 'RESTAURAR' };
+      } else {
+        const preco = paraCentavos(f.preco);
+        if (preco === null || preco <= 0) {
+          this.erro.set('Digite um preço de venda maior que zero.');
+          return;
+        }
+        if (preco !== i.preco_proposto || fator !== i.fator) acaoPreco = { acao: 'MANUAL', preco };
+      }
+    }
+    const fechar = () => {
+      if (!acaoPreco) {
+        this.painel.set(null);
+        return;
+      }
+      this.ocupado.set(true);
+      this.revisao.preco(this.notaId(), i.item_id, acaoPreco).subscribe({
+        next: () => {
+          this.ocupado.set(false);
+          this.painel.set(null);
+          this.dados.reload();
+        },
+        error: (e) => {
+          this.ocupado.set(false);
+          this.erro.set(mensagemDeErro(e));
+        },
+      });
+    };
     this.escolher(
       i,
       {
@@ -238,14 +324,14 @@ export class NotaDecisao {
         fator,
         restrita_marca: f.restrita_marca,
         cadastro: {
-          nome: f.nome.trim(),
+          nome: f.nome.trim().toUpperCase(),
           categoria_id: Number(f.categoria_id),
-          unidade_venda: f.unidade_venda.trim() || null,
+          unidade_venda: f.unidade_venda.trim().toUpperCase() || null,
           estoque_minimo: f.estoque_minimo === '' ? null : Number(f.estoque_minimo.replace(',', '.')),
           codigo_barras: f.codigo_barras.trim() || null,
         },
       },
-      () => this.painel.set(null),
+      fechar,
     );
   }
 

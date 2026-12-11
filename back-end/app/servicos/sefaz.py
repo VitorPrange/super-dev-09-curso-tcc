@@ -278,7 +278,7 @@ def _resumo(db: Session, doc: etree._Element, nsu: str, usuario: Usuario | None)
     db.add(nota)
     db.flush()
     historico.registrar(
-        db, TipoHistorico.NOTA_IMPORTADA, f"Resumo da NF-e {numero} de {nome or 'fornecedor'} recebido da SEFAZ",
+        db, TipoHistorico.NOTA_IMPORTADA, f"Resumo da {historico.nome_nota(nota)} recebido da SEFAZ",
         usuario, entidade="nota", entidade_id=nota.id,
     )
     if _texto(doc, "n:cSitNFe") == "3":  # o resumo já chegou dizendo que a nota foi cancelada
@@ -306,7 +306,7 @@ def _completar(db: Session, nota: Nota, conteudo: bytes, usuario: Usuario | None
     ]
     nota.estado = EstadoNota.AGUARDANDO_APROVACAO
     historico.registrar(
-        db, TipoHistorico.NOTA_IMPORTADA, f"Itens da NF-e {nota.numero} recebidos da SEFAZ ({len(nota.itens)} itens)",
+        db, TipoHistorico.NOTA_IMPORTADA, f"Itens da {historico.nome_nota(nota)} recebidos da SEFAZ ({len(nota.itens)} itens)",
         usuario, entidade="nota", entidade_id=nota.id,
     )
     return True
@@ -319,7 +319,7 @@ def marcar_cancelada(db: Session, nota: Nota, usuario: Usuario | None) -> bool:
     nota.cancelada_em = datetime.now()
     historico.registrar(
         db, TipoHistorico.NOTA_IMPORTADA,
-        f"NF-e {nota.numero or '?'} de {nota.emitente_nome or 'fornecedor'} cancelada pelo fornecedor", usuario,
+        f"{historico.nome_nota(nota)} cancelada pelo fornecedor", usuario,
         entidade="nota", entidade_id=nota.id,
     )
     return True
@@ -650,7 +650,7 @@ def registrar_evento(
              TipoEvento.DESCONHECIMENTO: "Desconhecimento da operação", TipoEvento.NAO_REALIZADA: "Operação não realizada"}
     historico.registrar(
         db, TipoHistorico.MANIFESTACAO,
-        f"{nomes[tipo]}{' (automática)' if automatico else ''} na NF-e {nota.numero or '?'}", usuario,
+        f"{nomes[tipo]}{' (automática)' if automatico else ''} na {historico.nome_nota(nota)}", usuario,
         entidade="nota", entidade_id=nota.id, depois={"evento": tipo.value, "justificativa": justificativa},
     )
     db.flush()

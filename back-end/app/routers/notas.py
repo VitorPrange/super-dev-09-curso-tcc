@@ -257,7 +257,7 @@ def desfazer_precos(nota_id: int, db: DbSession, usuario: UsuarioAtual) -> Desfa
         p = db.get(Produto, i.produto_id)
         assert p is not None
         historico.mudar_preco(db, p, i.preco_antes, OrigemPreco.MANUAL, usuario, nota_id=nota.id)
-    numero = f"NF-e {nota.numero}" if nota.numero else f"nota {nota.id}"
+    numero = historico.nome_nota(nota)
     historico.registrar(
         db, TipoHistorico.ALTERACAO_PRECO,
         f"Preços da {numero} desfeitos ({len(voltaram)} {'produto' if len(voltaram) == 1 else 'produtos'})",

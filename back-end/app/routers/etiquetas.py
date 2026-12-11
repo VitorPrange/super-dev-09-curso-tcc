@@ -133,7 +133,7 @@ def concluir(nota_id: int, db: DbSession, usuario: UsuarioAtual) -> Etiquetas:
         nota.estado = EstadoNota.CONCLUIDA
         nota.etiquetas_concluidas_em = datetime.now()
         historico.registrar(
-            db, TipoHistorico.NOTA_CONCLUIDA, f"Nota {nota.numero or nota.id} concluída", usuario,
+            db, TipoHistorico.NOTA_CONCLUIDA, f"{historico.nome_nota(nota)} concluída", usuario,
             entidade="nota", entidade_id=nota.id,
             depois={"etiquetas": e.total, "atualizadas": e.atualizadas},
         )

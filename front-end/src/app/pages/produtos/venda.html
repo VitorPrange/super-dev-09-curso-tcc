@@ -171,6 +171,24 @@
           @for (n of opcoesParcelas; track n) { <app-opcao [valor]="n" [rotulo]="n === 1 ? 'À vista (1x)' : n + 'x'" /> }
         </app-escolha></div>
     }
+    @if (forma() === 'PIX' && valorPix() > 0) {
+      @if (cobranca.value(); as c) {
+        <div class="inner pix" aria-live="polite">
+          <img [src]="c.imagem" width="160" height="160" [alt]="'QR code Pix de ' + reais(c.valor)" />
+          <div class="col g6 grow">
+            <span class="strong">Pix de {{ reais(c.valor) }}</span>
+            <span class="small mut">Peça para o cliente ler com o app do banco. Para {{ c.nome }}.</span>
+            <code>{{ c.copia_e_cola }}</code>
+            <button type="button" class="btn sm" (click)="copiarPix(c.copia_e_cola)"><app-icon name="files" />{{ copiado() ? 'Copiado!' : 'Copiar Pix Copia e Cola' }}</button>
+            <span class="small mut">Confira o pagamento no app da loja antes de confirmar a saída.</span>
+          </div>
+        </div>
+      } @else if (pixSemConfig()) {
+        <div class="alert" role="status"><app-icon name="info" /><span>Para mostrar o QR code com o valor, preencha a chave em <a routerLink="/configuracoes/pix">Configurações / Pix</a>.</span></div>
+      } @else if (cobranca.isLoading()) {
+        <span class="small mut" role="status">Gerando QR code…</span>
+      }
+    }
   }
   <div class="field"><label for="obs-venda">Cliente ou observação (opcional)</label><div class="input"><input id="obs-venda" maxlength="300" placeholder="Ex.: seu Luiz" [value]="observacao()" (input)="observacao.set($any($event.target).value)" /></div>
     <span class="hint">Aparece no histórico e dá para buscar depois pelo nome.</span></div>

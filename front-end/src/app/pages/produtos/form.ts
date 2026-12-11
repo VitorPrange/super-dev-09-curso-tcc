@@ -109,7 +109,7 @@ export class ProdutoForm {
     if (isNaN(minimo) || minimo < 0 || isNaN(inicial) || inicial < 0) return this.erro.set('Quantidades não podem ser negativas.');
 
     const corpo: ProdutoGravar = {
-      nome: this.nome().trim(), categoria_id: this.categoria()!, unidade_venda: this.unidade(), preco_venda: preco!,
+      nome: this.nome().trim().toUpperCase(), categoria_id: this.categoria()!, unidade_venda: this.unidade(), preco_venda: preco!,
       estoque_minimo: minimo, codigo_barras: codigo || null, ncm: ncm || null, restrita_marca: this.marca(),
       preco_travado: this.travado(), margem_individual: margem, observacoes: this.observacoes().trim() || null,
     };
