@@ -141,6 +141,13 @@ class FormaPagamento(enum.StrEnum):
 FORMAS_VENDA = (FormaPagamento.PIX, FormaPagamento.DINHEIRO, FormaPagamento.DEBITO, FormaPagamento.CREDITO, FormaPagamento.OUTRO)
 
 
+class DocumentoVenda(enum.StrEnum):
+    """C4: tipo de nota da venda. Só marca a venda; o PAM ainda não emite nota na SEFAZ."""
+
+    NFCE = "NFCE"  # modelo 65, consumidor no balcão
+    NFE = "NFE"  # modelo 55, com os dados do cliente
+
+
 class TipoLancamento(enum.StrEnum):
     RECEITA = "RECEITA"
     DESPESA = "DESPESA"

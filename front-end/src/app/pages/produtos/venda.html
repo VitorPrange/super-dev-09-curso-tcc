@@ -55,7 +55,8 @@
       </div>
     </div>
     <div class="slip cupom">
-      <div class="row sb"><h2>Cupom da venda</h2>
+      <div class="row sb"><div class="row g8"><h2>Cupom da venda</h2>
+        @if (config.value(); as c) { <a class="badge" routerLink="/configuracoes/estoque" title="Só marca o tipo; a nota não é enviada para a SEFAZ. Clique para trocar.">{{ nomeDocumento[c.documento_venda] }}</a> }</div>
         @if (!linhas().length) { <span class="small mut">Nenhum item lido</span> }
         @else {
           <span class="small mut">{{ qtdItens() }} {{ qtdItens() === 1 ? 'item' : 'itens' }} · {{ linhas().length }} produto(s)</span>
@@ -92,7 +93,7 @@
       @for (v of hoje.value()?.itens ?? []; track v.id) {
         <div class="row venda-hoje">
           <div class="grow col g4"><span><span class="strong" [class.estornada]="v.estornada_em">{{ reais(v.total) }}</span> <span class="small mut">· nº {{ v.id }}{{ v.observacao ? ' · ' + v.observacao : '' }}</span></span>
-            <span class="small mut">{{ v.em | date: 'HH:mm' }} · {{ v.forma_pagamento ? nomeForma[v.forma_pagamento] + (v.parcelas && v.parcelas > 1 ? ' ' + v.parcelas + 'x' : '') : 'sem forma' }} · {{ v.qtd_itens ? v.qtd_itens + ' item(ns)' : 'só valor' }}</span></div>
+            <span class="small mut">{{ v.em | date: 'HH:mm' }} · {{ v.forma_pagamento ? nomeForma[v.forma_pagamento] + (v.parcelas && v.parcelas > 1 ? ' ' + v.parcelas + 'x' : '') : 'sem forma' }} · {{ v.qtd_itens ? v.qtd_itens + ' item(ns)' : 'só valor' }}{{ v.documento ? ' · ' + nomeDocumento[v.documento] : '' }}</span></div>
           @if (v.estornada_em) { <span class="small mut">Estornada</span> }
           @else { <button type="button" class="btn sm" [attr.aria-label]="'Estornar venda nº ' + v.id" (click)="estornando.set(v)">Estornar</button> }
         </div>

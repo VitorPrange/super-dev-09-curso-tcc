@@ -524,6 +524,7 @@ Lista (nome, nº de produtos), criar, renomear, desativar; categoria com produto
 
 #### C4 — Estoque e vendas `[NOVA]` · P2 · `/configuracoes/estoque`
 
+- **Documento da venda:** NFC-e (padrão) · NF-e. Só marca o tipo nas próximas vendas (aparece na venda rápida e no histórico); a nota ainda não é emitida na SEFAZ.
 - **Entrada de estoque pela nota** (grupo de opções com o texto de cada uma, conforme a tabela de 3.6): Automática · Por item (recomendado) · Manual.
 - **Permitir saldo negativo** (desligado por padrão; "Na venda rápida, produto sem saldo suficiente será bloqueado").
 - **Pedir forma de pagamento ao confirmar a saída** (**ligado por padrão**; existe para casos imprevistos). Desligado: a venda é registrada sem forma de pagamento.

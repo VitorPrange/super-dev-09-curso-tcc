@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { HistoricoService, Registro, TIPOS_HISTORICO } from '../../core/acompanhamento';
 import { reais } from '../../core/api';
-import { NOME_FORMA, VendasService } from '../../core/vendas';
+import { NOME_DOCUMENTO, NOME_FORMA, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { Data } from '../../shared/data';
@@ -40,6 +40,7 @@ export class Historico {
   private readonly vendas = inject(VendasService);
   protected readonly reais = reais;
   protected readonly nomeForma = NOME_FORMA;
+  protected readonly nomeDocumento = NOME_DOCUMENTO;
   protected readonly tipos = TIPOS_HISTORICO;
   protected readonly porPagina = 30;
 
