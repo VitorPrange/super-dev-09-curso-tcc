@@ -10,6 +10,7 @@ on:
 
 concurrency:
   group: instalador-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 permissions:
   contents: read
@@ -54,6 +55,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
       - name: Testar o instalador como na loja
+        timeout-minutes: 40
         run: .\instalador\testar.ps1 -Versao $env:VERSAO
 
   publicar:

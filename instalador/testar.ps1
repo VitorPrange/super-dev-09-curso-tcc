@@ -9,16 +9,27 @@ $interno = "$PSScriptRoot\trabalho\programa\_internal"
 $env:PAM_SEM_JANELA = "1"
 $conta = @{ nome = "Loja"; usuario = "loja"; email = "loja@exemplo.com"; senha = "senha-de-teste-1" }
 
-function Passo($t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Cyan }
+$script:passo = "Preparação"
+function Passo($t) { $script:passo = $t; Write-Host ""; Write-Host "==> $(Get-Date -Format HH:mm:ss) $t" -ForegroundColor Cyan }
+# Qualquer falha vira um aviso na página da execução, que dá para ler sem entrar no GitHub.
+trap {
+    $texto = "[$script:passo] $_ (linha $($_.InvocationInfo.ScriptLineNumber))"
+    $logs = @(Get-ChildItem "$dados\logs", $env:TEMP -Filter *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 4)
+    foreach ($l in $logs) { $texto += "`n--- $($l.Name)`n" + ((Get-Content $l.FullName -Tail 25 -Encoding utf8 -ErrorAction SilentlyContinue) -join "`n") }
+    Write-Host "::error::$($texto.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A'))"
+    exit 1
+}
 function Confirmar($condicao, $texto) {
-    if (-not $condicao) {
-        Get-ChildItem "$dados\logs", $env:TEMP -Filter *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime |
-            Select-Object -Last 6 | ForEach-Object { Write-Host "--- $($_.Name)"; Get-Content $_.FullName -Tail 60 }
-        throw "FALHOU: $texto"
-    }
+    if (-not $condicao) { throw "FALHOU: $texto" }
     Write-Host "  ok  $texto"
 }
-function Rodar($arquivo, $argumentos) { (Start-Process $arquivo -ArgumentList $argumentos -Wait -PassThru).ExitCode }
+function Rodar($arquivo, $argumentos) {
+    # Sem -Wait: ele espera também os programas abertos pelo instalador, e o PAM fica ligado.
+    $p = Start-Process $arquivo -ArgumentList $argumentos -PassThru
+    $null = $p.Handle  # sem isto o PowerShell perde o código de saída
+    if (-not $p.WaitForExit(600000)) { throw "FALHOU: $(Split-Path $arquivo -Leaf) não terminou em 10 minutos" }
+    $p.ExitCode
+}
 function Instalar($v) {
     Rodar "$PSScriptRoot\saida\Instalar-PAM-Agro-$v.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$env:TEMP\instalar-$v.log`""
 }
