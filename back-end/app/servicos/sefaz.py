@@ -26,7 +26,8 @@ from lxml import etree
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import BACKEND_DIR, get_settings
+from app.caminhos import PASTA_DADOS
+from app.config import get_settings
 from app.models import Configuracao, EstadoSefaz, EventoNota, ItemNota, Nota, Parcela, Usuario
 from app.models.enums import (
     EstadoNota,
@@ -103,7 +104,7 @@ def estado(db: Session) -> EstadoSefaz:
 
 def _pasta_segredos() -> Path:
     caminho = get_settings().certificado_path
-    caminho = caminho if caminho.is_absolute() else BACKEND_DIR / caminho
+    caminho = caminho if caminho.is_absolute() else PASTA_DADOS / caminho
     return caminho.parent
 
 
@@ -173,6 +174,13 @@ def salvar_certificado(db: Session, conteudo: bytes, senha: str, usuario: Usuari
     )
     db.commit()
     return e
+
+
+def limpar_temporarios() -> None:
+    """Ao ligar: apaga a chave do certificado que uma queda de energia no meio de um envio possa ter deixado."""
+    for padrao in ("tmp*.pem", "tmp*.key"):
+        for arquivo in _pasta_segredos().glob(padrao):
+            arquivo.unlink(missing_ok=True)
 
 
 def tem_certificado() -> bool:

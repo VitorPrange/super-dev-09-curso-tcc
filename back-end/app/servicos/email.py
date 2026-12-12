@@ -10,10 +10,11 @@ import ssl
 from datetime import datetime
 from email.message import EmailMessage
 
-from app.config import BACKEND_DIR, get_settings
+from app.caminhos import PASTA_DADOS
+from app.config import get_settings
 
 log = logging.getLogger(__name__)
-PASTA_SAIDA = BACKEND_DIR / "emails"
+PASTA_SAIDA = PASTA_DADOS / "emails"
 
 
 def enviar(para: str, assunto: str, texto: str) -> None:

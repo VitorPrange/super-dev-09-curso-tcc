@@ -1,14 +1,16 @@
-"""Busca automática de notas na SEFAZ, de hora em hora (APScheduler).
+"""Busca automática de notas na SEFAZ, de hora em hora, e manutenção do programa instalado (APScheduler).
 
 Roda dentro do processo do FastAPI. Com mais de um worker (uvicorn --workers N) cada um teria
 o seu agendador: rode com um worker só (é o padrão do `fastapi run`)."""
 
 import logging
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.database import SessionLocal
-from app.servicos import sefaz
+from app.servicos import atualizacao, backup, sefaz
 
 log = logging.getLogger("pam.sefaz")
 _agendador: BackgroundScheduler | None = None
@@ -32,14 +34,43 @@ def _tarefa() -> None:
             log.warning("Busca na SEFAZ falhou: %s", e)
 
 
-def iniciar() -> None:
+def _ligado() -> BackgroundScheduler:
     global _agendador
-    if _agendador is not None:
-        return
-    _agendador = BackgroundScheduler(timezone="America/Sao_Paulo")
+    if _agendador is None:
+        _agendador = BackgroundScheduler(timezone="America/Sao_Paulo")
+        _agendador.start()
+    return _agendador
+
+
+def iniciar() -> None:
     # 61 min: nunca antes do limite de 1 hora da SEFAZ. max_instances=1: nunca duas buscas juntas.
-    _agendador.add_job(_tarefa, "interval", minutes=61, id="buscar_sefaz", max_instances=1, coalesce=True)
-    _agendador.start()
+    _ligado().add_job(
+        _tarefa, "interval", minutes=61, id="buscar_sefaz", max_instances=1, coalesce=True, replace_existing=True
+    )
+
+
+def _backup_diario() -> None:
+    try:
+        if backup.falta_o_de_hoje():
+            backup.criar("diario")
+    except Exception:  # noqa: BLE001 — a tela Sistema mostra a falha; tenta de novo na próxima volta
+        log.exception("Backup diário falhou")
+
+
+def iniciar_manutencao() -> None:
+    """Só no programa instalado: backup do dia e aviso de versão nova.
+
+    O backup é conferido a cada 30 minutos, e não num horário fixo: o computador da loja pode estar desligado ou
+    dormindo na hora marcada. misfire_grace_time=None: atrasou, roda assim mesmo."""
+    comum = {"max_instances": 1, "coalesce": True, "replace_existing": True, "misfire_grace_time": None}
+    tz = ZoneInfo("America/Sao_Paulo")
+    _ligado().add_job(
+        _backup_diario, "interval", minutes=30, id="backup", next_run_time=datetime.now(tz) + timedelta(minutes=2), **comum
+    )
+    _ligado().add_job(
+        atualizacao.verificar_em_segundo_plano, "interval", hours=6, id="atualizacao",
+        next_run_time=datetime.now(tz) + timedelta(seconds=20), **comum,
+    )
 
 
 def parar() -> None:

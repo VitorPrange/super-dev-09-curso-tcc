@@ -1,15 +1,17 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
-# back-end/ (a pasta acima de app/), onde fica o .env
+from app.caminhos import INSTALADO, PASTA_DADOS
+
+# back-end/ (a pasta acima de app/). Para dados (.env, certificado, e-mails), use PASTA_DADOS.
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BACKEND_DIR / ".env",
+        env_file=PASTA_DADOS / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -33,6 +35,20 @@ class Settings(BaseSettings):
     smtp_senha: str = ""
     smtp_remetente: str = ""  # ex.: "PAM Agro <loja@exemplo.com>"; vazio = smtp_usuario
     smtp_ssl: bool = False  # True = SSL direto (porta 465); False = STARTTLS (porta 587)
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        # Na loja só vale o .env do PAM: um DATABASE_URL de outro programa do computador não pode trocar o banco.
+        if INSTALADO:
+            return init_settings, dotenv_settings
+        return init_settings, env_settings, dotenv_settings, file_secret_settings
 
 
 @lru_cache

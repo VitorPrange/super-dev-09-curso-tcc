@@ -13,7 +13,8 @@ def _login(client: TestClient, usuario: str, senha: str):
 
 
 def test_health_nao_pede_login(client: TestClient):
-    assert client.get("/api/health").json() == {"status": "ok"}
+    saude = {"status": "ok", "app": "pam-agro", "versao": "desenvolvimento", "nova_versao": None}
+    assert client.get("/api/health").json() == saude
 
 
 def test_login_certo_devolve_token_e_marca_acesso(client: TestClient, usuario: Usuario):

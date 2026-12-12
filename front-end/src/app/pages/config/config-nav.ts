@@ -17,6 +17,7 @@ import { Icon } from '../../shared/icon';
       <a routerLink="/configuracoes/restritas" routerLinkActive="on"><app-icon name="shield" />Vendas restritas</a>
       <a routerLink="/configuracoes/sefaz" routerLinkActive="on"><app-icon name="wifi" />Conexão com a SEFAZ</a>
       <a routerLink="/configuracoes/notificacoes" routerLinkActive="on"><app-icon name="bell" />Notificações</a>
+      <a routerLink="/configuracoes/sistema" routerLinkActive="on"><app-icon name="refresh" />Sistema</a>
       <a routerLink="/configuracoes/testes" routerLinkActive="on"><app-icon name="flask" />Testes</a>
     </nav>
   `,

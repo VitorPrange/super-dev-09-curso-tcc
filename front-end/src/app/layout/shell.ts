@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { AvisoAtualizacao } from './aviso-atualizacao';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
@@ -11,12 +12,13 @@ import { Topbar } from './topbar';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, Sidebar, Topbar],
+  imports: [RouterOutlet, Sidebar, Topbar, AvisoAtualizacao],
   template: `
     <div class="shell">
       <app-sidebar />
       <div class="work">
         <app-topbar [crumb]="crumb()" />
+        <app-aviso-atualizacao />
         <main><router-outlet /></main>
       </div>
     </div>

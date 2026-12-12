@@ -133,6 +133,7 @@ export const routes: Routes = [
       r('configuracoes/restritas', () => import('./pages/config/restritas').then((m) => m.CfgRestritas), 'Configurações / Vendas restritas'),
       r('configuracoes/sefaz', () => import('./pages/config/sefaz').then((m) => m.CfgSefaz), 'Configurações / Conexão com a SEFAZ'),
       r('configuracoes/notificacoes', () => import('./pages/config/notificacoes').then((m) => m.CfgNotificacoes), 'Configurações / Notificações'),
+      r('configuracoes/sistema', () => import('./pages/config/sistema').then((m) => m.CfgSistema), 'Configurações / Sistema'),
       r('configuracoes/testes', () => import('./pages/config/testes').then((m) => m.CfgTestes), 'Configurações / Testes'),
 
       r('**', () => import('./pages/sistema/nao-encontrada').then((m) => m.NaoEncontrada), 'Página não encontrada'),

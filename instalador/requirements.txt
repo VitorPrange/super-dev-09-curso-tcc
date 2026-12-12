@@ -1,0 +1,3 @@
+# Só para gerar o instalador (empacotar.ps1). O PAM em si usa back-end/requirements.txt.
+-r ../back-end/requirements.txt
+pyinstaller==6.22.3

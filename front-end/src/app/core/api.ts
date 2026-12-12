@@ -1,5 +1,5 @@
-/** Endereço da API do back-end (FastAPI). Em desenvolvimento: `fastapi dev app/main.py`. */
-export const API_URL = 'http://localhost:8000/api';
+/** A API fica no mesmo endereço das telas. Em desenvolvimento, o proxy.conf.json manda /api para o FastAPI (porta 8000). */
+export const API_URL = '/api';
 
 /** Mensagem de erro que a API manda em `detail`; texto padrão quando não houver. */
 export function mensagemDeErro(erro: unknown, padrao = 'Não foi possível concluir. Tente de novo.'): string {
