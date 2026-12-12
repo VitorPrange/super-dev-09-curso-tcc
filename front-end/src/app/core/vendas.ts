@@ -20,11 +20,18 @@ export const NOME_FORMA: Record<FormaPagamento, string> = {
 /** D15: formas aceitas na venda rápida. */
 export const FORMAS_VENDA: FormaPagamento[] = ['DINHEIRO', 'PIX', 'DEBITO', 'CREDITO', 'OUTRO'];
 
+/** C4: tipo de nota marcado na venda. O PAM ainda não emite a nota na SEFAZ. */
+export type DocumentoVenda = 'NFCE' | 'NFE';
+
+export const NOME_DOCUMENTO: Record<DocumentoVenda, string> = { NFCE: 'NFC-e', NFE: 'NF-e' };
+
 export interface VendaSaida {
   id: number;
   total: number;
   forma_pagamento: FormaPagamento | null;
   parcelas: number | null;
+  /** Nulo nas vendas feitas antes de existir a escolha. */
+  documento: DocumentoVenda | null;
   observacao: string | null;
   em: string;
   qtd_itens: number;
@@ -39,6 +46,7 @@ export interface ConfigEstoque {
   pedir_forma_pagamento: boolean;
   estoque_minimo_padrao: number;
   quantidade_inteira: boolean;
+  documento_venda: DocumentoVenda;
 }
 
 @Service()

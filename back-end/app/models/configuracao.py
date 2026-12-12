@@ -4,7 +4,7 @@ from sqlalchemy import CheckConstraint, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import MYSQL_TABLE_OPTS, Base
-from app.models.enums import ModoCiencia, ModoEntradaEstoque
+from app.models.enums import DocumentoVenda, ModoCiencia, ModoEntradaEstoque
 from app.models.tipos import AtualizadoEm, Percentual, Quantidade, enum_coluna
 
 
@@ -45,6 +45,10 @@ class Configuracao(Base):
     estoque_minimo_padrao: Mapped[Quantidade] = mapped_column(default=Decimal("0"))
     # Vender, dar saída e contar só em números inteiros (produtos a granel, em kg/litro/metro, continuam com decimais).
     quantidade_inteira: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    # Tipo de nota marcado nas próximas vendas (ainda não é emitida).
+    documento_venda: Mapped[DocumentoVenda] = mapped_column(
+        enum_coluna(DocumentoVenda), default=DocumentoVenda.NFCE, server_default=text("'NFCE'")
+    )
 
     # C5 — SEFAZ
     modo_ciencia: Mapped[ModoCiencia] = mapped_column(

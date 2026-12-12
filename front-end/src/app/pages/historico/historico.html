@@ -55,6 +55,7 @@
           <div class="kv"><span>Venda</span><span class="strong">nº {{ v.id }}</span></div>
           <div class="kv"><span>Cliente / observação</span><span>{{ v.observacao || '—' }}</span></div>
           <div class="kv"><span>Pagamento</span><span>{{ v.forma_pagamento ? nomeForma[v.forma_pagamento] : 'Sem forma' }}{{ v.parcelas && v.parcelas > 1 ? ' em ' + v.parcelas + 'x' : '' }}</span></div>
+          @if (v.documento) { <div class="kv"><span>Documento</span><span>{{ nomeDocumento[v.documento] }} (não enviada à SEFAZ)</span></div> }
           @if (v.itens.length) {
             <table class="table">
               <thead><tr><th>Produto</th><th class="r">Qtd.</th><th class="r">Subtotal</th></tr></thead>

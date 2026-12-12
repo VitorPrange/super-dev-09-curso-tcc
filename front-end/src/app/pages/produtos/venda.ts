@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { paraCentavos } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
-import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_FORMA, PixService, VendaSaida, VendasService } from '../../core/vendas';
+import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_DOCUMENTO, NOME_FORMA, PixService, VendaSaida, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { Escolha, Opcao } from '../../shared/escolha';
 
@@ -61,6 +61,7 @@ export class Venda {
   protected readonly reais = reais;
   protected readonly formas = FORMAS_VENDA;
   protected readonly nomeForma = NOME_FORMA;
+  protected readonly nomeDocumento = NOME_DOCUMENTO;
 
   /** ?vendas=hoje (Financeiro e detalhe do produto): abre a lista de vendas de hoje. */
   readonly vendas = input<string>();

@@ -2,7 +2,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { mensagemDeErro } from '../../core/api';
 import { ModoEntrada } from '../../core/notas';
-import { ConfigEstoque, EstoqueService } from '../../core/vendas';
+import { ConfigEstoque, DocumentoVenda, EstoqueService, NOME_DOCUMENTO } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { ConfigNav } from './config-nav';
 
@@ -12,7 +12,12 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
   { valor: 'MANUAL', nome: 'Manual', texto: 'A nota não mexe no estoque; a entrada é feita depois, pelo Ajuste de estoque. O estoque pode ficar desatualizado por dias.' },
 ];
 
-/** C4 — Estoque e vendas (modo de entrada pela nota, saldo negativo, mínimo padrão, forma de pagamento). */
+const DOCUMENTOS: { valor: DocumentoVenda; texto: string }[] = [
+  { valor: 'NFCE', texto: 'Venda de balcão para o consumidor.' },
+  { valor: 'NFE', texto: 'Nota completa, com os dados do cliente.' },
+];
+
+/** C4 — Estoque e vendas (documento da venda, modo de entrada pela nota, saldo negativo, mínimo padrão, forma de pagamento). */
 @Component({
   selector: 'app-cfg-estoque',
   imports: [ConfigNav, Icon],
@@ -25,6 +30,19 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
     <div class="cfg-body">
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
       @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      <div class="card p24" role="radiogroup" aria-labelledby="titulo-documento">
+        <h2 id="titulo-documento">Documento da venda</h2>
+        <p class="small mut">O tipo que fica marcado nas próximas vendas. As vendas já feitas não mudam.</p>
+        <div class="grid-2">
+          @for (d of documentos; track d.valor) {
+            <button type="button" class="option" role="radio" [class.on]="f.documento_venda === d.valor" [attr.aria-checked]="f.documento_venda === d.valor" (click)="mudar({ documento_venda: d.valor })">
+              <span class="radio" [class.on]="f.documento_venda === d.valor"></span>
+              <span class="col g4" style="text-align:left"><span class="strong">{{ nomeDocumento[d.valor] }}</span><span class="small mut">{{ d.texto }}</span></span>
+            </button>
+          }
+        </div>
+        <div class="alert"><app-icon name="info" /><span>Por enquanto o sistema só marca o tipo na venda. A nota ainda não é enviada para a SEFAZ.</span></div>
+      </div>
       <div class="card p24" role="radiogroup" aria-labelledby="titulo-modo">
         <h2 id="titulo-modo">Entrada de estoque pela nota</h2>
         <p class="small mut">O que acontece com as quantidades quando você confirma uma nota.</p>
@@ -58,6 +76,8 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
 export class CfgEstoque {
   private readonly api = inject(EstoqueService);
   protected readonly modos = MODOS;
+  protected readonly documentos = DOCUMENTOS;
+  protected readonly nomeDocumento = NOME_DOCUMENTO;
   readonly atual = rxResource({ stream: () => this.api.config() });
   readonly form = signal<ConfigEstoque | null>(null);
   readonly alterado = signal(false);

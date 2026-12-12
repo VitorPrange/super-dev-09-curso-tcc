@@ -111,11 +111,25 @@ def test_entradas_e_saidas_do_produto(auth: TestClient, catalogo, db: Session):
 
 def test_config_estoque(auth: TestClient, db: Session):
     c = auth.get("/api/config/estoque").json()
-    assert c == {"modo_entrada_estoque": "POR_ITEM", "permitir_saldo_negativo": False, "pedir_forma_pagamento": True, "estoque_minimo_padrao": 0.0, "quantidade_inteira": False}
+    assert c == {"modo_entrada_estoque": "POR_ITEM", "permitir_saldo_negativo": False, "pedir_forma_pagamento": True, "estoque_minimo_padrao": 0.0, "quantidade_inteira": False, "documento_venda": "NFCE"}
     assert auth.put("/api/config/estoque", json=c | {"modo_entrada_estoque": "X"}).status_code == 422
     auth.put("/api/config/estoque", json=c | {"modo_entrada_estoque": "MANUAL", "estoque_minimo_padrao": 2})
     db.expire_all()
     assert db.get(Configuracao, 1).modo_entrada_estoque == "MANUAL"
+
+
+def test_documento_da_venda(auth: TestClient, catalogo):
+    """Cada venda guarda o tipo que estava escolhido; trocar depois não muda as antigas."""
+    entrada(auth, catalogo["Ração"], 10)
+    corpo = {"itens": [{"produto_id": catalogo["Ração"], "quantidade": 1}], "forma_pagamento": "PIX"}
+    cupom = auth.post("/api/vendas", json=corpo).json()
+    assert cupom["documento"] == "NFCE"  # padrão
+    c = auth.get("/api/config/estoque").json()
+    assert auth.put("/api/config/estoque", json=c | {"documento_venda": "PRE_VENDA"}).status_code == 422
+    assert auth.put("/api/config/estoque", json=c | {"documento_venda": "NFE"}).json()["documento_venda"] == "NFE"
+    assert auth.post("/api/vendas", json=corpo).json()["documento"] == "NFE"
+    assert auth.post("/api/vendas/so-valor", json={"valor": 500, "forma_pagamento": "PIX"}).json()["documento"] == "NFE"
+    assert auth.get(f"/api/vendas/{cupom['id']}").json()["documento"] == "NFCE"
 
 
 def test_quantidade_so_inteira(auth: TestClient, catalogo, db: Session):

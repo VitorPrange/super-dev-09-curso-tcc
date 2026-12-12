@@ -5,7 +5,7 @@ from typing import Annotated, Generic, TypeVar
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer, StringConstraints
 
-from app.models.enums import ModoEntradaEstoque
+from app.models.enums import DocumentoVenda, ModoEntradaEstoque
 
 # Percentual vai no JSON como número (30.0), não como texto ("30.00").
 Percentual = Annotated[
@@ -83,6 +83,7 @@ class ConfigEstoque(DoBanco):
     pedir_forma_pagamento: bool
     estoque_minimo_padrao: Annotated[Qtd, Field(ge=0)]
     quantidade_inteira: bool = False
+    documento_venda: DocumentoVenda
 
 
 class ConfigLoja(DoBanco):

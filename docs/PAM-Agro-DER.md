@@ -33,6 +33,7 @@ erDiagram
         bool pedir_forma_pagamento
         decimal estoque_minimo_padrao
         bool quantidade_inteira
+        string documento_venda "NFCE, NFE"
         string modo_ciencia "MANUAL, AUTOMATICA"
         int dias_lembrete_manifestacao
         bool mostrar_restritos
@@ -251,6 +252,7 @@ erDiagram
         int total "centavos"
         string forma_pagamento "PIX, DINHEIRO, DEBITO, CREDITO, OUTRO ou nulo"
         int parcelas "só no crédito"
+        string documento "NFCE, NFE ou nulo (vendas antigas)"
         string observacao "cliente, fiado..."
         int usuario_id FK
         datetime em
