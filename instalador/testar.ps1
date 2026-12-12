@@ -12,17 +12,25 @@ $conta = @{ nome = "Loja"; usuario = "loja"; email = "loja@exemplo.com"; senha =
 $script:passo = "Preparação"
 function Passo($t) { $script:passo = $t; Write-Host ""; Write-Host "==> $(Get-Date -Format HH:mm:ss) $t" -ForegroundColor Cyan }
 # Qualquer falha vira um aviso na página da execução, que dá para ler sem entrar no GitHub.
+function Avisar($t) {
+    # O GitHub corta o aviso em 4096 letras: fica o fim, que é onde está o erro.
+    if ($t.Length -gt 3000) { $t = "..." + $t.Substring($t.Length - 3000) }
+    Write-Host "::error::$($t.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A'))"
+}
 trap {
-    $texto = "[$script:passo] $_ (linha $($_.InvocationInfo.ScriptLineNumber))"
-    $logs = @(Get-ChildItem "$dados\logs", $env:TEMP -Filter *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 4)
-    foreach ($l in $logs) { $texto += "`n--- $($l.Name)`n" + ((Get-Content $l.FullName -Tail 25 -Encoding utf8 -ErrorAction SilentlyContinue) -join "`n") }
-    Write-Host "::error::$($texto.Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A'))"
+    Avisar "[$script:passo] $_ (linha $($_.InvocationInfo.ScriptLineNumber), $($_.InvocationInfo.PositionMessage))"
+    $logs = @("$dados\logs\suporte*.log", "$env:TEMP\instalar-*.log", "$dados\logs\pam*.log", "$dados\logs\mysql.log")
+    foreach ($padrao in $logs) {
+        $l = Get-ChildItem $padrao -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+        if ($l) { Avisar "$($l.Name)`n$((Get-Content $l.FullName -Tail 40 -Encoding utf8 -ErrorAction SilentlyContinue) -join "`n")" }
+    }
     exit 1
 }
 function Confirmar($condicao, $texto) {
     if (-not $condicao) { throw "FALHOU: $texto" }
     Write-Host "  ok  $texto"
 }
+function Codigo($veio, $esperado, $texto) { Confirmar ($veio -eq $esperado) "$texto (código $veio)" }
 function Rodar($arquivo, $argumentos) {
     # Sem -Wait: ele espera também os programas abertos pelo instalador, e o PAM fica ligado.
     $p = Start-Process $arquivo -ArgumentList $argumentos -PassThru
@@ -70,7 +78,7 @@ $boa = Migracao "aaaaaaaaaaa1" $cabeca "op.execute('CREATE TABLE teste_um (id IN
 Passo "Instalar com a porta 3307 ocupada por outro programa"
 $outro = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), 3307
 $outro.Start()
-Confirmar ((Instalar $Versao) -eq 0) "instalador terminou bem"
+Codigo (Instalar $Versao) 0 "instalador terminou bem"
 Confirmar (Esperar-Pam $Versao) "PAM no ar"
 $outro.Stop()
 $servico = Get-CimInstance Win32_Service -Filter "Name='PAMAgroMySQL'"
@@ -89,7 +97,7 @@ Confirmar (-not $acl) "pasta do banco só para administradores"
 
 Passo "Atualizar com uma migração nova"
 Gerar "900.0.1" $boa
-Confirmar ((Instalar "900.0.1") -eq 0) "atualização terminou bem"
+Codigo (Instalar "900.0.1") 0 "atualização terminou bem"
 Confirmar (Esperar-Pam "900.0.1") "versão nova no ar"
 Confirmar (Entra) "dados continuam"
 Confirmar (@(Get-ChildItem "$dados\backups\*antes-de-atualizar*").Count -eq 1) "backup feito antes"
@@ -97,7 +105,7 @@ Confirmar (-not (Test-Path "$app\programa.anterior")) "versão antiga apagada"
 
 Passo "Atualizar com uma migração que quebra no meio"
 Gerar "900.0.2" $boa, (Migracao "aaaaaaaaaaa2" "aaaaaaaaaaa1" "op.execute('DELETE FROM usuario'); op.execute('CREATE TABLE sobra (id INT)'); op.execute('ISTO NAO E SQL')")
-Confirmar ((Instalar "900.0.2") -eq 20) "o instalador avisa que falhou"
+Codigo (Instalar "900.0.2") 20 "o instalador avisa que falhou"
 Confirmar (Esperar-Pam "900.0.1") "voltou para a versão anterior"
 Confirmar (Entra) "a conta que a migração apagou está de volta"
 $resultado = Get-Content "$dados\atualizacoes\resultado.json" -Raw -Encoding utf8 | ConvertFrom-Json
@@ -109,12 +117,12 @@ Rename-Item "$app\programa" "programa.anterior"
 New-Item -ItemType Directory "$app\programa" | Out-Null
 Copy-Item "$app\programa.anterior\PAMAgro-Suporte.exe" "$app\programa"  # cópia pela metade
 Gerar "900.0.3" $boa
-Confirmar ((Instalar "900.0.3") -eq 0) "rodar de novo conserta"
+Codigo (Instalar "900.0.3") 0 "rodar de novo conserta"
 Confirmar ((Esperar-Pam "900.0.3") -and (Entra)) "no ar, com os dados"
 
 Passo "Versão mais antiga sobre dados mais novos"
 Gerar "900.0.4" @()
-Confirmar ((Instalar "900.0.4") -eq 20) "recusada"
+Codigo (Instalar "900.0.4") 20 "recusada"
 Confirmar ((Esperar-Pam "900.0.3") -and (Entra)) "continua na versão certa"
 
 Passo "Consertar: serviço apagado, .env e senha do root perdidos"
@@ -131,7 +139,7 @@ foreach ($i in 1..30) { if (-not (Test-Path "$app\programa")) { break }; Start-S
 Confirmar (-not (Get-Service PAMAgroMySQL -ErrorAction SilentlyContinue)) "serviço removido"
 Confirmar (-not (Test-Path "$app\programa")) "programa removido"
 Confirmar ((Test-Path "$dados\mysql\banco\mysql.ibd") -and (Test-Path "$dados\backups")) "dados e backups ficaram"
-Confirmar ((Instalar "900.0.3") -eq 0) "instalou de novo"
+Codigo (Instalar "900.0.3") 0 "instalou de novo"
 Confirmar ((Esperar-Pam "900.0.3") -and (Entra)) "os dados voltaram"
 Write-Host ""
 Write-Host "Tudo certo." -ForegroundColor Green
