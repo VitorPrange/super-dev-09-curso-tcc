@@ -1,6 +1,8 @@
 # Receita do PyInstaller: PAMAgro.exe (sem janela) e PAMAgro-Suporte.exe (terminal), com os mesmos arquivos.
 # Chamada pelo empacotar.ps1, que define PAM_VERSAO, PAM_TELAS e PAM_ICONE.
+import ast
 import os
+from importlib.util import find_spec
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules
@@ -29,12 +31,33 @@ def ficha(nome, descricao):
     )
 
 
+def importados_pelas_migracoes():
+    """O que o env.py e as migrações importam. Eles vão como arquivos soltos, e o PyInstaller não olha dentro deles."""
+    nomes = set()
+    for arquivo in [BACK / "alembic" / "env.py", *(BACK / "alembic" / "versions").glob("*.py")]:
+        for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
+            if isinstance(no, ast.Import):
+                nomes.update(a.name for a in no.names)
+            elif isinstance(no, ast.ImportFrom) and no.module:
+                nomes.add(no.module)
+                nomes.update(f"{no.module}.{a.name}" for a in no.names)  # pode ser um módulo ou só um nome dele
+    return sorted(n for n in nomes if n.split(".")[0] not in ("alembic", "app") and _modulo(n))
+
+
+def _modulo(nome):
+    try:
+        return find_spec(nome) is not None
+    except ModuleNotFoundError:
+        return False
+
+
 def analisar(entrada):
     return Analysis(
         [str(BACK / "instalado" / entrada)],
         pathex=[str(BACK)],
         # As migrações são lidas do disco pelo Alembic e os modelos por nome: o PyInstaller não os vê sozinho.
         hiddenimports=[*collect_submodules("app", filter=lambda n: True), *collect_submodules("alembic"),
+                       *importados_pelas_migracoes(),
                        "scripts.criar_usuario", "pymysql", "sqlalchemy.dialects.mysql.pymysql", "tzdata"],
         datas=[(str(BACK / "alembic"), "alembic"), (str(BACK / "alembic.ini"), "."), (str(BACK / ".env.example"), "."),
                (str(TELAS), "telas"), (str(versao_txt), ".")],
