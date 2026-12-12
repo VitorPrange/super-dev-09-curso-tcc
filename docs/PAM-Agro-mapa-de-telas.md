@@ -200,7 +200,9 @@ Regras comuns: quantidade que entra = quantidade da nota (qCom) × fator de conv
 
 ### 4.1 Início `[PRONTA]` — `/inicio`
 
-**O que tem hoje:** selo "XML conectado", data e sino; saudação e "Ver notificações"; 4 cartões (Produtos cadastrados, Novas notas, Itens com preço sugerido, Itens com baixo estoque); cartão de destaque da última nota; cartão "Margem sobre custo"; cartão "Atenção ao estoque"; "Atividade recente"; rodapé "Busca de XML ativa".
+**O que tem hoje:** saudação e só o que pede atenção: contas atrasadas, manifestações finais, notas para analisar, contas que vencem em 7 dias, estoque baixo e etiquetas para trocar, cada uma com o seu botão. Atalho para a Venda rápida. Saíram desta tela "Produtos cadastrados", "Margem sobre custo" (está em Configurações → Preços) e "Atividade recente" (está no Histórico).
+
+**Quatro versões em teste** (Lista do dia, Números, Por assunto, Atalhos e pendências), escolhidas em Configurações → Testes (`/configuracoes/testes`). A escolha fica só no navegador.
 
 **Ajustes recomendados**
 - **I-1** Os 4 cartões ficam clicáveis: Produtos → `/produtos`; Novas notas → Notificações filtrada por pendentes; Itens com preço sugerido → soma das propostas de preço das notas pendentes (definir a tela de destino); Baixo estoque → `/produtos?filtro=baixo-estoque`.
@@ -211,7 +213,7 @@ Regras comuns: quantidade que entra = quantidade da nota (qCom) × fator de conv
 - **I-6** "Baixo estoque" agora tem de onde vir: estoque mínimo por produto (C4, P3) e saídas pelo leitor (P7).
 - **I-7** "Recebida automaticamente…" só vale para nota vinda da busca. Nota enviada à mão: "Importada por João em dd/mm às hh:mm".
 - **I-8** Novo cartão "Manifestações pendentes" (aparece só quando existir): quantidade e o prazo mais próximo; leva a N10.
-- **I-9** O cartão "Margem sobre custo" mostra o estado do arredondamento ("Arredondamento: ligado"). Como R$ 80,00 → R$ 104,00 já termina em ,00 e não muda, acrescentar um segundo exemplo que mostre o efeito (R$ 75,00 → R$ 97,50 → arredondado R$ 97,90). "Editar margem" leva a Configurações → Preços.
+- **I-9** (retirado na versão enxuta) O cartão "Margem sobre custo" mostra o estado do arredondamento ("Arredondamento: ligado"). Como R$ 80,00 → R$ 104,00 já termina em ,00 e não muda, acrescentar um segundo exemplo que mostre o efeito (R$ 75,00 → R$ 97,50 → arredondado R$ 97,90). "Editar margem" leva a Configurações → Preços.
 - **I-10** Atalho "Venda rápida" no topo (ação do dia a dia).
 
 ### 4.2 Notificações `[PRONTA]` — `/notificacoes`
@@ -401,6 +403,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Cabeçalho:** nome, categoria, selos, preço atual em destaque, botões "Editar" e "Ajustar estoque".
 - **Aba Geral:** unidade de venda, código de barras, NCM, estoque mínimo, venda restrita, preço travado, margem individual (atalhos para as listas de Configurações), situação.
 - **Aba Estoque:** saldo atual e mínimo; últimas 10 movimentações com "Ver todas" (P4).
+- **Botão "Entradas e saídas"** (`/produtos/:id/entradas-e-saidas`): todas as movimentações do produto, com data, hora, origem e quem fez; filtro por período (hoje, 7, 30, 90 dias, 12 meses, tudo ou datas) e por sentido; totais do período e exportação.
 - **Aba Preços:** histórico com data, custo, preço, margem aplicada (global, da nota ou individual), origem (nota ou manual) e quem alterou.
 - **Aba Fornecedores:** vínculos (fornecedor · código no fornecedor · fator · último custo · última nota); "Adicionar vínculo" (P2).
 
@@ -434,10 +437,11 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Como funciona a leitura:** leitores USB em modo teclado (HID) digitam o código como se fosse um teclado, no campo que estiver com foco, e costumam ser configurados para terminar com Enter. Então a tela tem um **campo de leitura sempre em foco**, no topo, que processa o código ao receber Enter. Isso vem de guias de fabricantes e revendedores; o modelo da sua leitora define como configurar (D15 e seção 10).
 - **Conteúdo:**
   - Campo de leitura ("Aponte o leitor para o código de barras") com foco automático, que volta ao campo depois de qualquer clique.
-  - Busca por nome como alternativa ("Buscar produto pelo nome") para produto sem código ou leitor sem funcionar.
+  - Busca por nome no mesmo campo, para produto sem código ou leitor sem funcionar: com alguma letra, aparece a lista de produtos; escolher um soma 1 e limpa a pesquisa.
   - **Lista da venda:** Produto · Qtd. (editável, com + e −) · Preço unit. · Subtotal · remover. A linha **recém-lida é destacada** (cor por 1 a 2 segundos e rolagem até ela). Ler o mesmo código de novo soma 1 à quantidade.
   - **Rodapé fixo:** nº de itens, **Total da venda** em destaque, "Confirmar saída", "Limpar tudo".
-  - Painel lateral (P2) "Últimas saídas de hoje", com "Estornar".
+  - Botão "Estornar venda": abre a lista das vendas de hoje, com "Estornar" (antes era um painel lateral).
+  - **Tela dividida ao meio:** à esquerda o campo do leitor e o pagamento (sem janela); à direita a venda em forma de cupom, com o total parado em cima e os itens embaixo.
 - **Confirmação:** janela "Confirmar saída de N itens — Total R$ X", com **Forma de pagamento** (uma entre Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro) e Observação opcional. Com a opção "Pedir forma de pagamento" de C4 ligada (padrão), a escolha é obrigatória e "Confirmar saída" só habilita depois dela; desligada, a janela não pede a forma. Botões: Cancelar · Confirmar saída.
 - **Forma de pagamento (D15, fechada):** o **total inteiro** da venda é registrado como pago na forma escolhida (ex.: total R$ 10,00 com Dinheiro → R$ 10,00 pagos em dinheiro). Não há pagamento dividido entre formas. "Outro" cobre casos imprevistos.
 - **O que acontece ao confirmar:** (1) baixa o estoque de cada item (movimentação "Saída por leitor (venda)"); (2) cria a **entrada no financeiro** (valor total, data e hora, forma de pagamento escolhida, origem "Venda"); (3) grava no histórico; (4) limpa a tela e mostra "Saída registrada — R$ 345,00".

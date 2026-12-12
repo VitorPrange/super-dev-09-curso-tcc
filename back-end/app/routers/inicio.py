@@ -19,8 +19,7 @@ from app.schemas.comum import CustoJson, Percentual, Qtd
 from app.schemas.nota import NotaLinha
 from app.seguranca import UsuarioAtual, usuario_atual
 from app.servicos import restrita
-from app.servicos.analise import analisar, carregar_nota
-from app.servicos.preco import EstadoItem, arredondar, preco_pela_margem
+from app.servicos.preco import arredondar, preco_pela_margem
 
 router = APIRouter(prefix="/api", tags=["início e avisos"], dependencies=[Depends(usuario_atual)])
 
@@ -39,7 +38,6 @@ def _produtos_visiveis(db: Session):
 class Cartoes(BaseModel):
     produtos: int
     notas_novas: int  # aguardando ciência, aprovação ou rascunho
-    propostas_preco: int  # novos + preços alterados das notas pendentes
     baixo_estoque: int  # baixo ou sem estoque
     etiquetas_pendentes: int
     manifestacoes_pendentes: int
@@ -85,22 +83,6 @@ class Inicio(BaseModel):
     margem: Margem
     atencao_estoque: list[EstoqueAtencao]
     atividade: list[RegistroSaida]
-
-
-def _propostas(db: Session, notas: list[Nota]) -> int:
-    """I-1: soma das propostas (novos + aumentos + reduções) das notas com itens."""
-    total = 0
-    for n in notas:
-        if n.estado not in (EstadoNota.AGUARDANDO_APROVACAO, EstadoNota.RASCUNHO):
-            continue
-        nota = carregar_nota(db, n.id)
-        if nota is None:
-            continue
-        a = analisar(db, nota)
-        total += sum(
-            1 for i in a.itens if i.sugestao.estado in (EstadoItem.NOVO, EstadoItem.AUMENTO, EstadoItem.REDUCAO)
-        )
-    return total
 
 
 def _baixo(q):
@@ -162,7 +144,7 @@ def inicio(db: DbSession, usuario: UsuarioAtual) -> Inicio:
         ),
         nome_usuario=usuario.nome or usuario.usuario,
         cartoes=Cartoes(
-            produtos=n_produtos, notas_novas=len(pendentes), propostas_preco=_propostas(db, pendentes),
+            produtos=n_produtos, notas_novas=len(pendentes),
             baixo_estoque=n_baixo,
             etiquetas_pendentes=db.scalar(select(func.count()).select_from(Nota).where(Nota.estado == EstadoNota.APLICADA)) or 0,
             manifestacoes_pendentes=manif[0],

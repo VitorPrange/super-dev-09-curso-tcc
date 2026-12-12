@@ -45,7 +45,7 @@ import { AbasFinanceiro } from './abas';
               <td>{{ l.forma_pagamento ? nomeForma[l.forma_pagamento] : '—' }}</td>
               <td class="r" [class.ok]="l.tipo === 'RECEITA' && !l.travado" [class.red]="l.tipo === 'DESPESA' && !l.travado">{{ l.tipo === 'RECEITA' ? '+' : '−' }} {{ reais(l.valor) }}</td>
               <td>
-                @if (l.origem === 'VENDA') { <a class="small acc" routerLink="/venda">Ver venda</a> }
+                @if (l.origem === 'VENDA') { <a class="small acc" routerLink="/venda" [queryParams]="{ vendas: 'hoje' }">Ver venda</a> }
                 @else if (l.origem === 'PAGAMENTO') { <a class="small acc" routerLink="/financeiro/contas" [queryParams]="{ conta: l.parcela_id }">Ver conta</a> }
                 @else if (l.origem === 'MANUAL' && !l.estornado) { <button type="button" class="small acc link" (click)="erro.set(null); estornando.set(l)">Estornar</button> }
                 @else if (l.estornado) { <span class="small mut">Estornado</span> }

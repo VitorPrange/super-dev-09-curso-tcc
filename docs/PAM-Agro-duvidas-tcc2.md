@@ -41,8 +41,8 @@ Os caminhos de tela são escritos como no menu. Exemplo: **Configurações > Ven
 6. ✅ **Código de barras só com números** (de 8 a 14 números). Você confirmou.
 
 7. ✅ **Código interno: saiu.** Você explicou que não precisa: a ração a granel já sai da balança com etiqueta e código de barras, e o produto embalado na loja sem código é achado pela busca. Como fica na **Venda rápida**:
-   - Clique em **"Buscar produto pelo nome"** e digite parte do nome.
-   - Cada clique no produto achado soma 1 na venda (a busca fica aberta e mostra "2 na venda", "3 na venda"...).
+   - No mesmo campo do leitor, digite parte do nome e escolha o produto na lista.
+   - Clicar no produto achado soma 1 na venda e limpa a pesquisa. Para mais de 1, use o + na linha do item.
    - Para kg ou litro, digite a quantidade direto na linha do item (ex.: 2,5).
 
 8. ✅ **Estoque com vírgula.** Você aprovou e pediu a opção de trocar para número inteiro. Feito:

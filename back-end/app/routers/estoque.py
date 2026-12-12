@@ -7,7 +7,8 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
+from sqlalchemy.orm import Session
 
 from app.database import DbSession
 from app.models import Configuracao, MovimentoEstoque, Nota, Produto, Usuario
@@ -20,6 +21,7 @@ router = APIRouter(prefix="/api/estoque", tags=["estoque"], dependencies=[Depend
 
 Texto = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 MotivoAjuste = Literal["Contagem", "Perda", "Avaria", "Vencimento", "Outro"]
+Sentido = Literal["ENTRADA", "SAIDA"]
 MotivoSaida = Literal["Perda", "Uso interno", "Devolução ao fornecedor", "Avaria", "Vencimento", "Outro"]
 
 
@@ -40,6 +42,28 @@ class MovimentoSaida(BaseModel):
     usuario_nome: str | None
 
 
+def _filtros(
+    db: Session, produto_id: int | None, tipo: list[TipoMovimento] | None, de: date | None, ate: date | None,
+    q: str | None = None, sentido: Sentido | None = None,
+) -> list[ColumnElement[bool]]:
+    filtros: list[ColumnElement[bool]] = []
+    if not restrita.mostrar_restritos(db):
+        filtros.append(Produto.restrita.is_(False))
+    if produto_id is not None:
+        filtros.append(MovimentoEstoque.produto_id == produto_id)
+    if tipo:
+        filtros.append(MovimentoEstoque.tipo.in_(tipo))
+    if sentido:  # pelo sinal: um ajuste pode ser entrada ou saída
+        filtros.append(MovimentoEstoque.quantidade > 0 if sentido == "ENTRADA" else MovimentoEstoque.quantidade < 0)
+    if de:
+        filtros.append(MovimentoEstoque.em >= datetime.combine(de, time.min))
+    if ate:
+        filtros.append(MovimentoEstoque.em < datetime.combine(ate + timedelta(days=1), time.min))
+    if q and q.strip():
+        filtros.append(Produto.nome.contains(q.strip(), autoescape=True))
+    return filtros
+
+
 @router.get("/movimentacoes")
 def movimentacoes(
     db: DbSession,
@@ -48,23 +72,11 @@ def movimentacoes(
     de: date | None = None,
     ate: date | None = None,
     q: str | None = None,
+    sentido: Sentido | None = None,
     pagina: Annotated[int, Query(ge=1)] = 1,
     por_pagina: Annotated[int, Query(ge=1, le=100)] = 30,
 ) -> Pagina[MovimentoSaida]:
-    filtros = []
-    if not restrita.mostrar_restritos(db):
-        filtros.append(Produto.restrita.is_(False))
-    if produto_id is not None:
-        filtros.append(MovimentoEstoque.produto_id == produto_id)
-    if tipo:
-        filtros.append(MovimentoEstoque.tipo.in_(tipo))
-    if de:
-        filtros.append(MovimentoEstoque.em >= datetime.combine(de, time.min))
-    if ate:
-        filtros.append(MovimentoEstoque.em < datetime.combine(ate + timedelta(days=1), time.min))
-    if q and q.strip():
-        filtros.append(Produto.nome.contains(q.strip(), autoescape=True))
-
+    filtros = _filtros(db, produto_id, tipo, de, ate, q, sentido)
     base = select(MovimentoEstoque).join(Produto, Produto.id == MovimentoEstoque.produto_id).where(*filtros)
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     linhas = db.execute(
@@ -90,6 +102,30 @@ def movimentacoes(
     )
 
 
+class TotaisMovimento(BaseModel):
+    entradas: Qtd
+    saidas: Qtd  # positivo
+    qtd_entradas: int
+    qtd_saidas: int
+
+
+@router.get("/movimentacoes/totais")
+def totais_movimentacoes(
+    db: DbSession, produto_id: int, de: date | None = None, ate: date | None = None
+) -> TotaisMovimento:
+    """Quanto entrou e quanto saiu de um produto no período (tela "Entradas e saídas")."""
+    def lado(sentido: Sentido) -> tuple[Decimal, int]:
+        soma, qtd = db.execute(
+            select(func.coalesce(func.sum(MovimentoEstoque.quantidade), 0), func.count(MovimentoEstoque.id))
+            .join(Produto, Produto.id == MovimentoEstoque.produto_id)
+            .where(*_filtros(db, produto_id, None, de, ate, sentido=sentido))
+        ).one()
+        return abs(soma), qtd
+
+    (entradas, qtd_entradas), (saidas, qtd_saidas) = lado("ENTRADA"), lado("SAIDA")
+    return TotaisMovimento(entradas=entradas, saidas=saidas, qtd_entradas=qtd_entradas, qtd_saidas=qtd_saidas)
+
+
 NOME_TIPO = {
     "ENTRADA_NOTA": "Entrada por nota", "SAIDA_VENDA": "Venda", "SAIDA_MANUAL": "Saída manual", "AJUSTE": "Ajuste",
     "PERDA": "Perda", "SALDO_INICIAL": "Saldo inicial", "ESTORNO": "Estorno",
@@ -104,10 +140,11 @@ def exportar_movimentacoes(
     de: date | None = None,
     ate: date | None = None,
     q: str | None = None,
+    sentido: Sentido | None = None,
 ):
     """Botão "Exportar": a lista inteira, com os mesmos filtros da tela, como planilha."""
     itens = planilha.todas_as_paginas(
-        lambda pagina, por_pagina: movimentacoes(db, produto_id, tipo, de, ate, q, pagina, por_pagina)
+        lambda pagina, por_pagina: movimentacoes(db, produto_id, tipo, de, ate, q, sentido, pagina, por_pagina)
     )
     return planilha.resposta(
         f"movimentacoes-{date.today():%Y-%m-%d}.csv",

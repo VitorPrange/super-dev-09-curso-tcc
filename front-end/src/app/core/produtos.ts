@@ -51,7 +51,7 @@ export interface FiltroProdutos {
 }
 
 /** Tira os filtros vazios antes de virar query string. */
-export function semVazios(filtro: object): Record<string, string | number | boolean> {
+export function semVazios(filtro: object): Record<string, string | number | boolean | readonly string[]> {
   return Object.fromEntries(
     Object.entries(filtro).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false),
   );

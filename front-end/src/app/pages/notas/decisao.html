@@ -73,10 +73,10 @@
                 </div>
                 @if (i.decisao !== 'VINCULAR' && i.parecidos.length) {
                   <div class="alert warn" style="flex-basis:100%"><app-icon name="alert" />
-                    <span class="grow">Já existe produto com nome parecido. É o mesmo? Vincule para não cadastrar repetido.</span>
-                    @for (p of i.parecidos; track p.id) {
-                      <button type="button" class="btn sm" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'VINCULAR', vincular_produto_id: p.id, fator: i.fator })"><app-icon name="link" [size]="14" />Vincular a "{{ p.nome }}"</button>
-                    }
+                    <div class="grow col g8"><span>Já existe produto com nome parecido. É o mesmo? Vincule para não cadastrar repetido.</span>
+                    <div class="row wrap g8">@for (p of i.parecidos; track p.id) {
+                      <button type="button" class="btn sm parecido" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'VINCULAR', vincular_produto_id: p.id, fator: i.fator })"><app-icon name="link" [size]="14" />Vincular a "{{ p.nome }}"</button>
+                    }</div></div>
                   </div>
                 }
                 @if (i.decisao === 'VINCULAR' && i.produto && i.preco_proposto !== i.produto.preco_atual) {

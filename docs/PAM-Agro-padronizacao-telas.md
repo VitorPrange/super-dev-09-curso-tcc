@@ -147,5 +147,4 @@ Essas diferenças vêm do tipo de tela, não de descuido:
 
 ### Fica para depois (não mexido)
 - Configurações → Preços ainda tem abas dentro de uma tela que já tem menu lateral.
-- O campo `propostas_preco` continua na API do Início, mas a tela não usa mais.
 - O Catálogo de produtos não tem quadro de totais (poderia ter: total, baixo estoque, sem estoque, venda restrita, todos clicáveis).

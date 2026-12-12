@@ -46,6 +46,7 @@ interface FormCadastro {
   styles: `
     .dec { border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
     .dec > .grow { flex: 1 1 280px; }
+    .parecido { height: auto; min-height: 36px; max-width: 100%; padding-block: 6px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
     .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
     .seg button { padding: 8px 12px; font: inherit; font-size: 13px; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--muted); white-space: nowrap; cursor: pointer; }
     .seg > :last-child { border-right: 0; }

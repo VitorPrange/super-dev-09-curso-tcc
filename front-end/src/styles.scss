@@ -174,13 +174,15 @@ h3 { font-size: 19px; line-height: 24px; }
 .totals > .metric {
   border: 0; border-radius: 0; background: transparent;
   padding: 10px 18px 14px; gap: 2px;
+  container-type: inline-size;
 }
 .totals > .metric + .metric { border-left: 1px solid var(--line-strong); }
 .totals > .metric > .small:first-child,
 .totals > .metric > .row:first-child .small { font-size: 12px; font-weight: 600; color: var(--muted); }
 .totals > .metric > .row:first-child svg { width: 16px; height: 16px; }
-.totals .num { font-size: 40px; line-height: 44px; margin: 4px 0 0; }
-.totals > .metric:first-child .num { font-size: 52px; line-height: 54px; }
+/* Valor comprido (milhões) diminui até caber no campo, sempre em uma linha só. */
+.totals .num { --max: 40px; font-size: min(var(--max), 100cqi / (var(--letras, 1) * 0.46)); line-height: 44px; margin: 4px 0 0; white-space: nowrap; }
+.totals > .metric:first-child .num { --max: 52px; line-height: 54px; }
 .totals > button.metric { font: inherit; color: inherit; text-align: left; cursor: pointer; }
 /* Só o total clicável (link ou filtro) reage ao mouse; o informativo fica parado. */
 .totals > a.metric:hover, .totals > button.metric:hover { background: var(--tint); }

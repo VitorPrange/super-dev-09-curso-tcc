@@ -1,15 +1,17 @@
 <div class="page">
   @if (produto.value(); as p) {
-    <div class="page-head">
-      <div class="grow">
+    <!-- O nome ocupa a linha toda; preço e botões ficam embaixo, para nomes longos não se espremerem. -->
+    <div class="page-head" style="flex-wrap:wrap">
+      <div class="grow" style="flex-basis:100%">
         <div class="row g8"><h1>{{ p.nome }}</h1>
           @switch (p.situacao_estoque) { @case ('BAIXO') { <span class="badge amb">Baixo estoque</span> } @case ('SEM') { <span class="badge red">Sem estoque</span> } }
           @if (!p.ativo) { <span class="badge neu">Desativado</span> }
           @if (p.restrita) { <span class="badge red"><app-icon name="shield" [size]="13" />Venda restrita</span> }</div>
         <p>{{ p.categoria.nome }} · {{ p.unidade_venda }}{{ p.codigo_barras ? ' · código de barras ' + p.codigo_barras : ' · sem código de barras' }}</p>
       </div>
-      <div class="col g4 right"><span class="small mut">Preço atual</span><span class="num">{{ reais(p.preco_venda) }}</span></div>
+      <div class="col g4" style="margin-right:auto"><span class="small mut">Preço atual</span><span class="num">{{ reais(p.preco_venda) }}</span></div>
       <a class="btn" routerLink="/produtos"><app-icon name="arrow-left" />Catálogo</a>
+      <a class="btn" [routerLink]="['/produtos', p.id, 'entradas-e-saidas']">Entradas e saídas</a>
       <a class="btn" routerLink="/estoque/ajuste" [queryParams]="{ produto: p.id }">Ajustar estoque</a>
       <a class="btn primary" [routerLink]="['/produtos', p.id, 'editar']"><app-icon name="edit" [size]="16" />Editar</a>
     </div>
@@ -39,7 +41,7 @@
                 <tr><td>{{ m.em | date: 'dd/MM/yyyy HH:mm' }}</td><td>{{ nomeMovimento(m.tipo) }}</td>
                   <td class="r strong" [class.ok]="m.quantidade > 0" [class.red]="m.quantidade < 0">{{ m.quantidade > 0 ? '+' : m.quantidade < 0 ? '−' : '' }}{{ abs(m.quantidade) }}</td>
                   <td class="r">{{ m.saldo_apos }}</td>
-                  <td>@if (m.nota_id) { <a class="acc" [routerLink]="['/notas', m.nota_id]">Nota</a> } @else if (m.venda_id) { <a class="acc" routerLink="/venda">Venda</a> } @else { {{ m.motivo ?? m.observacao ?? '—' }} }</td></tr>
+                  <td>@if (m.nota_id) { <a class="acc" [routerLink]="['/notas', m.nota_id]">Nota</a> } @else if (m.venda_id) { <a class="acc" routerLink="/venda" [queryParams]="{ vendas: 'hoje' }">Venda</a> } @else { {{ m.motivo ?? m.observacao ?? '—' }} }</td></tr>
               } @empty { <tr><td colspan="5" class="mut">Nenhuma movimentação ainda.</td></tr> }
             </tbody>
           </table>

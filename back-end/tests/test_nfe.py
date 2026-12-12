@@ -5,7 +5,11 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.models import Nota
+from app.models.enums import EstadoNota, Manifestacao
 from app.servicos import nfe
 from scripts.xml_exemplo import EXEMPLOS, FORNECEDOR_A, Exemplo, montar
 
@@ -127,6 +131,20 @@ def test_filtros_e_busca(auth: TestClient):
     assert ids(q="NUTRICAO") == ["104"]
     assert ids(estado="COM_ERRO") == []
     assert len(ids(pendentes=True)) == 2
+
+
+def test_filtros_de_estado_somam(auth: TestClient, db: Session):
+    enviar(auth, ("01.xml", xml(0)), ("04.xml", xml(3)), ("05.xml", xml(4)))
+    notas = list(db.scalars(select(Nota).order_by(Nota.id)))
+    notas[0].estado = EstadoNota.CONCLUIDA
+    notas[1].estado, notas[1].manifestacao = EstadoNota.APLICADA, Manifestacao.CIENCIA
+    db.flush()
+    total = lambda **p: auth.get("/api/notas", params=p).json()["total"]  # noqa: E731
+    assert total(estado=["CONCLUIDA"]) == 1
+    assert total(estado=["CONCLUIDA", "APLICADA"]) == 2
+    assert total(estado=["CONCLUIDA"], manifestacao_pendente=True) == 2
+    assert total(estado=["APLICADA"], manifestacao_pendente=True) == 1  # a mesma nota não repete
+    assert total(estado=["CONCLUIDA", "APLICADA"], pendentes=True) == 3
 
 
 def test_aviso_destinatario_diferente(auth: TestClient):

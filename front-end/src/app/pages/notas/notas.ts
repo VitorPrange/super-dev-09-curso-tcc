@@ -10,7 +10,7 @@ import { Escolha, Opcao } from '../../shared/escolha';
 import { Data } from '../../shared/data';
 import { Total } from '../../shared/total';
 
-type Chip = EstadoNota | 'TODAS' | 'PENDENTES' | 'MANIFESTACAO';
+type Chip = EstadoNota | 'PENDENTES' | 'MANIFESTACAO';
 
 /**
  * Notas fiscais (antiga "Notificações"), com dados da API.
@@ -32,14 +32,15 @@ export class Notas {
   /** Filtros que chegam pela URL (links do Início e do sino): ?pendentes=true, ?estado=APLICADA… */
   readonly pendentes = input<string>();
   readonly manifestacao_pendente = input<string>();
-  readonly chipEscolhido = signal<Chip | null>(null);
-  readonly chip = computed<Chip>(() => {
-    const escolhido = this.chipEscolhido();
-    if (escolhido) return escolhido;
-    if (this.pendentes() === 'true') return 'PENDENTES';
-    if (this.manifestacao_pendente() === 'true') return 'MANIFESTACAO';
+  readonly chipsEscolhidos = signal<Chip[] | null>(null);
+  /** Filtros de estado marcados; vazio = todas as notas. */
+  readonly marcados = computed<Chip[]>(() => {
+    const escolhidos = this.chipsEscolhidos();
+    if (escolhidos) return escolhidos;
+    if (this.pendentes() === 'true') return ['PENDENTES'];
+    if (this.manifestacao_pendente() === 'true') return ['MANIFESTACAO'];
     const e = this.estado();
-    return e && e in NOME_ESTADO ? (e as EstadoNota) : 'TODAS';
+    return e && e in NOME_ESTADO ? [e as EstadoNota] : [];
   });
   /** Aviso vindo de outra tela (ex.: "Rascunho salvo", N7). */
   readonly aviso = signal<string | null>((inject(Router).currentNavigation()?.extras.state?.['aviso'] as string | undefined) ?? null);
@@ -50,7 +51,6 @@ export class Notas {
   readonly porPagina = 25;
 
   readonly chips: { valor: Chip; nome: string }[] = [
-    { valor: 'TODAS', nome: 'Todas' },
     { valor: 'PENDENTES', nome: 'Pendentes' },
     { valor: 'AGUARDANDO_CIENCIA', nome: 'Aguardando ciência' },
     { valor: 'AGUARDANDO_APROVACAO', nome: 'Aguardando aprovação' },
@@ -63,11 +63,12 @@ export class Notas {
   ];
 
   private readonly filtro = computed<FiltroNotas>(() => {
-    const c = this.chip();
+    const marcados = this.marcados();
+    const estados = marcados.filter((c): c is EstadoNota => c !== 'PENDENTES' && c !== 'MANIFESTACAO');
     return {
-      estado: c === 'TODAS' || c === 'MANIFESTACAO' || c === 'PENDENTES' ? undefined : c,
-      pendentes: c === 'PENDENTES',
-      manifestacao_pendente: c === 'MANIFESTACAO',
+      estado: estados.length ? estados : undefined,
+      pendentes: marcados.includes('PENDENTES'),
+      manifestacao_pendente: marcados.includes('MANIFESTACAO'),
       q: this.busca().trim(),
       de: this.de(),
       ate: this.ate(),
@@ -88,24 +89,31 @@ export class Notas {
   readonly resumo = rxResource({ stream: () => this.api.resumo() });
   readonly erro = computed(() => (this.notas.error() ? mensagemDeErro(this.notas.error()) : null));
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil((this.notas.value()?.total ?? 0) / this.porPagina)));
-  readonly temFiltro = computed(() => this.chip() !== 'TODAS' || !!this.busca().trim() || !!this.de() || !!this.ate());
+  readonly temFiltro = computed(() => this.marcados().length > 0 || !!this.busca().trim() || !!this.de() || !!this.ate());
 
-  contagem(c: Chip): number | null {
+  /** " (3)" ao lado do nome do filtro; sem filtro, o total de notas. Vazio até o resumo chegar. */
+  contagem(c: Chip | ''): string {
     const r = this.resumo.value();
-    if (!r) return null;
-    if (c === 'TODAS') return Object.values(r.por_estado).reduce((a, b) => a + b, 0);
-    if (c === 'MANIFESTACAO') return r.manifestacao_pendente;
-    if (c === 'PENDENTES') return r.pendentes;
-    return r.por_estado[c];
+    if (!r) return '';
+    const n = c === '' ? Object.values(r.por_estado).reduce((a, b) => a + b, 0)
+      : c === 'MANIFESTACAO' ? r.manifestacao_pendente
+      : c === 'PENDENTES' ? r.pendentes
+      : r.por_estado[c];
+    return ` (${n})`;
   }
 
-  /** Total do topo: filtra pelo chip dele; clicar de novo volta para "Todas". */
+  /** O filtro deste total é o único ligado (o número dele é o da lista). */
+  soEste(c: Chip): boolean {
+    return this.marcados().length === 1 && this.marcados()[0] === c;
+  }
+
+  /** Total do topo: filtra só pelo estado dele; clicar de novo volta para todas. */
   usarTotal(c: Chip): void {
-    this.escolher(this.chip() === c ? 'TODAS' : c);
+    this.escolher(this.soEste(c) ? [] : [c]);
   }
 
-  escolher(c: Chip): void {
-    this.chipEscolhido.set(c);
+  escolher(marcados: Chip[]): void {
+    this.chipsEscolhidos.set(marcados);
     this.pagina.set(1);
   }
   mudar(sinal: 'busca' | 'de' | 'ate', valor: string): void {
@@ -113,7 +121,7 @@ export class Notas {
     this.pagina.set(1);
   }
   limpar(): void {
-    this.chipEscolhido.set('TODAS');
+    this.chipsEscolhidos.set([]);
     this.busca.set('');
     this.de.set('');
     this.ate.set('');

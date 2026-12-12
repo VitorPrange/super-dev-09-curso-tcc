@@ -98,6 +98,7 @@ export const routes: Routes = [
       r('produtos/novo', form, 'Produtos e estoque / Novo produto'),
       r('produtos/:id/editar', form, 'Produtos e estoque / Editar produto', 'editar'),
       r('produtos/:id/estoque', produto, 'Produtos e estoque / Detalhe do produto', 'estoque'),
+      r('produtos/:id/entradas-e-saidas', () => import('./pages/produtos/entradas-saidas').then((m) => m.EntradasSaidas), 'Produtos e estoque / Entradas e saídas do produto'),
       r('produtos/:id/precos', produto, 'Produtos e estoque / Detalhe do produto', 'precos'),
       r('produtos/:id/fornecedores', produto, 'Produtos e estoque / Detalhe do produto', 'fornecedores'),
       r('produtos/:id', produto, 'Produtos e estoque / Detalhe do produto'),
@@ -132,6 +133,7 @@ export const routes: Routes = [
       r('configuracoes/restritas', () => import('./pages/config/restritas').then((m) => m.CfgRestritas), 'Configurações / Vendas restritas'),
       r('configuracoes/sefaz', () => import('./pages/config/sefaz').then((m) => m.CfgSefaz), 'Configurações / Conexão com a SEFAZ'),
       r('configuracoes/notificacoes', () => import('./pages/config/notificacoes').then((m) => m.CfgNotificacoes), 'Configurações / Notificações'),
+      r('configuracoes/testes', () => import('./pages/config/testes').then((m) => m.CfgTestes), 'Configurações / Testes'),
 
       r('**', () => import('./pages/sistema/nao-encontrada').then((m) => m.NaoEncontrada), 'Página não encontrada'),
     ],

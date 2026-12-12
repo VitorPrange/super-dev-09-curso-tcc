@@ -166,7 +166,6 @@ export interface Inicio {
   cartoes: {
     produtos: number;
     notas_novas: number;
-    propostas_preco: number;
     baixo_estoque: number;
     etiquetas_pendentes: number;
     manifestacoes_pendentes: number;

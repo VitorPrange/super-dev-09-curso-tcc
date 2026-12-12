@@ -102,9 +102,20 @@ export interface Movimento {
   usuario_nome: string | null;
 }
 
+/** Pelo sinal da quantidade: um ajuste pode ser entrada ou saída. */
+export type Sentido = 'ENTRADA' | 'SAIDA';
+
+export interface TotaisMovimento {
+  entradas: number;
+  saidas: number;
+  qtd_entradas: number;
+  qtd_saidas: number;
+}
+
 export interface FiltroMovimentos {
   produto_id?: number;
   tipo?: TipoMovimento;
+  sentido?: Sentido;
   de?: string;
   ate?: string;
   q?: string;
@@ -122,6 +133,10 @@ export class EstoqueService {
 
   movimentacoes(filtro: FiltroMovimentos): Observable<Pagina<Movimento>> {
     return this.http.get<Pagina<Movimento>>(`${this.url}/movimentacoes`, { params: semVazios(filtro) });
+  }
+  /** Quanto entrou e saiu de um produto no período. */
+  totais(filtro: { produto_id: number; de?: string; ate?: string }): Observable<TotaisMovimento> {
+    return this.http.get<TotaisMovimento>(`${this.url}/movimentacoes/totais`, { params: semVazios(filtro) });
   }
   exportarMovimentacoes(filtro: FiltroMovimentos): Observable<Blob> {
     const { pagina: _p, por_pagina: _pp, ...resto } = filtro;

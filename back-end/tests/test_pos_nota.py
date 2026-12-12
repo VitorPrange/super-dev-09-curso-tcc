@@ -70,7 +70,7 @@ def test_inicio(auth: TestClient, catalogo, db: Session):
 
     importar(auth, 1)
     i = auth.get("/api/inicio").json()
-    assert i["cartoes"]["notas_novas"] == 1 and i["cartoes"]["propostas_preco"] == 2
+    assert i["cartoes"]["notas_novas"] == 1
     assert i["ultima_nota"]["fornecedor_nome"] and i["outras_pendentes"] == 0
 
 

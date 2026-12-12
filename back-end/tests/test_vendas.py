@@ -1,12 +1,13 @@
 """Encontro 8: venda rápida, estorno, movimentações, ajuste, saída manual e C4."""
 
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Configuracao, Lancamento, Produto
+from app.models import Configuracao, Lancamento, MovimentoEstoque, Produto
 from tests.test_analise import catalogo  # noqa: F401
 
 
@@ -79,6 +80,33 @@ def test_movimentacoes_ajuste_e_saida(auth: TestClient, catalogo, db: Session):
     m = auth.get("/api/estoque/movimentacoes", params={"tipo": ["AJUSTE"]}).json()
     assert m["total"] == 2
     assert auth.post("/api/estoque/ajuste", json={"itens": [{"produto_id": catalogo["Milho"], "contado": 1}], "autorizado": False}).status_code == 422
+
+
+def test_entradas_e_saidas_do_produto(auth: TestClient, catalogo, db: Session):
+    milho = catalogo["Milho"]
+    entrada(auth, milho, 5)
+    entrada(auth, milho, 3)  # ajuste para baixo: conta como saída
+    entrada(auth, catalogo["Farelo"], 9)  # outro produto não entra na conta
+    auth.post("/api/estoque/saida", json={"itens": [{"produto_id": milho, "quantidade": 1, "motivo": "Perda"}]})
+    antiga = db.scalar(select(MovimentoEstoque).where(MovimentoEstoque.produto_id == milho).order_by(MovimentoEstoque.id))
+    antiga.em = datetime.now() - timedelta(days=60)
+    db.flush()
+
+    url = "/api/estoque/movimentacoes"
+    qtds = lambda **p: [m["quantidade"] for m in auth.get(url, params={"produto_id": milho} | p).json()["itens"]]  # noqa: E731
+    assert qtds() == [-1, -2, 5]
+    assert qtds(sentido="ENTRADA") == [5]
+    assert qtds(sentido="SAIDA") == [-1, -2]
+    desde = (date.today() - timedelta(days=30)).isoformat()
+    assert qtds(de=desde) == [-1, -2]
+    assert auth.get(url, params={"sentido": "X"}).status_code == 422
+
+    assert auth.get(f"{url}/totais", params={"produto_id": milho}).json() == {
+        "entradas": 5, "saidas": 3, "qtd_entradas": 1, "qtd_saidas": 2}
+    assert auth.get(f"{url}/totais", params={"produto_id": milho, "de": desde}).json() == {
+        "entradas": 0, "saidas": 3, "qtd_entradas": 0, "qtd_saidas": 2}
+    planilha = auth.get(f"{url}/exportar", params={"produto_id": milho, "sentido": "ENTRADA"}).text
+    assert len(planilha.strip().splitlines()) == 2  # cabeçalho + a entrada
 
 
 def test_config_estoque(auth: TestClient, db: Session):

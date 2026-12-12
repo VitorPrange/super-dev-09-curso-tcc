@@ -65,7 +65,8 @@ export interface ResultadoImportacao {
 }
 
 export interface FiltroNotas {
-  estado?: EstadoNota;
+  /** `estado`, `pendentes` e `manifestacao_pendente` somam: basta a nota bater com um deles. */
+  estado?: EstadoNota[];
   pendentes?: boolean;
   manifestacao_pendente?: boolean;
   de?: string;

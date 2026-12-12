@@ -1,143 +1,111 @@
-@if (dados.value(); as d) {
+@if (d(); as d) {
   @if (d.primeiro_acesso) {
     <app-primeiro-acesso [nome]="d.nome_usuario" [passos]="d.passos" [margem]="d.margem.percentual" />
   } @else {
   @let c = d.cartoes;
   <div class="page">
     <div class="page-head">
-      <div class="grow">
-        <h1>Olá, {{ d.nome_usuario }}. Vamos cuidar da sua loja?</h1>
-        <p>Seu estoque em dia, com menos trabalho manual e você no controle.</p>
-      </div>
-      <a class="btn primary" routerLink="/notas">Ver notas fiscais</a>
+      <div class="grow"><h1>Olá, {{ d.nome_usuario }}</h1><p>{{ resumo() }}</p></div>
+      @if (versao() !== 'cupom') { <a class="btn primary" routerLink="/venda"><app-icon name="scan" />Fazer uma venda</a> }
     </div>
 
-    <!-- I-1 -->
-    <div class="totals">
-      <a appTotal routerLink="/produtos" rotulo="Produtos cadastrados" icone="package" [valor]="c.produtos" legenda="Seu catálogo atual"></a>
-      <a appTotal routerLink="/notas" [queryParams]="{ pendentes: true }" rotulo="Novas notas" icone="file" [valor]="c.notas_novas" legenda="Aguardando sua análise"></a>
-      <a appTotal routerLink="/financeiro/contas" [queryParams]="{ ver: '7dias' }" rotulo="Contas a vencer em 7 dias" icone="calendar"
-        [valor]="reais(c.contas_7_dias_valor)" [legenda]="c.contas_7_dias + (c.contas_7_dias === 1 ? ' parcela' : ' parcelas')"></a>
-      <a appTotal routerLink="/produtos/baixo-estoque" rotulo="Itens com baixo estoque" icone="alert" tom="amb" [valor]="c.baixo_estoque" legenda="Vale conferir hoje"></a>
-    </div>
-
-    <!-- I-8 -->
-    @if (c.manifestacoes_pendentes) {
-      <a class="card warn row" routerLink="/notas" [queryParams]="{ manifestacao_pendente: true }" style="flex-direction:row">
-        <app-icon name="clock" class="amb" [size]="22" />
-        <div class="grow">
-          <div class="strong">{{ c.manifestacoes_pendentes }} manifestação(ões) final(is) pendente(s)</div>
-          <div class="small amb">Prazo de alerta mais próximo: {{ c.manifestacao_prazo | date: 'dd/MM/yyyy' }} (90 dias após a autorização).</div>
+    <!-- A versão é escolhida em Configurações > Testes. -->
+    @switch (versao()) {
+      @case ('lista') {
+        <div>
+          @for (p of pendencias(); track p.titulo) {
+            <div class="linha">
+              <app-icon [name]="p.icone" [size]="24" [class.acc]="p.tom === 'acc'" [class.amb]="p.tom === 'amb'" [class.red]="p.tom === 'red'" />
+              <div class="grow col g4"><h3>{{ p.titulo }}</h3><span class="mut">{{ p.texto }}</span></div>
+              <a class="btn" [routerLink]="p.link" [queryParams]="p.filtro" [attr.aria-label]="p.acao + ': ' + p.titulo">{{ p.acao }}</a>
+            </div>
+          } @empty { <ng-container [ngTemplateOutlet]="emDia" /> }
         </div>
-        <span class="btn sm">Manifestar</span>
-      </a>
-    }
-    @if (c.etiquetas_pendentes) {
-      <a class="card row" routerLink="/notas" [queryParams]="{ estado: 'APLICADA' }" style="flex-direction:row">
-        <app-icon name="tag" class="acc" [size]="22" />
-        <div class="grow strong">{{ c.etiquetas_pendentes }} nota(s) com etiquetas para atualizar</div>
-        <span class="btn sm">Ver</span>
-      </a>
-    }
-    @if (c.contas_atrasadas) {
-      <a class="card warn row" routerLink="/financeiro/contas" [queryParams]="{ ver: 'atrasadas' }" style="flex-direction:row">
-        <app-icon name="alert" class="red" [size]="22" />
-        <div class="grow strong">{{ c.contas_atrasadas }} conta(s) atrasada(s)</div>
-        <span class="btn sm">Ver contas atrasadas</span>
-      </a>
-    }
+      }
 
-    <div class="split">
-      <div class="col g20">
-        @if (d.ultima_nota; as n) {
-          <div class="card hero stacked">
-            <div class="row sb">
-              <span class="row g8 small acc strong"><app-icon name="file" [size]="18" />{{ n.origem === 'SEFAZ' ? 'Nova nota recebida pela SEFAZ' : 'Nova nota importada' }}</span>
-              <span class="stamp">{{ nomeEstado[n.estado] }}</span>
-            </div>
-            <div class="col g4">
-              <h1>Uma nota chegou. A decisão é sua.</h1>
-              <div class="strong">NF-e {{ numeroNota(n.numero) }} · {{ n.fornecedor_nome ?? '—' }}</div>
-              <!-- I-7 -->
-              <div class="small mut">
-                @if (n.origem === 'SEFAZ') { Recebida automaticamente em {{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }} }
-                @else { Importada{{ d.importada_por ? ' por ' + d.importada_por : '' }} em {{ n.recebida_em | date: "dd/MM/yyyy 'às' HH:mm" }} }
+      @case ('numeros') {
+        <div class="totals">
+          <a appTotal routerLink="/notas" [queryParams]="{ pendentes: true }" rotulo="Notas para analisar" icone="file" [valor]="c.notas_novas" legenda="Aguardando você"></a>
+          <a appTotal routerLink="/financeiro/contas" [queryParams]="{ ver: 'atrasadas' }" rotulo="Contas atrasadas" icone="alert" tom="red" [tomValor]="c.contas_atrasadas ? 'red' : null" [valor]="c.contas_atrasadas" legenda="Já venceram"></a>
+          <a appTotal routerLink="/financeiro/contas" [queryParams]="{ ver: '7dias' }" rotulo="Vence em 7 dias" icone="calendar" [valor]="reais(c.contas_7_dias_valor)" [legenda]="c.contas_7_dias + (c.contas_7_dias === 1 ? ' parcela' : ' parcelas')"></a>
+          <a appTotal routerLink="/produtos/baixo-estoque" rotulo="Estoque baixo" icone="package" tom="amb" [valor]="c.baixo_estoque" [legenda]="c.baixo_estoque === 1 ? 'produto' : 'produtos'"></a>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2>Nota mais recente</h2>
+            @if (d.ultima_nota; as n) {
+              <div class="row">
+                <div class="grow col g4"><span class="strong">{{ n.fornecedor_nome ?? 'Sem fornecedor' }}</span>
+                  <span class="small mut">NF-e {{ numeroNota(n.numero) }} · {{ n.qtd_itens }} {{ n.qtd_itens === 1 ? 'item' : 'itens' }} · {{ reais(n.valor_total) }}</span>
+                  <span class="small mut">{{ nomeEstado[n.estado] }}</span></div>
+                <a class="btn" [routerLink]="linkNota(n.id, n.estado)">{{ n.estado === 'RASCUNHO' ? 'Continuar' : n.estado === 'AGUARDANDO_CIENCIA' ? 'Ver nota' : 'Analisar' }}</a>
               </div>
-            </div>
-            <div class="slip-stats">
-              <div><b>{{ n.qtd_itens }}</b><span class="small mut">itens na nota</span></div>
-              <div><b>{{ reais(n.valor_total) }}</b><span class="small mut">valor total</span></div>
-            </div>
-            <div class="row sb">
-              <div class="col g4">
-                @if (n.estado === 'AGUARDANDO_CIENCIA') { <span>Só recebemos o resumo. Para ver os itens, é preciso dar ciência.</span> }
-                @else { <span>Comece entendendo os itens da nota.</span> }
-                <span class="small mut">Nada muda no estoque sem sua confirmação.</span>
-              </div>
-              <a class="btn primary" [routerLink]="linkNota(n.id, n.estado)">{{ n.estado === 'RASCUNHO' ? 'Continuar análise' : n.estado === 'AGUARDANDO_CIENCIA' ? 'Ver nota' : 'Analisar nota' }}</a>
-            </div>
-            @if (d.outras_pendentes) {
-              <!-- I-2 -->
-              <a class="row sb small slip-foot" routerLink="/notas" [queryParams]="{ pendentes: true }">
-                <span class="mut">+ {{ d.outras_pendentes }} outra(s) nota(s) aguardando</span>
-                <span class="acc">Ver todas →</span>
-              </a>
-            }
+            } @else { <p class="mut">Nenhuma nota esperando você.</p> }
+            @if (c.manifestacoes_pendentes) { <a class="small acc" routerLink="/notas" [queryParams]="{ manifestacao_pendente: true }">Manifestações finais pendentes: {{ c.manifestacoes_pendentes }}</a> }
+            @if (c.etiquetas_pendentes) { <a class="small acc" routerLink="/notas" [queryParams]="{ estado: 'APLICADA' }">Notas com etiquetas para trocar: {{ c.etiquetas_pendentes }}</a> }
           </div>
-        } @else {
-          <!-- I-3 -->
-          <div class="card p24">
-            <div class="empty">
-              <span class="ico"><app-icon name="check-circle" [size]="36" [stroke]="1.6" /></span>
-              <h2>Tudo em dia — nenhuma nota aguardando</h2>
-              <p>Quando uma nova nota chegar, ela aparece aqui. Você também pode importar um XML.</p>
-              <div class="row"><a class="btn primary" routerLink="/notas/importar">Importar XML</a><a class="btn" routerLink="/historico">Ver histórico</a></div>
-            </div>
-          </div>
-        }
+          <div class="card"><h2>Estoque baixo</h2><ng-container [ngTemplateOutlet]="produtos" /></div>
+        </div>
+      }
 
-        <div class="card">
-          <div class="row sb"><h2>Atividade recente</h2><a class="small acc" routerLink="/historico">Ver histórico →</a></div>
-          @for (r of d.atividade; track r.id) {
-            <div class="row"><app-icon name="clock" class="acc" /><span class="grow">{{ r.descricao }}</span><span class="small mut">{{ r.em | date: "dd/MM/yyyy 'às' HH:mm" }}</span></div>
-          } @empty {
-            <p class="mut">Nada registrado ainda.</p>
+      @case ('assuntos') {
+        <div class="grid-3 assuntos">
+          @for (a of assuntos(); track a.nome) {
+            <div class="card assunto">
+              <div class="row sb"><h2>{{ a.nome }}</h2><app-icon [name]="a.icone" class="acc" /></div>
+              @for (p of a.itens; track p.titulo) {
+                <div class="col g8">
+                  <div class="col g4"><span class="strong" [class.red]="p.tom === 'red'">{{ p.titulo }}</span>
+                    @if (p.assunto !== 'estoque') { <span class="small mut">{{ p.texto }}</span> }</div>
+                  @if (p.assunto === 'estoque') { <ng-container [ngTemplateOutlet]="produtos" /> }
+                  <a class="btn block" [routerLink]="p.link" [queryParams]="p.filtro" [attr.aria-label]="p.acao + ': ' + p.titulo">{{ p.acao }}</a>
+                </div>
+              } @empty { <p class="row g8 mut"><app-icon name="check-circle" class="ok" />{{ a.vazio }}</p> }
+              <a class="small acc" [routerLink]="a.link">{{ a.todas }}</a>
+            </div>
           }
         </div>
-      </div>
+      }
 
-      <div class="col g20">
-        <!-- I-9 -->
-        @let m = d.margem;
-        <div class="card p24">
-          <div class="row sb"><h2>Margem sobre custo</h2><app-icon name="settings" class="acc" /></div>
-          <p class="mut">Você define a porcentagem. O PAM calcula as sugestões.</p>
-          <div class="num">{{ m.percentual }}%</div>
-          <div class="small acc">Preço = custo × {{ fator() }}</div>
-          <div class="inner col g6 small">
-            <div class="kv"><span>{{ reais(m.exemplo_custo * 100) }} → {{ reais(m.exemplo_calculado) }}@if (m.exemplo_final !== m.exemplo_calculado) { → }</span>
-              @if (m.exemplo_final !== m.exemplo_calculado) { <span class="strong acc">{{ reais(m.exemplo_final) }}</span> }</div>
-            <span class="mut">Arredondamento: <span class="acc">{{ m.arredondar ? 'ligado' : 'desligado' }}</span>@if (m.arredondar) { (,00 permanece)}</span>
+      @case ('cupom') {
+        <div class="metades">
+          <nav class="atalhos" aria-label="Atalhos">
+            <a class="atalho principal" routerLink="/venda"><app-icon name="scan" [size]="44" /><span class="col g4"><h2>Venda rápida</h2><p>Aponte o leitor ou busque pelo nome.</p></span></a>
+            <a class="atalho" routerLink="/notas/importar"><app-icon name="file" class="acc" [size]="22" />Importar nota</a>
+            <a class="atalho" routerLink="/produtos"><app-icon name="search" class="acc" [size]="22" />Consultar produto</a>
+            <a class="atalho" routerLink="/financeiro/contas"><app-icon name="wallet" class="acc" [size]="22" />Contas a pagar</a>
+            <a class="atalho" routerLink="/estoque/saida"><app-icon name="package" class="acc" [size]="22" />Saída manual</a>
+          </nav>
+          <div class="slip cupom">
+            <h2>Pendências de hoje</h2>
+            @for (p of pendencias(); track p.titulo) {
+              <div class="linha">
+                <div class="grow col g4"><span class="strong" [class.red]="p.tom === 'red'">{{ p.titulo }}</span><span class="small mut">{{ p.texto }}</span></div>
+                <a class="btn sm" [routerLink]="p.link" [queryParams]="p.filtro" [attr.aria-label]="p.acao + ': ' + p.titulo">{{ p.acao }}</a>
+              </div>
+            } @empty { <p class="row g8 mut"><app-icon name="check-circle" class="ok" />Tudo em dia.</p> }
           </div>
-          <a class="btn block" routerLink="/configuracoes/precos">Editar margem</a>
         </div>
-
-        <div class="card">
-          <div class="row sb"><h2>Atenção ao estoque</h2><app-icon name="package" class="amb" [size]="20" /></div>
-          @if (c.baixo_estoque) {
-            <p class="mut">{{ c.baixo_estoque }} item(ns) no mínimo ou abaixo.</p>
-            @for (p of d.atencao_estoque; track p.id) {
-              <a class="kv" [routerLink]="['/produtos', p.id]"><span class="ink">{{ p.nome }}</span><span class="amb">{{ p.estoque_atual }} {{ p.unidade_venda }}</span></a>
-            }
-            @if (c.baixo_estoque > d.atencao_estoque.length) { <span class="small mut">+ {{ c.baixo_estoque - d.atencao_estoque.length }} item(ns) para conferir</span> }
-            <a class="btn block" routerLink="/produtos/baixo-estoque">Conferir produtos</a>
-          } @else {
-            <p class="mut">Nenhum produto abaixo do mínimo.</p>
-          }
-        </div>
-      </div>
-    </div>
+      }
+    }
   </div>
+
+  <ng-template #produtos>
+    <div>
+      @for (p of d.atencao_estoque; track p.id) {
+        <a class="linha produto" [routerLink]="['/produtos', p.id]"><span class="strong">{{ p.nome }}</span><span class="small amb">{{ p.estoque_atual }} {{ p.unidade_venda }}</span></a>
+      } @empty { <p class="mut">Nenhum produto abaixo do mínimo.</p> }
+    </div>
+  </ng-template>
+
+  <ng-template #emDia>
+    <div class="empty">
+      <span class="ico"><app-icon name="check-circle" [size]="36" [stroke]="1.6" /></span>
+      <h2>Tudo em dia</h2>
+      <p>Quando chegar uma nota, vencer uma conta ou faltar produto, aparece aqui.</p>
+      <a class="btn" routerLink="/notas/importar">Importar XML</a>
+    </div>
+  </ng-template>
   }
 } @else if (dados.error()) {
   <div class="page"><div class="alert err" role="alert"><app-icon name="alert" /><span>Não foi possível carregar o início. Verifique se o servidor está rodando.</span></div></div>
