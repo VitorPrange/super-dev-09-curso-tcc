@@ -156,7 +156,7 @@
     @switch (m.tipo) {
       @case ('margem') {
         <div class="modal-head"><div class="grow"><h2>Margem individual — {{ m.item.produto?.nome }}</h2><p>Este produto passa a usar a própria margem no lugar da global ({{ analise.value()?.margem_global }}%).</p></div><button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
-        <div class="field"><label for="margem-ind">Margem individual</label><div class="input focus"><input id="margem-ind" inputmode="decimal" [value]="campo()" (input)="campo.set($any($event.target).value)" /><span class="suf">%</span></div></div>
+        <div class="field"><label for="margem-ind">Margem individual</label><div class="input focus"><input id="margem-ind" mascara="percentual" inputmode="decimal" [value]="campo()" (input)="campo.set($any($event.target).value)" /><span class="suf">%</span></div></div>
         @if (previaMargem(); as p) {
           <div class="inner col g6">
             <span class="small mut">Prévia</span>
@@ -186,7 +186,7 @@
           <div class="inner col g4"><span class="small mut">Preço atual</span><span class="strong">{{ atual !== null ? reais(atual) : '—' }}</span></div>
           <div class="inner col g4"><span class="small mut">Sugerido</span><span class="strong acc">{{ m.item.preco_sugerido !== null ? reais(m.item.preco_sugerido) : '—' }}</span></div>
         </div>
-        <div class="field"><label for="preco-man">Novo preço</label><div class="input focus"><span class="suf">R$</span><input id="preco-man" inputmode="decimal" [value]="campo()" (input)="campo.set($any($event.target).value)" /></div>
+        <div class="field"><label for="preco-man">Novo preço</label><div class="input focus"><span class="suf">R$</span><input id="preco-man" mascara="dinheiro" inputmode="decimal" [value]="campo()" (input)="campo.set($any($event.target).value)" /></div>
           @if (novo && m.item.custo_unitario > 0) {
             <span class="hint">@if (atual !== null) {Variação: {{ novo - atual >= 0 ? '+' : '−' }}{{ reais(abs(novo - atual)) }} em relação ao preço atual · }margem efetiva {{ margemEfetiva(m.item, novo) }}%</span>
           }

@@ -29,7 +29,8 @@ def test_margem_invalida(auth: TestClient):
 def test_loja(auth: TestClient):
     dados = {"nome_loja": "Agropecuária PAM", "cnpj_loja": "12345678000190", "contato_loja": None}
     assert auth.put("/api/config/loja", json=dados).status_code == 200
-    assert auth.get("/api/config/loja").json() == dados | {"endereco_loja": None, "uf_loja": None}
+    assert auth.get("/api/config/loja").json() == dados | dict.fromkeys(
+        ("cep_loja", "rua_loja", "numero_loja", "complemento_loja", "bairro_loja", "cidade_loja", "uf_loja"))
 
 
 def test_cnpj_so_com_14_digitos(auth: TestClient):

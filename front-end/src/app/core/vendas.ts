@@ -2,8 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from './api';
+import { mascarar } from './mascaras';
 import { ModoEntrada } from './notas';
-import { Pagina, ProdutoLinha, semVazios } from './produtos';
+import { Pagina, ProdutoLido, semVazios } from './produtos';
 
 export type FormaPagamento = 'PIX' | 'DINHEIRO' | 'DEBITO' | 'CREDITO' | 'BOLETO' | 'TRANSFERENCIA' | 'OUTRO';
 
@@ -49,12 +50,17 @@ export interface ConfigEstoque {
   documento_venda: DocumentoVenda;
 }
 
+/** Preço da linha em centavos, arredondado como no servidor (conta em milésimos: 0,690 × 14,50 não perde o meio centavo). */
+export function subtotal(quantidade: number, precoVenda: number): number {
+  return Math.round((Math.round(quantidade * 1000) * precoVenda) / 1000);
+}
+
 @Service()
 export class VendasService {
   private readonly http = inject(HttpClient);
 
-  porCodigo(codigo: string): Observable<ProdutoLinha> {
-    return this.http.get<ProdutoLinha>(`${API_URL}/produtos/codigo/${encodeURIComponent(codigo)}`);
+  porCodigo(codigo: string): Observable<ProdutoLido> {
+    return this.http.get<ProdutoLido>(`${API_URL}/produtos/codigo/${encodeURIComponent(codigo)}`);
   }
   vender(corpo: {
     itens: { produto_id: number; quantidade: number }[];
@@ -201,39 +207,20 @@ export class PixService {
 }
 
 /**
- * Máscara da chave Pix enquanto digita, conforme o tipo: CPF 000.000.000-00, CNPJ 00.000.000/0000-00,
- * celular (00) 00000-0000 e chave aleatória 8-4-4-4-12. E-mail fica como digitado (sem espaços).
- * A chave salva (+5547999990000) também passa por aqui para aparecer formatada.
+ * Máscara da chave Pix enquanto digita, conforme o tipo: CPF, CNPJ, celular e chave aleatória (8-4-4-4-12).
+ * E-mail fica como digitado (sem espaços). A chave salva (+5547999990000) também passa por aqui para aparecer formatada.
  */
 export function mascaraChavePix(tipo: TipoChavePix | null, texto: string): string {
-  const digitos = texto.replace(/\D/g, '');
-  const montar = (d: string, partes: [number, string][]): string => {
-    let saida = '';
-    let i = 0;
-    for (const [tam, antes] of partes) {
-      if (i >= d.length) break;
-      saida += (i > 0 || antes === '(' ? antes : '') + d.slice(i, i + tam);
-      i += tam;
-    }
-    return saida;
-  };
   switch (tipo) {
     case 'CPF':
-      return montar(digitos.slice(0, 11), [[3, ''], [3, '.'], [3, '.'], [2, '-']]);
+      return mascarar('cpf', texto);
     case 'CNPJ':
-      return montar(digitos.slice(0, 14), [[2, ''], [3, '.'], [3, '.'], [4, '/'], [2, '-']]);
-    case 'TELEFONE': {
-      // Chave salva vem como +55DDDNÚMERO; tira o 55 para mostrar só DDD + número.
-      const d = (texto.trim().startsWith('+55') ? digitos.slice(2) : digitos).slice(0, 11);
-      const fixo = d.length <= 10; // 8 dígitos depois do DDD: (47) 3333-0000
-      return montar(d, [[2, '('], [fixo ? 4 : 5, ') '], [4, '-']]);
-    }
+      return mascarar('cnpj', texto);
+    case 'TELEFONE':
+      return mascarar('telefone', texto);
     case 'ALEATORIA': {
       const hex = texto.toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 32);
-      return [8, 4, 4, 4, 12].reduce<{ s: string[]; i: number }>(
-        (acc, tam) => (acc.i < hex.length ? { s: [...acc.s, hex.slice(acc.i, acc.i + tam)], i: acc.i + tam } : acc),
-        { s: [], i: 0 },
-      ).s.join('-');
+      return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].filter(Boolean).join('-');
     }
     case 'EMAIL':
       return texto.replace(/\s/g, '').slice(0, 77);

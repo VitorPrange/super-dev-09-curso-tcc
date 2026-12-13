@@ -85,6 +85,14 @@ class NFeLida:
     duplicatas: list[DuplicataLida] = field(default_factory=list)
 
 
+def formatar_documento(numero: str) -> str:
+    """CNPJ ou CPF com pontuação, para as mensagens da tela."""
+    n = numero
+    if len(n) == 14:
+        return f"{n[:2]}.{n[2:5]}.{n[5:8]}/{n[8:12]}-{n[12:]}"
+    return f"{n[:3]}.{n[3:6]}.{n[6:9]}-{n[9:]}" if len(n) == 11 else n
+
+
 def centavos(texto: str | None) -> int | None:
     """"129.90" → 12990. Arredonda meio centavo para cima (valores da NF-e têm 2 casas)."""
     if texto is None or not texto.strip():

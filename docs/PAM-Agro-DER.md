@@ -1,6 +1,6 @@
 # PAM Agro — Diagrama do banco (DER)
 
-Feito a partir dos modelos do SQLAlchemy em `back-end/app/models/` (19 migrações Alembic em `back-end/alembic/versions`). O GitHub e o VS Code (com extensão de Mermaid) desenham os diagramas abaixo.
+Feito a partir dos modelos do SQLAlchemy em `back-end/app/models/` (24 migrações Alembic em `back-end/alembic/versions`). O GitHub e o VS Code (com extensão de Mermaid) desenham os diagramas abaixo.
 
 São 22 tabelas, todas criadas. Os diagramas mostram as colunas principais; a lista completa, com tamanhos e padrões, está nos modelos.
 
@@ -22,7 +22,12 @@ erDiagram
         string nome_loja
         string cnpj_loja
         string contato_loja
-        string endereco_loja
+        string cep_loja
+        string rua_loja
+        string numero_loja
+        string complemento_loja
+        string bairro_loja
+        string cidade_loja
         string uf_loja "SC; vai na busca de notas"
         decimal margem_global "30.00 = 30%"
         bool arredondar_precos
@@ -58,6 +63,7 @@ erDiagram
         decimal estoque_atual
         decimal estoque_minimo
         string codigo_barras UK "pode ser nulo"
+        int codigo_balanca UK "nº na balança, 1 a 9999; pode ser nulo"
         string ncm
         bool restrita
         string restrita_origem "AUTOMATICA, MANUAL"

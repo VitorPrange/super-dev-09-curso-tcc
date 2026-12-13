@@ -4,9 +4,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { Conta, FORMAS_CONTA, FiltroSituacao, FinanceiroService, FornecedoresService } from '../../core/financeiro';
+import { campoReais } from '../../core/mascaras';
 import { numeroNota, paraCentavos } from '../../core/notas';
 import { FormaPagamento, NOME_FORMA } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { Data } from '../../shared/data';
 import { Total } from '../../shared/total';
@@ -34,11 +36,6 @@ function atalho(a: Atalho, hoje: string): { situacao: FiltroSituacao; de: string
   return { situacao: 'ABERTAS', de: somarDias(hoje, 1), ate: somarDias(hoje, 7) };
 }
 
-/** Centavos → "1.240,00" para preencher um campo de valor. */
-export function valorCampo(centavos: number): string {
-  return (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
 /**
  * F1 — Contas a pagar, com F2 (registrar pagamento). Só as parcelas das notas: o financeiro do PAM não tem conta lançada à mão.
  * `?conta=<id>` abre direto o pagamento daquela conta (link do Início e do fornecedor).
@@ -46,7 +43,7 @@ export function valorCampo(centavos: number): string {
  */
 @Component({
   selector: 'app-contas',
-  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total, Escolha, Opcao, Data],
+  imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Total, Escolha, Opcao, Data, CampoMascara],
   templateUrl: './contas.html',
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
 })
@@ -167,7 +164,7 @@ export class Contas {
   abrirPagamento(c: Conta): void {
     this.erro.set(null);
     this.dataPg.set(this.hoje);
-    this.valorPg.set(valorCampo(c.falta));
+    this.valorPg.set(campoReais(c.falta));
     this.quitarPg.set(false);
     this.formaPg.set('PIX');
     this.obsPg.set('');

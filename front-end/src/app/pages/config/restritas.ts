@@ -4,8 +4,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { API_URL, mensagemDeErro } from '../../core/api';
 import { FornecedoresService } from '../../core/financeiro';
+import { mascarar } from '../../core/mascaras';
 import { Categoria } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { ConfigNav } from './config-nav';
 
@@ -41,7 +43,7 @@ const INFO: Record<TipoRegra, { nome: string; precisao: string; classe: string; 
 /** C8 — Vendas restritas: regras automáticas (liga/desliga) + marca manual que sempre vence. */
 @Component({
   selector: 'app-cfg-restritas',
-  imports: [Icon, ConfigNav, Escolha, Opcao],
+  imports: [Icon, ConfigNav, Escolha, Opcao, CampoMascara],
   styles: `button.toggle { border: 0; cursor: pointer; } button.chip { font: inherit; cursor: pointer; }`,
   templateUrl: './restritas.html',
 })
@@ -51,6 +53,7 @@ export class CfgRestritas {
   private readonly url = `${API_URL}/restritas`;
   protected readonly info = INFO;
   protected readonly campo = CAMPO;
+  protected readonly mascarar = mascarar;
 
   readonly dados = rxResource({ stream: () => this.http.get<Restritas>(this.url) });
   readonly previa = rxResource({ stream: () => this.http.get<Previa>(`${this.url}/previa`) });

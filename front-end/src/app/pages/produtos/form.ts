@@ -1,19 +1,17 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
+import { campoReais, mascarar, textoDecimal } from '../../core/mascaras';
 import { paraCentavos } from '../../core/notas';
 import { MarcaRestrita, ProdutoGravar, ProdutosService } from '../../core/produtos';
 import { EstoqueService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 
 export const UNIDADES = ['UN', 'SC', 'KG', 'L', 'CX', 'PC', 'FD', 'M'];
-
-/** Centavos → "104,00". */
-function campoReais(c: number): string {
-  return (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 /**
  * P3 — Novo produto / Editar produto. `estado`: undefined (novo) | 'editar' (com `id`).
@@ -21,7 +19,7 @@ function campoReais(c: number): string {
  */
 @Component({
   selector: 'app-produto-form',
-  imports: [RouterLink, Icon, Escolha, Opcao],
+  imports: [RouterLink, Icon, Escolha, Opcao, CampoMascara, NgTemplateOutlet],
   templateUrl: './form.html',
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
 })
@@ -48,6 +46,7 @@ export class ProdutoForm {
   readonly categoria = signal<number | null>(null);
   readonly unidade = signal('UN');
   readonly codigoBarras = signal('');
+  readonly codigoBalanca = signal('');
   readonly ncm = signal('');
   readonly observacoes = signal('');
   readonly preco = signal('');
@@ -58,7 +57,7 @@ export class ProdutoForm {
   readonly marca = signal<MarcaRestrita>('AUTO');
 
   readonly erro = signal<string | null>(null);
-  readonly erroCodigo = signal<{ texto: string; produtoId: number | null } | null>(null);
+  readonly erroCodigo = signal<{ texto: string; produtoId: number | null; balanca: boolean } | null>(null);
   readonly salvando = signal(false);
 
   constructor() {
@@ -71,11 +70,12 @@ export class ProdutoForm {
         this.categoria.set(p.categoria.id);
         this.unidade.set(p.unidade_venda);
         this.codigoBarras.set(p.codigo_barras ?? '');
-        this.ncm.set(p.ncm ?? '');
+        this.codigoBalanca.set(p.codigo_balanca != null ? String(p.codigo_balanca) : '');
+        this.ncm.set(mascarar('ncm', p.ncm ?? ''));
         this.observacoes.set(p.observacoes ?? '');
         this.preco.set(campoReais(p.preco_venda));
-        this.minimo.set(String(p.estoque_minimo));
-        this.margem.set(p.margem_individual != null ? String(p.margem_individual).replace('.', ',') : '');
+        this.minimo.set(textoDecimal(p.estoque_minimo));
+        this.margem.set(textoDecimal(p.margem_individual));
         this.travado.set(p.preco_travado);
         this.marca.set(p.restrita_marca);
       });
@@ -86,7 +86,7 @@ export class ProdutoForm {
     });
     effect(() => {
       const cfg = this.config.value();
-      if (cfg && !this.editando()) untracked(() => this.minimo() === '' && this.minimo.set(String(cfg.estoque_minimo_padrao)));
+      if (cfg && !this.editando()) untracked(() => this.minimo() === '' && this.minimo.set(textoDecimal(cfg.estoque_minimo_padrao)));
     });
   }
 
@@ -94,6 +94,7 @@ export class ProdutoForm {
     const preco = paraCentavos(this.preco());
     const ncm = this.ncm().replace(/\D/g, '');
     const codigo = this.codigoBarras().replace(/\D/g, '');
+    const balanca = this.codigoBalanca().trim() ? Number(this.codigoBalanca()) : null;
     const margem = this.margem().trim() ? Number(this.margem().replace(',', '.')) : null;
     const minimo = Number(this.minimo().replace(',', '.') || 0);
     const inicial = Number(this.estoqueInicial().replace(',', '.') || 0);
@@ -104,13 +105,14 @@ export class ProdutoForm {
     ].filter(Boolean);
     if (faltando.length) return this.erro.set(`Preencha: ${faltando.join(', ')}.`);
     if (codigo && (codigo.length < 8 || codigo.length > 14)) return this.erro.set('O código de barras tem de 8 a 14 dígitos.');
+    if (balanca != null && (!Number.isInteger(balanca) || balanca < 1 || balanca > 9999)) return this.erro.set('O código na balança é um número de 1 a 9999.');
     if (ncm && ncm.length !== 8) return this.erro.set('O NCM tem 8 dígitos.');
     if (margem != null && (isNaN(margem) || margem < 0 || margem > 999)) return this.erro.set('Margem individual inválida.');
     if (isNaN(minimo) || minimo < 0 || isNaN(inicial) || inicial < 0) return this.erro.set('Quantidades não podem ser negativas.');
 
     const corpo: ProdutoGravar = {
       nome: this.nome().trim().toUpperCase(), categoria_id: this.categoria()!, unidade_venda: this.unidade(), preco_venda: preco!,
-      estoque_minimo: minimo, codigo_barras: codigo || null, ncm: ncm || null, restrita_marca: this.marca(),
+      estoque_minimo: minimo, codigo_barras: codigo || null, codigo_balanca: balanca, ncm: ncm || null, restrita_marca: this.marca(),
       preco_travado: this.travado(), margem_individual: margem, observacoes: this.observacoes().trim() || null,
     };
     this.salvando.set(true);
@@ -126,9 +128,9 @@ export class ProdutoForm {
       },
       error: (e) => {
         this.salvando.set(false);
-        const detalhe = (e as { error?: { detail?: { mensagem?: string; produto_id?: number } } })?.error?.detail;
+        const detalhe = (e as { error?: { detail?: { mensagem?: string; produto_id?: number; campo?: string } } })?.error?.detail;
         if (detalhe && typeof detalhe === 'object' && detalhe.mensagem) {
-          this.erroCodigo.set({ texto: detalhe.mensagem, produtoId: detalhe.produto_id ?? null });
+          this.erroCodigo.set({ texto: detalhe.mensagem, produtoId: detalhe.produto_id ?? null, balanca: detalhe.campo === 'codigo_balanca' });
         } else {
           this.erro.set(mensagemDeErro(e));
         }

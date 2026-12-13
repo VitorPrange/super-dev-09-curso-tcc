@@ -6,6 +6,7 @@ import { mensagemDeErro, reais } from '../../core/api';
 import { FornecedoresService, VinculoFornecedor, formatarCnpj } from '../../core/financeiro';
 import { NOME_ESTADO, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Total } from '../../shared/total';
 
 type Aba = 'produtos' | 'notas' | 'contas';
@@ -13,7 +14,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
 /** S2 — Detalhe do fornecedor: produtos vinculados (fator), notas e contas. */
 @Component({
   selector: 'app-fornecedor-detalhe',
-  imports: [RouterLink, Icon, DatePipe, Total],
+  imports: [RouterLink, Icon, DatePipe, Total, CampoMascara],
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
   template: `
 <div class="page">
@@ -102,7 +103,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
   <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-fator">
     <div class="modal-head"><div class="grow"><h2 id="titulo-fator">Fator do código {{ v.codigo_fornecedor }}</h2><p>{{ v.produto_nome }}</p></div>
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="editandoFator.set(null)"><app-icon name="x" /></button></div>
-    <div class="field"><label for="fator">Quantas unidades de venda vêm em 1 unidade da nota</label><div class="input"><input #fat id="fator" inputmode="decimal" [value]="v.fator_conversao" /></div>
+    <div class="field"><label for="fator">Quantas unidades de venda vêm em 1 unidade da nota</label><div class="input"><input #fat id="fator" mascara="fator" inputmode="decimal" [numero]="v.fator_conversao" /></div>
       <span class="hint">Vale para as próximas notas. O que já entrou no estoque não muda.</span></div>
     @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="editandoFator.set(null)">Cancelar</button>

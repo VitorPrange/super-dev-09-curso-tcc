@@ -7,8 +7,9 @@ from app.database import DbSession
 from app.models import Configuracao
 from app.models.enums import TipoHistorico
 from app.schemas import ConfigLoja, ConfigPrecos
-from app.schemas.comum import ConfigEstoque
+from app.schemas.comum import Cep, ConfigEstoque
 from app.seguranca import UsuarioAtual, usuario_atual
+from app.servicos import cep as servico_cep
 from app.servicos import historico, pix
 
 router = APIRouter(
@@ -49,7 +50,10 @@ def ler_loja(db: DbSession) -> ConfigLoja:
     return _loja(_config(db))
 
 
-CAMPOS_LOJA = ("nome_loja", "cnpj_loja", "contato_loja", "endereco_loja", "uf_loja")
+CAMPOS_LOJA = (
+    "nome_loja", "cnpj_loja", "contato_loja",
+    "cep_loja", "rua_loja", "numero_loja", "complemento_loja", "bairro_loja", "cidade_loja", "uf_loja",
+)
 
 
 @router.put("/loja")
@@ -66,6 +70,18 @@ def salvar_loja(dados: ConfigLoja, db: DbSession, usuario: UsuarioAtual) -> Conf
         )
     db.commit()
     return _loja(config)
+
+
+@router.get("/cep/{cep}")
+def endereco_do_cep(cep: Cep) -> servico_cep.Endereco:
+    """Preenche o endereço da loja a partir do CEP."""
+    try:
+        endereco = servico_cep.buscar(cep)
+    except servico_cep.ErroCep as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(e)) from None
+    if endereco is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "CEP não encontrado. Confira os números ou preencha o endereço à mão.")
+    return endereco
 
 
 # --- C6: avisos do sino -------------------------------------------------------------------

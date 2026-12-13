@@ -5,6 +5,7 @@ import { ProdutoLinha, ProdutosService } from '../../core/produtos';
 import { EstoqueService, MOTIVOS_AJUSTE } from '../../core/vendas';
 import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { AbasEstoque } from './abas';
 
@@ -17,7 +18,7 @@ interface Linha {
 /** P5 — Ajuste de estoque (contagem). Também é a entrada de estoque no modo "Manual". */
 @Component({
   selector: 'app-ajuste',
-  imports: [Icon, AbasEstoque, BuscaProduto, Escolha, Opcao],
+  imports: [Icon, AbasEstoque, BuscaProduto, Escolha, Opcao, CampoMascara],
   template: `
 <div class="page">
   <div class="page-head">
@@ -38,7 +39,7 @@ interface Linha {
               <td class="strong">{{ l.produto.nome }}</td>
               <td class="r">{{ l.produto.estoque_atual }}</td>
               <td><label class="input" style="width:100px;height:36px"><span class="sr-only">Contagem de {{ l.produto.nome }}</span>
-                <input inputmode="decimal" [value]="l.contado ?? ''" (input)="contar(i, $any($event.target).value)" /></label></td>
+                <input mascara="quantidade" inputmode="decimal" [numero]="l.contado" (input)="contar(i, $any($event.target).value)" /></label></td>
               <td class="r strong" [class.ok]="d > 0" [class.red]="d < 0" [class.mut]="!d">{{ d > 0 ? '+' : d < 0 ? '−' : '' }}{{ abs(d) }}</td>
               <td>@if (d) {
                 <app-escolha style="width:170px" [compacto]="true" [rotulo]="'Motivo de ' + l.produto.nome" [valor]="l.motivo" (valorChange)="motivo(i, $any($event))">

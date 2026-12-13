@@ -84,7 +84,8 @@
             <h2>Dados do produto</h2>
             <div class="kv"><span>Unidade de venda</span><span>{{ p.unidade_venda }}</span></div>
             <div class="kv"><span>Código de barras</span><span>{{ p.codigo_barras ?? '—' }}</span></div>
-            <div class="kv"><span>NCM</span><span>{{ p.ncm ?? '—' }}</span></div>
+            @if (p.codigo_balanca) { <div class="kv"><span>Código na balança</span><span>{{ p.codigo_balanca }}</span></div> }
+            <div class="kv"><span>NCM</span><span>{{ p.ncm ? mascarar('ncm', p.ncm) : '—' }}</span></div>
             <div class="kv"><span>Estoque mínimo</span><span>{{ p.estoque_minimo }}</span></div>
             <div class="kv"><span>Último custo</span><span>{{ custo(p.ultimo_custo) }}</span></div>
             <div class="kv"><span>Situação</span><span [class.ok]="p.ativo">{{ p.ativo ? 'Ativo' : 'Desativado' }}</span></div>

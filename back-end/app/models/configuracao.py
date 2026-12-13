@@ -24,7 +24,12 @@ class Configuracao(Base):
     nome_loja: Mapped[str] = mapped_column(String(120), default="")
     cnpj_loja: Mapped[str | None] = mapped_column(String(14))
     contato_loja: Mapped[str | None] = mapped_column(String(120))
-    endereco_loja: Mapped[str | None] = mapped_column(String(255))
+    cep_loja: Mapped[str | None] = mapped_column(String(8))
+    rua_loja: Mapped[str | None] = mapped_column(String(255))
+    numero_loja: Mapped[str | None] = mapped_column(String(10))  # texto: aceita "S/N" e "120 A"
+    complemento_loja: Mapped[str | None] = mapped_column(String(60))
+    bairro_loja: Mapped[str | None] = mapped_column(String(60))
+    cidade_loja: Mapped[str | None] = mapped_column(String(60))
     uf_loja: Mapped[str | None] = mapped_column(String(2))  # sigla do estado (SC); vai na busca de notas
 
     # C2 — Preços
