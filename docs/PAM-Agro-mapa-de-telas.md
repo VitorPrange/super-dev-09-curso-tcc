@@ -409,7 +409,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### P3 — Novo produto / Editar produto `[NOVA]` · P1
 
-- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; opcional: produto sem código é achado na venda rápida pela busca por nome) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
+- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; opcional: produto sem código é achado na venda rápida pela busca por nome) · **Código na balança** (opcional, só para o que é pesado; é o número que vem na etiqueta de peso) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
 - **Regras:** mudar o preço grava no histórico com origem "manual"; o estoque atual **não** é editável aqui (usar Ajuste, P5); preço travado e margem individual aqui alimentam as mesmas listas de Configurações.
 - **Validações:** código de barras duplicado → aviso com o produto que já o usa.
 
@@ -438,6 +438,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Conteúdo:**
   - Campo de leitura ("Aponte o leitor para o código de barras") com foco automático, que volta ao campo depois de qualquer clique.
   - Busca por nome no mesmo campo, para produto sem código ou leitor sem funcionar: com alguma letra, aparece a lista de produtos; escolher um soma 1 e limpa a pesquisa.
+  - **Etiqueta da balança:** o leitor também aceita a etiqueta de peso (Toledo/MGV6), um código de 13 dígitos no formato 2 + código na balança (4) + preço total em centavos (7) + verificador. O PAM acha o produto pelo "Código na balança" (P3) e calcula o peso: preço da etiqueta ÷ preço de venda. Duas etiquetas do mesmo produto somam os pesos.
   - **Lista da venda:** Produto · Qtd. (editável, com + e −) · Preço unit. · Subtotal · remover. A linha **recém-lida é destacada** (cor por 1 a 2 segundos e rolagem até ela). Ler o mesmo código de novo soma 1 à quantidade.
   - **Rodapé fixo:** nº de itens, **Total da venda** em destaque, "Confirmar saída", "Limpar tudo".
   - Botão "Estornar venda": abre a lista das vendas de hoje, com "Estornar" (antes era um painel lateral).
@@ -447,6 +448,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **O que acontece ao confirmar:** (1) baixa o estoque de cada item (movimentação "Saída por leitor (venda)"); (2) cria a **entrada no financeiro** (valor total, data e hora, forma de pagamento escolhida, origem "Venda"); (3) grava no histórico; (4) limpa a tela e mostra "Saída registrada — R$ 345,00".
 - **Casos especiais:**
   - **Código não encontrado:** aviso "Código 789… não cadastrado" com "Cadastrar produto com este código" (abre P3 já preenchido) ou "Ignorar".
+  - **Etiqueta da balança que não dá para usar:** aviso próprio, sem oferecer o cadastro (o código muda a cada pesagem): ou nenhum produto tem aquele código na balança, ou o preço da etiqueta não bate com o de um produto vendido por unidade.
   - **Saldo insuficiente:** aviso na linha com o saldo atual; bloqueia a confirmação, a menos que "Permitir saldo negativo" esteja ligado.
   - **Produto de venda restrita:** vende normalmente (D14). A busca por nome só o mostra com o filtro "Venda restrita", que depende da opção de C8. Se o leitor aceita o código com a opção desligada ainda está a confirmar (D14, detalhe).
   - **Preço:** usa o preço de venda atual; desconto ainda não decidido (proposta: não).
@@ -594,7 +596,7 @@ Campos com a tag do XML foram conferidos na documentação do layout da NF-e. Ca
 | **Nota** | id · chave de acesso (44 dígitos, única) · número e série (a confirmar) · fornecedor · data de emissão e de recebimento (a confirmar) · origem (SEFAZ ou envio manual) · estado (2.2) · valor total · ciência (quando, manual ou automática) · situação de manifestação (2.3) · data de autorização (a confirmar) · decidida por / em | XML + CALCULADO |
 | **ItemNota** | número do item (nItem) · código no fornecedor (cProd) · código de barras (cEAN) · descrição do fornecedor (xProd) · NCM · CFOP · unidade comercial (uCom) · quantidade (qCom) · valor unitário (vUnCom) · valor total (vProd) · unidade/quantidade/valor tributáveis (uTrib, qTrib, vUnTrib) · frete, seguro, desconto (vFrete, vSeg, vDesc; guardados, mas fora do cálculo) | XML |
 | ↳ calculados | produto encontrado · fator de conversão · custo unitário · margem usada (individual, da nota ou global) · preço sugerido (com arredondamento, se ligado) · preço atual · estado do item (Novo, Preço alterado ↑/↓, Sem mudança, Preço travado) · decisão · redução confirmada (sim/não) · preço manual | CALCULADO + USUÁRIO |
-| **Produto** | id · nome · categoria · unidade de venda · preço de venda · estoque atual · estoque mínimo · código de barras · NCM · venda restrita (sim/não) · origem da marca (automática ou manual) · motivo · ativo · criado em | USUÁRIO + XML |
+| **Produto** | id · nome · categoria · unidade de venda · preço de venda · estoque atual · estoque mínimo · código de barras · código na balança · NCM · venda restrita (sim/não) · origem da marca (automática ou manual) · motivo · ativo · criado em | USUÁRIO + XML |
 | **PrecoTravado** | produto · preço travado · travado em · por quem | USUÁRIO |
 | **RegraRestrita** | tipo (NCM, categoria, lista importada, palavra, fornecedor) · valor · ativa | USUÁRIO |
 | **MargemIndividual** | produto · percentual · definida em | USUÁRIO |

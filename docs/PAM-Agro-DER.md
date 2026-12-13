@@ -63,6 +63,7 @@ erDiagram
         decimal estoque_atual
         decimal estoque_minimo
         string codigo_barras UK "pode ser nulo"
+        int codigo_balanca UK "nº na balança, 1 a 9999; pode ser nulo"
         string ncm
         bool restrita
         string restrita_origem "AUTOMATICA, MANUAL"

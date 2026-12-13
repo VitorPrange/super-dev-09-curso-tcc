@@ -44,7 +44,15 @@
           <app-icon name="alert" class="amb" [size]="22" />
           <div class="grow"><div class="strong">Código {{ cod }} não cadastrado</div><div class="small amb">Nenhum produto usa este código de barras.</div></div>
           <a class="btn sm" routerLink="/produtos/novo" [queryParams]="{ codigo: cod }">Cadastrar produto com este código</a>
-          <button type="button" class="btn sm ghost" (click)="naoEncontrado.set(null); focar()">Ignorar</button>
+          <button type="button" class="btn sm ghost" (click)="dispensarAvisos(); focar()">Ignorar</button>
+        </div>
+      }
+      @if (avisoEtiqueta(); as a) {
+        <div class="card warn" style="flex-direction:row;align-items:center" role="alert">
+          <app-icon name="alert" class="amb" [size]="22" />
+          <div class="grow"><div class="strong">Etiqueta da balança não lida</div><div class="small amb">{{ a.texto }}.{{ a.semProduto ? ' Abra o produto, clique em Editar e preencha o "Código na balança".' : '' }}</div></div>
+          @if (a.semProduto) { <a class="btn sm" routerLink="/produtos">Ir para Produtos</a> }
+          <button type="button" class="btn sm ghost" (click)="dispensarAvisos(); focar()">Ignorar</button>
         </div>
       }
       <ng-container [ngTemplateOutlet]="pagamento" [ngTemplateOutletContext]="{ $implicit: 'venda' }" />
@@ -69,7 +77,7 @@
         @for (l of linhas(); track l.produto.id) {
           <div class="item-cupom" [id]="'cupom-' + l.produto.id" [class.flash]="destaque() === l.produto.id">
             <div class="row"><span class="strong grow">{{ l.produto.nome }}
-                @if (l.produto.restrita) { <span class="badge red sm"><app-icon name="shield" [size]="12" />Venda restrita</span> }</span><span class="strong">{{ reais(l.quantidade * l.produto.preco_venda) }}</span></div>
+                @if (l.produto.restrita) { <span class="badge red sm"><app-icon name="shield" [size]="12" />Venda restrita</span> }</span><span class="strong">{{ reais(subtotal(l.quantidade, l.produto.preco_venda)) }}</span></div>
             <div class="row">
               <span class="qty">
                 <button type="button" [attr.aria-label]="'Diminuir ' + l.produto.nome" (click)="mudarQtd(l.produto.id, l.quantidade - 1)">−</button>

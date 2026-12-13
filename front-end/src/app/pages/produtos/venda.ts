@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { paraCentavos } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
-import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_DOCUMENTO, NOME_FORMA, PixService, VendaSaida, VendasService } from '../../core/vendas';
+import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_DOCUMENTO, NOME_FORMA, PixService, VendaSaida, VendasService, subtotal } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
@@ -15,11 +15,17 @@ interface Linha {
   quantidade: number;
 }
 
+/** 3 casas, como no estoque: soma de pesos não vira 1,5279999. */
+function arredondar(quantidade: number): number {
+  return Math.round(quantidade * 1000) / 1000;
+}
+
 /**
  * P7 — Venda rápida com leitor de código de barras.
  * Leitores USB em modo teclado (HID) "digitam" o código no campo em foco e terminam com Enter
  * (fonte: guias de revendedores; o manual do seu modelo não foi verificado).
  * À esquerda passa-se o produto e recebe-se; à direita a venda se monta como um cupom, com o total parado em cima.
+ * A etiqueta de peso da balança também passa no leitor: o servidor acha o produto e devolve o peso.
  * O mesmo campo busca pelo nome: só números = código de barras (vale no Enter); com alguma letra = nome.
  */
 @Component({
@@ -60,6 +66,7 @@ export class Venda {
   private readonly estoque = inject(EstoqueService);
   private readonly pix = inject(PixService);
   protected readonly reais = reais;
+  protected readonly subtotal = subtotal;
   protected readonly formas = FORMAS_VENDA;
   protected readonly nomeForma = NOME_FORMA;
   protected readonly nomeDocumento = NOME_DOCUMENTO;
@@ -73,6 +80,8 @@ export class Venda {
   readonly linhas = signal<Linha[]>([]);
   readonly destaque = signal<number | null>(null);
   readonly naoEncontrado = signal<string | null>(null);
+  /** Etiqueta da balança que não deu para usar: produto sem código na balança ou preço que não bate. */
+  readonly avisoEtiqueta = signal<{ texto: string; semProduto: boolean } | null>(null);
   /** O que está escrito no campo do leitor. */
   readonly busca = signal('');
   readonly focado = signal(false);
@@ -109,8 +118,8 @@ export class Venda {
   /** Resultado que o Enter escolhe; volta ao primeiro a cada busca nova. */
   readonly ativo = linkedSignal({ source: this.achados, computation: () => 0 });
 
-  readonly total = computed(() => this.linhas().reduce((s, l) => s + Math.round(l.quantidade * l.produto.preco_venda), 0));
-  readonly qtdItens = computed(() => this.linhas().reduce((s, l) => s + l.quantidade, 0));
+  readonly total = computed(() => this.linhas().reduce((s, l) => s + subtotal(l.quantidade, l.produto.preco_venda), 0));
+  readonly qtdItens = computed(() => arredondar(this.linhas().reduce((s, l) => s + l.quantidade, 0)));
   readonly semSaldo = computed(() => this.linhas().filter((l) => this.falta(l)));
   readonly podeConfirmar = computed(() => this.linhas().length > 0 && this.semSaldo().length === 0);
   readonly pedeForma = computed(() => this.config.value()?.pedir_forma_pagamento ?? true);
@@ -171,33 +180,45 @@ export class Venda {
     }
   }
 
-  /** Enter do leitor: soma 1 se já está na lista; senão busca pelo código. */
+  /** Enter do leitor: soma 1 se já está na lista; senão busca pelo código (a etiqueta da balança soma o peso). */
   ler(input: HTMLInputElement): void {
     const codigo = input.value.trim();
     input.value = '';
     this.busca.set('');
     if (!codigo) return;
+    this.dispensarAvisos();
     const existente = this.linhas().find((l) => l.produto.codigo_barras === codigo);
     if (existente) {
       this.adicionar(existente.produto);
       return;
     }
     this.api.porCodigo(codigo).subscribe({
-      next: (p) => {
-        this.naoEncontrado.set(null);
-        this.adicionar(p);
-      },
-      error: () => this.naoEncontrado.set(codigo),
+      next: ({ quantidade, ...p }) => this.adicionar(p, quantidade),
+      error: (e) => this.codigoRecusado(codigo, e),
     });
   }
 
-  adicionar(p: ProdutoLinha): void {
+  private codigoRecusado(codigo: string, e: { status?: number; error?: { detail?: { codigo_balanca?: number } } }): void {
+    const semProduto = e.error?.detail?.codigo_balanca != null;
+    if (semProduto || e.status === 422) this.avisoEtiqueta.set({ texto: mensagemDeErro(e), semProduto });
+    else if (e.status === 404) this.naoEncontrado.set(codigo);
+    else this.erro.set(mensagemDeErro(e, 'Não foi possível ler o código. Passe de novo.'));
+  }
+
+  /** Some com os avisos da leitura anterior. */
+  dispensarAvisos(): void {
+    this.naoEncontrado.set(null);
+    this.avisoEtiqueta.set(null);
+    this.erro.set(null);
+  }
+
+  adicionar(p: ProdutoLinha, quantidade = 1): void {
     this.registrada.set(null);
     this.linhas.update((ls) => {
       const i = ls.findIndex((l) => l.produto.id === p.id);
-      if (i < 0) return [{ produto: p, quantidade: 1 }, ...ls];
+      if (i < 0) return [{ produto: p, quantidade }, ...ls];
       const copia = [...ls];
-      copia[i] = { ...copia[i], quantidade: copia[i].quantidade + 1 };
+      copia[i] = { ...copia[i], quantidade: arredondar(copia[i].quantidade + quantidade) };
       return copia;
     });
     this.destaque.set(p.id);
@@ -218,7 +239,7 @@ export class Venda {
 
   /** Soma 1 do produto achado, limpa a pesquisa e deixa o campo pronto para o próximo. */
   escolherDaBusca(p: ProdutoLinha): void {
-    this.naoEncontrado.set(null);
+    this.dispensarAvisos();
     this.adicionar(p);
     this.busca.set('');
     this.focar();
@@ -233,7 +254,7 @@ export class Venda {
       this.remover(id);
       return;
     }
-    this.linhas.update((ls) => ls.map((l) => (l.produto.id === id ? { ...l, quantidade: Math.round(qtd * 1000) / 1000 } : l)));
+    this.linhas.update((ls) => ls.map((l) => (l.produto.id === id ? { ...l, quantidade: arredondar(qtd) } : l)));
   }
 
   remover(id: number): void {
@@ -243,7 +264,7 @@ export class Venda {
 
   limpar(): void {
     this.linhas.set([]);
-    this.naoEncontrado.set(null);
+    this.dispensarAvisos();
     this.busca.set('');
     this.focar();
   }
