@@ -28,16 +28,27 @@
             </app-escolha></div>
         </div>
         <div class="grid-2">
-          <div class="field" [class.err]="erroCodigo()">
+          <div class="field" [class.err]="erroCodigo() && !erroCodigo()!.balanca">
             <label for="p-cod">Código de barras (o que o leitor vai ler)</label>
             <div class="input"><input id="p-cod" inputmode="numeric" maxlength="14" [value]="codigoBarras()" (input)="codigoBarras.set($any($event.target).value); erroCodigo.set(null)" /></div>
             @if (erroCodigo(); as ec) {
-              <span class="hint">{{ ec.texto }}@if (ec.produtoId) { · <a class="acc" [routerLink]="['/produtos', ec.produtoId]">ver produto</a> }</span>
+              @if (!ec.balanca) { <ng-container [ngTemplateOutlet]="jaUsado" [ngTemplateOutletContext]="{ $implicit: ec }" /> }
             } @else {
               <span class="hint">Opcional. Sem código, o produto é achado na Venda rápida pela busca por nome.</span>
             }
           </div>
           <div class="field"><label for="p-ncm">NCM</label><div class="input"><input id="p-ncm" inputmode="numeric" maxlength="10" placeholder="00000000" [value]="ncm()" (input)="ncm.set($any($event.target).value)" /></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="field" [class.err]="erroCodigo()?.balanca">
+            <label for="p-bal">Código na balança</label>
+            <div class="input"><input id="p-bal" inputmode="numeric" maxlength="4" [value]="codigoBalanca()" (input)="codigoBalanca.set($any($event.target).value); erroCodigo.set(null)" /></div>
+            @if (erroCodigo(); as ec) {
+              @if (ec.balanca) { <ng-container [ngTemplateOutlet]="jaUsado" [ngTemplateOutletContext]="{ $implicit: ec }" /> }
+            } @else {
+              <span class="hint">Só para o que é pesado: o número do produto na balança. Com ele, a Venda rápida lê a etiqueta de peso.</span>
+            }
+          </div>
         </div>
         <div class="field"><label for="p-obs">Observações</label><textarea id="p-obs" class="input" maxlength="2000" placeholder="Anotações internas" [value]="observacoes()" (input)="observacoes.set($any($event.target).value)"></textarea></div>
       </div>
@@ -84,3 +95,5 @@
     </div>
   </div>
 </form>
+
+<ng-template #jaUsado let-ec><span class="hint">{{ ec.texto }}@if (ec.produtoId) { · <a class="acc" [routerLink]="['/produtos', ec.produtoId]">ver produto</a> }</span></ng-template>

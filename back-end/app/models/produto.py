@@ -46,6 +46,8 @@ class Produto(Base):
     estoque_minimo: Mapped[Quantidade] = mapped_column(default=Decimal("0"))
     # Único no banco; NULL pode repetir (produto sem código).
     codigo_barras: Mapped[str | None] = mapped_column(String(14), unique=True)
+    # Número do produto na balança: vem dentro da etiqueta de peso (servicos/balanca.py).
+    codigo_balanca: Mapped[int | None] = mapped_column(unique=True)
     ncm: Mapped[str | None] = mapped_column(String(8))
 
     # Venda restrita (C8, D14): a marca MANUAL vence as regras automáticas.

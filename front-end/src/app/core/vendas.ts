@@ -3,7 +3,7 @@ import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from './api';
 import { ModoEntrada } from './notas';
-import { Pagina, ProdutoLinha, semVazios } from './produtos';
+import { Pagina, ProdutoLido, semVazios } from './produtos';
 
 export type FormaPagamento = 'PIX' | 'DINHEIRO' | 'DEBITO' | 'CREDITO' | 'BOLETO' | 'TRANSFERENCIA' | 'OUTRO';
 
@@ -49,12 +49,17 @@ export interface ConfigEstoque {
   documento_venda: DocumentoVenda;
 }
 
+/** Preço da linha em centavos, arredondado como no servidor (conta em milésimos: 0,690 × 14,50 não perde o meio centavo). */
+export function subtotal(quantidade: number, precoVenda: number): number {
+  return Math.round((Math.round(quantidade * 1000) * precoVenda) / 1000);
+}
+
 @Service()
 export class VendasService {
   private readonly http = inject(HttpClient);
 
-  porCodigo(codigo: string): Observable<ProdutoLinha> {
-    return this.http.get<ProdutoLinha>(`${API_URL}/produtos/codigo/${encodeURIComponent(codigo)}`);
+  porCodigo(codigo: string): Observable<ProdutoLido> {
+    return this.http.get<ProdutoLido>(`${API_URL}/produtos/codigo/${encodeURIComponent(codigo)}`);
   }
   vender(corpo: {
     itens: { produto_id: number; quantidade: number }[];
