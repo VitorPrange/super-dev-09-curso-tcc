@@ -71,7 +71,7 @@ def numeros(versao: str) -> tuple[int, int, int] | None:
     return (int(m[1]), int(m[2]), int(m[3])) if m else None
 
 
-def _tls() -> ssl.SSLContext:
+def contexto_tls() -> ssl.SSLContext:
     """Certificados do Windows (antivírus que inspecionam HTTPS instalam o deles lá) e os do certifi."""
     contexto = ssl.create_default_context()
     contexto.load_verify_locations(certifi.where())
@@ -80,7 +80,7 @@ def _tls() -> ssl.SSLContext:
 
 def _abrir(url: str, aceitar: str):
     pedido = urllib.request.Request(url, headers={"User-Agent": "PAM-Agro", "Accept": aceitar})
-    return urllib.request.urlopen(pedido, timeout=30, context=_tls())
+    return urllib.request.urlopen(pedido, timeout=30, context=contexto_tls())
 
 
 def ler_publicada(dados: dict) -> Versao | None:

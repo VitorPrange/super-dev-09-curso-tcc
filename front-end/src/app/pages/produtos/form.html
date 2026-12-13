@@ -30,14 +30,14 @@
         <div class="grid-2">
           <div class="field" [class.err]="erroCodigo()">
             <label for="p-cod">Código de barras (o que o leitor vai ler)</label>
-            <div class="input"><input id="p-cod" inputmode="numeric" maxlength="14" [value]="codigoBarras()" (input)="codigoBarras.set($any($event.target).value); erroCodigo.set(null)" /></div>
+            <div class="input"><input id="p-cod" mascara="codigo" inputmode="numeric" [value]="codigoBarras()" (input)="codigoBarras.set($any($event.target).value); erroCodigo.set(null)" /></div>
             @if (erroCodigo(); as ec) {
               <span class="hint">{{ ec.texto }}@if (ec.produtoId) { · <a class="acc" [routerLink]="['/produtos', ec.produtoId]">ver produto</a> }</span>
             } @else {
               <span class="hint">Opcional. Sem código, o produto é achado na Venda rápida pela busca por nome.</span>
             }
           </div>
-          <div class="field"><label for="p-ncm">NCM</label><div class="input"><input id="p-ncm" inputmode="numeric" maxlength="10" placeholder="00000000" [value]="ncm()" (input)="ncm.set($any($event.target).value)" /></div></div>
+          <div class="field"><label for="p-ncm">NCM</label><div class="input"><input id="p-ncm" mascara="ncm" inputmode="numeric" placeholder="0000.00.00" [value]="ncm()" (input)="ncm.set($any($event.target).value)" /></div></div>
         </div>
         <div class="field"><label for="p-obs">Observações</label><textarea id="p-obs" class="input" maxlength="2000" placeholder="Anotações internas" [value]="observacoes()" (input)="observacoes.set($any($event.target).value)"></textarea></div>
       </div>
@@ -45,17 +45,17 @@
       <div class="card p24">
         <h2>Preço e estoque</h2>
         <div class="grid-2">
-          <div class="field"><label for="p-preco">Preço de venda *</label><div class="input"><span class="suf">R$</span><input id="p-preco" inputmode="decimal" placeholder="0,00" [value]="preco()" (input)="preco.set($any($event.target).value)" /></div></div>
+          <div class="field"><label for="p-preco">Preço de venda *</label><div class="input"><span class="suf">R$</span><input id="p-preco" mascara="dinheiro" inputmode="decimal" placeholder="0,00" [value]="preco()" (input)="preco.set($any($event.target).value)" /></div></div>
           @if (editando()) {
             <div class="field"><span class="lbl">Estoque atual</span><div class="input ro">{{ produto.value()?.estoque_atual ?? '…' }} {{ unidade() }}</div><span class="hint">Não é editável aqui. Use <a class="acc" routerLink="/estoque/ajuste">Ajuste de estoque</a>.</span></div>
           } @else {
-            <div class="field"><label for="p-ini">Estoque inicial</label><div class="input"><input id="p-ini" inputmode="decimal" [value]="estoqueInicial()" (input)="estoqueInicial.set($any($event.target).value)" /></div><span class="hint">Gera uma movimentação "Saldo inicial".</span></div>
+            <div class="field"><label for="p-ini">Estoque inicial</label><div class="input"><input id="p-ini" mascara="quantidade" inputmode="decimal" [value]="estoqueInicial()" (input)="estoqueInicial.set($any($event.target).value)" /></div><span class="hint">Gera uma movimentação "Saldo inicial".</span></div>
           }
         </div>
         <div class="grid-2">
-          <div class="field"><label for="p-min">Estoque mínimo</label><div class="input"><input id="p-min" inputmode="decimal" [value]="minimo()" (input)="minimo.set($any($event.target).value)" /></div>
+          <div class="field"><label for="p-min">Estoque mínimo</label><div class="input"><input id="p-min" mascara="quantidade" inputmode="decimal" [value]="minimo()" (input)="minimo.set($any($event.target).value)" /></div>
             <span class="hint">Padrão das configurações: {{ config.value()?.estoque_minimo_padrao ?? '…' }}</span></div>
-          <div class="field"><label for="p-margem">Margem individual (%)</label><div class="input"><input id="p-margem" inputmode="decimal" [placeholder]="'Usa a global (' + (precos.value()?.margem_global ?? '…') + '%)'" [value]="margem()" (input)="margem.set($any($event.target).value)" /><span class="suf">%</span></div></div>
+          <div class="field"><label for="p-margem">Margem individual (%)</label><div class="input"><input id="p-margem" mascara="percentual" inputmode="decimal" [placeholder]="'Usa a global (' + (precos.value()?.margem_global ?? '…') + '%)'" [value]="margem()" (input)="margem.set($any($event.target).value)" /><span class="suf">%</span></div></div>
         </div>
         <label class="inner row sb"><span class="col g4"><span class="strong">Preço travado</span><span class="small mut">O PAM deixa de sugerir preço nas notas para este produto.</span></span>
           <input type="checkbox" [checked]="travado()" (change)="travado.set($any($event.target).checked)" /></label>

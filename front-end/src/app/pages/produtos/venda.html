@@ -73,7 +73,7 @@
             <div class="row">
               <span class="qty">
                 <button type="button" [attr.aria-label]="'Diminuir ' + l.produto.nome" (click)="mudarQtd(l.produto.id, l.quantidade - 1)">−</button>
-                <input inputmode="decimal" [attr.aria-label]="'Quantidade de ' + l.produto.nome" [value]="l.quantidade" (change)="mudarQtd(l.produto.id, +$any($event.target).value.replace(',', '.'))" />
+                <input mascara="quantidade" inputmode="decimal" [attr.aria-label]="'Quantidade de ' + l.produto.nome" [numero]="l.quantidade" (change)="mudarQtd(l.produto.id, +$any($event.target).value.replace(',', '.'))" />
                 <button type="button" [attr.aria-label]="'Aumentar ' + l.produto.nome" (click)="mudarQtd(l.produto.id, l.quantidade + 1)">+</button></span>
               <span class="small mut grow">× {{ reais(l.produto.preco_venda) }} / {{ l.produto.unidade_venda }}</span>
               <button type="button" class="icon-btn" [attr.aria-label]="'Remover ' + l.produto.nome" (click)="remover(l.produto.id)"><app-icon name="trash" [size]="16" /></button></div>
@@ -118,7 +118,7 @@
   <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-so-valor">
     <div class="modal-head"><div class="grow"><h2 id="titulo-so-valor">Venda só com valor</h2><p>Entra no financeiro como venda, sem itens e sem mexer no estoque. Ex.: o fiado que o cliente veio pagar no fim do mês.</p></div>
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="fecharSoValor()"><app-icon name="x" /></button></div>
-    <div class="field"><label for="valor-so">Valor</label><div class="input"><span class="suf">R$</span><input id="valor-so" inputmode="decimal" placeholder="0,00" [value]="valorSo()" (input)="valorSo.set($any($event.target).value)" /></div></div>
+    <div class="field"><label for="valor-so">Valor</label><div class="input"><span class="suf">R$</span><input id="valor-so" mascara="dinheiro" inputmode="decimal" placeholder="0,00" [value]="valorSo()" (input)="valorSo.set($any($event.target).value)" /></div></div>
     <ng-container [ngTemplateOutlet]="pagamento" [ngTemplateOutletContext]="{ $implicit: 'valor' }" />
     @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="fecharSoValor()">Cancelar</button>

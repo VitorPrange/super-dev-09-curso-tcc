@@ -16,10 +16,12 @@ import {
   numeroNota,
   paraCentavos,
 } from '../../core/notas';
+import { campoReais, mascarar, textoDecimal } from '../../core/mascaras';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
 import { SugestaoEmbalagem, sugerirEmbalagem } from '../../core/embalagem';
 import { AbreviacoesService, expandir } from '../../core/abreviacoes';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { Data } from '../../shared/data';
 import { Steps } from '../../shared/steps';
@@ -41,7 +43,7 @@ interface FormCadastro {
 /** Etapa 3 — Você decide o que vai mudar (Dec-1 a Dec-11, N2, N7), ligada à API. */
 @Component({
   selector: 'app-nota-decisao',
-  imports: [RouterLink, Icon, Steps, DatePipe, Escolha, Opcao, Data],
+  imports: [RouterLink, Icon, Steps, DatePipe, Escolha, Opcao, Data, CampoMascara],
   templateUrl: './decisao.html',
   styles: `
     .dec { border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
@@ -67,6 +69,8 @@ export class NotaDecisao {
   protected readonly reais = reais;
   protected readonly numeroNota = numeroNota;
   protected readonly itemNovo = itemNovo;
+  protected readonly mascarar = mascarar;
+  protected readonly textoDecimal = textoDecimal;
 
   readonly id = input.required<string>();
   readonly estado = input<string>();
@@ -207,7 +211,7 @@ export class NotaDecisao {
   }
 
   precoTexto(centavos: number | null): string {
-    return centavos === null ? '' : (centavos / 100).toFixed(2).replace('.', ',');
+    return centavos === null ? '' : campoReais(centavos);
   }
 
   reducaoPendente(i: ItemDecisao): boolean {
@@ -235,8 +239,8 @@ export class NotaDecisao {
       nome: (c.nome ?? sugerido!.texto).toUpperCase(),
       categoria_id: c.categoria_id ? String(c.categoria_id) : '',
       unidade_venda: (c.unidade_venda ?? (sug || pelaNota ? 'UN' : i.u_com)).toUpperCase(),
-      fator: String(fator),
-      estoque_minimo: String(c.estoque_minimo ?? this.dados.value()?.estoque_minimo_padrao ?? 0),
+      fator: textoDecimal(fator),
+      estoque_minimo: textoDecimal(c.estoque_minimo ?? this.dados.value()?.estoque_minimo_padrao ?? 0),
       // Com fator > 1 o cEAN é o da caixa: vai o da unidade, se a nota permitiu descobrir.
       codigo_barras: c.codigo_barras ?? (fator === 1 ? (i.c_ean ?? '') : (i.codigo_unidade ?? '')),
       restrita_marca: 'AUTO',
@@ -250,7 +254,7 @@ export class NotaDecisao {
   abrirVinculo(i: ItemDecisao): void {
     this.busca.set('');
     this.escolhido.set(i.vincular_produto_id);
-    this.form.update((f) => ({ ...f, fator: String(i.fator) }));
+    this.form.update((f) => ({ ...f, fator: textoDecimal(Number(i.fator)) }));
     this.erro.set(null);
     this.painel.set({ tipo: 'vincular', item: i });
   }

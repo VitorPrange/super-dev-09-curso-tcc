@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from './api';
+import { mascarar } from './mascaras';
 import { EstadoNota } from './notas';
 import { Pagina, semVazios } from './produtos';
 import { FormaPagamento } from './vendas';

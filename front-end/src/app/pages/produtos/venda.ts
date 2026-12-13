@@ -7,6 +7,7 @@ import { paraCentavos } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
 import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_DOCUMENTO, NOME_FORMA, PixService, VendaSaida, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 
 interface Linha {
@@ -23,7 +24,7 @@ interface Linha {
  */
 @Component({
   selector: 'app-venda',
-  imports: [RouterLink, Icon, DatePipe, NgTemplateOutlet, Escolha, Opcao],
+  imports: [RouterLink, Icon, DatePipe, NgTemplateOutlet, Escolha, Opcao, CampoMascara],
   templateUrl: './venda.html',
   styles: `
     .scan { height: 64px; border: 2px solid var(--accent); border-radius: var(--r-card); background: var(--surface); display: flex; align-items: center; gap: 14px; padding: 0 18px; box-shadow: 0 0 0 4px var(--accent-ring); font-size: 17px; }

@@ -29,6 +29,9 @@ NomeCategoria = Annotated[
     str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=60)
 ]
 Cnpj = Annotated[str, StringConstraints(pattern=r"^\d{14}$")]
+Cep = Annotated[str, StringConstraints(pattern=r"^\d{8}$")]
+Texto10 = Annotated[str, StringConstraints(strip_whitespace=True, max_length=10)]
+Texto60 = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
 
 
 class DoBanco(BaseModel):
@@ -87,12 +90,17 @@ class ConfigEstoque(DoBanco):
 
 
 class ConfigLoja(DoBanco):
-    """C1. CNPJ só com os 14 dígitos."""
+    """C1. CNPJ e CEP só com os dígitos."""
 
     nome_loja: TextoCurto
     cnpj_loja: Cnpj | None = None
     contato_loja: TextoCurto | None = None
-    endereco_loja: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    cep_loja: Cep | None = None
+    rua_loja: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    numero_loja: Texto10 | None = None
+    complemento_loja: Texto60 | None = None
+    bairro_loja: Texto60 | None = None
+    cidade_loja: Texto60 | None = None
     uf_loja: Annotated[str, BeforeValidator(lambda v: v.strip().upper() if isinstance(v, str) else v), StringConstraints(pattern=r"^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$")] | None = None
 
 

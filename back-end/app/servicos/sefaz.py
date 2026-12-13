@@ -167,7 +167,7 @@ def salvar_certificado(db: Session, conteudo: bytes, senha: str, usuario: Usuari
     config = db.get(Configuracao, 1)
     aviso = ""
     if config and config.cnpj_loja and dados.cnpj and dados.cnpj != config.cnpj_loja:
-        aviso = f" (CNPJ {dados.cnpj} diferente do CNPJ da loja)"
+        aviso = f" (CNPJ {nfe.formatar_documento(dados.cnpj)} diferente do CNPJ da loja)"
     historico.registrar(
         db, TipoHistorico.CONFIGURACAO, f"Certificado digital enviado: {dados.titular}{aviso}", usuario,
         entidade="sefaz", depois={"validade": dados.validade.isoformat(), "cnpj": dados.cnpj},

@@ -500,7 +500,7 @@ Dados; abas Produtos vinculados (código → produto, fator, último custo; edit
 
 #### C1 — Loja e conta `[NOVA]` · P2
 
-Nome da loja, CNPJ, contato, endereço, estado (UF, usado na busca de notas no site do governo); perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
+Nome da loja, CNPJ, telefone, endereço em campos separados (CEP, que preenche os outros pelo ViaCEP; rua, número, complemento, bairro, cidade), estado (UF, usado na busca de notas no site do governo); perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
 
 #### C2 — Preços `[NOVA]` · P1 · `/configuracoes/precos` (3 abas)
 

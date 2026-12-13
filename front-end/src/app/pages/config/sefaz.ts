@@ -6,12 +6,13 @@ import { mensagemDeErro } from '../../core/api';
 import { formatarCnpj } from '../../core/financeiro';
 import { ModoCiencia, SefazService, classeSelo } from '../../core/sefaz';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { ConfigNav } from './config-nav';
 
 /** C5 — Conexão com a SEFAZ (homologação): certificado A1, busca por NSU, modo da ciência e lembrete. */
 @Component({
   selector: 'app-cfg-sefaz',
-  imports: [Icon, ConfigNav, DatePipe, RouterLink],
+  imports: [Icon, ConfigNav, DatePipe, RouterLink, CampoMascara],
   template: `
 <div class="page">
   <div class="page-head"><div class="grow"><h1>Conexão com a SEFAZ</h1><p>Certificado digital e busca automática das notas no site do governo.</p></div></div>
@@ -75,7 +76,7 @@ import { ConfigNav } from './config-nav';
           </button>
           <div class="alert warn"><app-icon name="alert" /><span>Converse com seu contador antes de usar o modo automático.</span></div>
           <div class="setting"><div class="grow"><label class="strong" for="dias-lembrete">Lembrar da manifestação final quando faltarem</label></div>
-            <div class="input" style="width:110px"><input id="dias-lembrete" inputmode="numeric" [value]="dias()" (input)="dias.set(+$any($event.target).value || 0)" /><span class="suf">dias</span></div></div>
+            <div class="input" style="width:110px"><input id="dias-lembrete" mascara="inteiro" inputmode="numeric" [numero]="dias()" (input)="dias.set(+$any($event.target).value || 0)" /><span class="suf">dias</span></div></div>
           <div class="row end"><button type="button" class="btn primary" [disabled]="!alterado() || salvando()" (click)="salvar()">Salvar</button></div>
         </div>
       } @else if (status.error()) {

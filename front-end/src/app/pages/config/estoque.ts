@@ -4,6 +4,7 @@ import { mensagemDeErro } from '../../core/api';
 import { ModoEntrada } from '../../core/notas';
 import { ConfigEstoque, DocumentoVenda, EstoqueService, NOME_DOCUMENTO } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { ConfigNav } from './config-nav';
 
 const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: boolean }[] = [
@@ -20,7 +21,7 @@ const DOCUMENTOS: { valor: DocumentoVenda; texto: string }[] = [
 /** C4 — Estoque e vendas (documento da venda, modo de entrada pela nota, saldo negativo, mínimo padrão, forma de pagamento). */
 @Component({
   selector: 'app-cfg-estoque',
-  imports: [ConfigNav, Icon],
+  imports: [ConfigNav, Icon, CampoMascara],
   template: `
 <div class="page">
   <div class="page-head"><div class="grow"><h1>Estoque e vendas</h1><p>Como a nota entra no estoque e o que a venda pode fazer com o saldo.</p></div></div>
@@ -63,7 +64,7 @@ const DOCUMENTOS: { valor: DocumentoVenda; texto: string }[] = [
         <label class="setting"><span class="grow"><span class="strong">Quantidades só em números inteiros</span><p>Ligado: venda rápida, saída manual e ajuste aceitam só 1, 2, 3… (sem 1,5). Produtos vendidos a granel (kg, g, litro, ml, metro) continuam aceitando decimais. Desligado: aceita até 3 casas decimais em tudo.</p></span>
           <input type="checkbox" class="switch" [checked]="f.quantidade_inteira" (change)="mudar({ quantidade_inteira: $any($event.target).checked })" /></label>
         <div class="setting"><div class="grow"><label class="strong" for="min-padrao">Estoque mínimo padrão para produtos novos</label><p>"Baixo estoque" = saldo menor ou igual ao mínimo.</p></div>
-          <div class="input" style="width:110px"><input id="min-padrao" inputmode="decimal" [value]="f.estoque_minimo_padrao" (input)="mudar({ estoque_minimo_padrao: +$any($event.target).value.replace(',', '.') || 0 })" /><span class="suf">un.</span></div></div>
+          <div class="input" style="width:110px"><input id="min-padrao" mascara="quantidade" inputmode="decimal" [numero]="f.estoque_minimo_padrao" (input)="mudar({ estoque_minimo_padrao: +$any($event.target).value.replace(',', '.') || 0 })" /><span class="suf">un.</span></div></div>
         <!-- PLACEHOLDER: "Som ao ler um código" (P3) não foi feito -->
       </div>
       <div class="save-bar"><button type="button" class="btn" [disabled]="!alterado()" (click)="descartar()">Descartar</button>

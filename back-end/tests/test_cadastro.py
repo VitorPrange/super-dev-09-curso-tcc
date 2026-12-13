@@ -105,8 +105,11 @@ def test_trocar_senha_derruba_outras_sessoes(auth: TestClient):
 
 
 def test_loja_endereco_e_historico(auth: TestClient):
-    loja = auth.put("/api/config/loja", json={"nome_loja": "Loja", "endereco_loja": "Rua A, 10 — Gaspar/SC"}).json()
-    assert loja["endereco_loja"] == "Rua A, 10 — Gaspar/SC"
+    endereco = {"cep_loja": "89110000", "rua_loja": "Rua A", "numero_loja": "S/N", "complemento_loja": "sala 2",
+                "bairro_loja": "Centro", "cidade_loja": "Gaspar", "uf_loja": "SC"}
+    loja = auth.put("/api/config/loja", json={"nome_loja": "Loja"} | endereco).json()
+    assert {c: loja[c] for c in endereco} == endereco
+    assert auth.put("/api/config/loja", json={"nome_loja": "Loja", "cep_loja": "89110-000"}).status_code == 422
     assert any(h["descricao"] == "Dados da loja alterados" for h in auth.get("/api/historico").json()["itens"])
 
 
