@@ -30,8 +30,8 @@
             @for (p of achados(); track p.id; let i = $index) {
               <button type="button" class="item" role="option" tabindex="-1" [id]="'resultado-' + i" [class.ativo]="i === ativo()" [attr.aria-selected]="i === ativo()"
                 (pointermove)="ativo.set(i)" (click)="escolherDaBusca(p)">
-                <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ reais(p.preco_venda) }} / {{ p.unidade_venda }} · {{ p.estoque_atual }} em estoque</span></span>
-                @if (naVenda(p.id); as n) { <span class="badge">{{ n }} na venda</span> }
+                <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ reais(p.preco_venda) }} / {{ p.unidade_venda }} · {{ textoDecimal(p.estoque_atual) }} em estoque</span></span>
+                @if (naVenda(p.id); as n) { <span class="badge">{{ textoDecimal(n) }} na venda</span> }
               </button>
             } @empty {
               <span class="item mut" role="status">{{ textoSemResultado() }}</span>
@@ -67,7 +67,7 @@
         @if (config.value(); as c) { <a class="badge" routerLink="/configuracoes/estoque" title="Só marca o tipo; a nota não é enviada para a SEFAZ. Clique para trocar.">{{ nomeDocumento[c.documento_venda] }}</a> }</div>
         @if (!linhas().length) { <span class="small mut">Nenhum item lido</span> }
         @else {
-          <span class="small mut">{{ qtdItens() }} {{ qtdItens() === 1 ? 'item' : 'itens' }} · {{ linhas().length }} produto(s)</span>
+          <span class="small mut">{{ textoDecimal(qtdItens()) }} {{ qtdItens() === 1 ? 'item' : 'itens' }} · {{ linhas().length }} produto(s)</span>
         }
       </div>
       <!-- O total fica em cima, parado: os itens entram embaixo dele e rolam dentro do próprio cupom. -->
@@ -85,7 +85,7 @@
                 <button type="button" [attr.aria-label]="'Aumentar ' + l.produto.nome" (click)="mudarQtd(l.produto.id, l.quantidade + 1)">+</button></span>
               <span class="small mut grow">× {{ reais(l.produto.preco_venda) }} / {{ l.produto.unidade_venda }}</span>
               <button type="button" class="icon-btn" [attr.aria-label]="'Remover ' + l.produto.nome" (click)="remover(l.produto.id)"><app-icon name="trash" [size]="16" /></button></div>
-            @if (falta(l)) { <span class="small amb">Saldo insuficiente: {{ l.produto.estoque_atual }} em estoque</span> }
+            @if (falta(l)) { <span class="small amb">Saldo insuficiente: {{ textoDecimal(l.produto.estoque_atual) }} em estoque</span> }
           </div>
         } @empty { <p class="mut">Os produtos lidos aparecem aqui, um embaixo do outro.</p> }
       </div>

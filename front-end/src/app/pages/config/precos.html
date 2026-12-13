@@ -58,7 +58,7 @@
                           <label class="input" style="width:100px"><span class="sr-only">Nova margem</span><input #ed mascara="percentual" inputmode="decimal" [numero]="m.percentual" /><span class="suf">%</span></label>
                           <button type="submit" class="btn xs primary">Salvar</button></form>
                       } @else {
-                        <span class="badge" [class.blu]="!travado" [class.neu]="travado">{{ m.percentual }}%{{ travado ? ' · não usada (travado)' : '' }}</span>
+                        <span class="badge" [class.blu]="!travado" [class.neu]="travado">{{ textoDecimal(m.percentual) }}%{{ travado ? ' · não usada (travado)' : '' }}</span>
                       }
                     </td>
                     <td class="r">{{ reais(m.preco_atual) }}</td><td class="mut">{{ m.definida_em | date: 'dd/MM/yyyy' }}</td>
@@ -66,7 +66,7 @@
                 } @empty { <tr><td colspan="5" class="mut">Nenhum produto com margem própria.</td></tr> }
               </tbody>
             </table>
-            <p class="small mut">Remover devolve o produto à margem global ({{ config.value()?.margem_global ?? '…' }}%).</p>
+            <p class="small mut">Remover devolve o produto à margem global ({{ textoDecimal(config.value()?.margem_global) || '…' }}%).</p>
           </div>
         }
         @default {

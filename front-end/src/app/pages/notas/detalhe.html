@@ -73,7 +73,7 @@
                     @for (d of ds; track d.item_id) {
                       <tr>
                         <td>{{ d.produto_nome ?? d.x_prod }}</td>
-                        <td>{{ n.itens[$index]?.q_com }} {{ n.itens[$index]?.u_com }}</td>
+                        <td>{{ textoDecimal(n.itens[$index]?.q_com) }} {{ n.itens[$index]?.u_com }}</td>
                         <td>@if (d.decisao) { <span class="badge" [class.neu]="d.decisao === 'MANTER' || d.decisao === 'NAO_CADASTRAR'">{{ nomeDecisao[d.decisao] ?? d.decisao }}</span> } @else { <span class="mut">—</span> }</td>
                         <td class="r">
                           @if (d.preco_depois !== null && d.preco_depois !== d.preco_antes) { {{ d.preco_antes !== null ? reais(d.preco_antes) : '—' }} → <span class="strong">{{ reais(d.preco_depois) }}</span> }
@@ -83,7 +83,7 @@
                     }
                   } @else {
                     @for (i of n.itens; track i.id) {
-                      <tr><td>{{ i.x_prod }}</td><td>{{ i.q_com }} {{ i.u_com }}</td><td><span class="mut">Ainda não decidido</span></td><td class="r">{{ reais(i.v_prod) }}</td></tr>
+                      <tr><td>{{ i.x_prod }}</td><td>{{ textoDecimal(i.q_com) }} {{ i.u_com }}</td><td><span class="mut">Ainda não decidido</span></td><td class="r">{{ reais(i.v_prod) }}</td></tr>
                     }
                   }
                 </tbody>
@@ -95,11 +95,11 @@
                   <thead><tr><th>Produto</th><th class="r">Entrou</th><th class="r">Saldo depois</th><th>Quando</th></tr></thead>
                   <tbody>
                     @for (m of estoque.value(); track $index) {
-                      <tr><td>{{ m.produto_nome }}</td><td class="r">+{{ m.quantidade }}</td><td class="r">{{ m.saldo_apos }}</td><td>{{ m.em | date: 'dd/MM HH:mm' }}</td></tr>
+                      <tr><td>{{ m.produto_nome }}</td><td class="r">+{{ textoDecimal(m.quantidade) }}</td><td class="r">{{ textoDecimal(m.saldo_apos) }}</td><td>{{ m.em | date: 'dd/MM HH:mm' }}</td></tr>
                     }
                   </tbody>
                 </table>
-                <span class="small mut">{{ estoque.value()?.length }} entrada(s) por nota · +{{ totalEntrada() }} no total</span>
+                <span class="small mut">{{ estoque.value()?.length }} entrada(s) por nota · +{{ textoDecimal(totalEntrada()) }} no total</span>
               } @else {
                 <p class="mut">Esta nota não gerou entradas no estoque.</p>
               }

@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { ProdutosService, hojeArquivo, salvarArquivo } from '../../core/produtos';
 import { EstoqueService, Movimento, NOME_MOVIMENTO, Sentido } from '../../core/vendas';
 import { Data } from '../../shared/data';
@@ -39,10 +40,10 @@ const PERIODOS: { nome: string; dias: number | null }[] = [
 
   @let t = dadosTotais();
   <div class="totals">
-    <div appTotal rotulo="Saldo atual" icone="package" [valor]="dadosProduto() ? dadosProduto()!.estoque_atual + un() : null"></div>
-    <button type="button" appTotal rotulo="Entradas no período" icone="arrow-down" tom="ok" [valor]="t ? t.entradas + un() : null"
+    <div appTotal rotulo="Saldo atual" icone="package" [valor]="dadosProduto() ? textoDecimal(dadosProduto()!.estoque_atual) + un() : null"></div>
+    <button type="button" appTotal rotulo="Entradas no período" icone="arrow-down" tom="ok" [valor]="t ? textoDecimal(t.entradas) + un() : null"
       [legenda]="vezes(t?.qtd_entradas, 'entrada', 'entradas')" [ativo]="sentido() === 'ENTRADA'" (click)="usarTotal('ENTRADA')"></button>
-    <button type="button" appTotal rotulo="Saídas no período" icone="arrow-up" tom="red" [valor]="t ? t.saidas + un() : null"
+    <button type="button" appTotal rotulo="Saídas no período" icone="arrow-up" tom="red" [valor]="t ? textoDecimal(t.saidas) + un() : null"
       [legenda]="vezes(t?.qtd_saidas, 'saída', 'saídas')" [ativo]="sentido() === 'SAIDA'" (click)="usarTotal('SAIDA')"></button>
   </div>
 
@@ -69,8 +70,8 @@ const PERIODOS: { nome: string; dias: number | null }[] = [
           <tr>
             <td class="nowrap">{{ m.em | date: 'dd/MM/yyyy' }} <span class="mut">às {{ m.em | date: 'HH:mm' }}</span></td>
             <td>{{ nome[m.tipo] }}</td>
-            <td class="r strong nowrap" [class.ok]="m.quantidade > 0" [class.red]="m.quantidade < 0">{{ m.quantidade > 0 ? '+' : '−' }}{{ abs(m.quantidade) }}</td>
-            <td class="r">{{ m.saldo_apos }}</td>
+            <td class="r strong nowrap" [class.ok]="m.quantidade > 0" [class.red]="m.quantidade < 0">{{ m.quantidade > 0 ? '+' : '−' }}{{ textoDecimal(abs(m.quantidade)) }}</td>
+            <td class="r">{{ textoDecimal(m.saldo_apos) }}</td>
             <td>@if (m.nota_id) { <a class="acc" [routerLink]="['/notas', m.nota_id]">NF-e {{ m.nota_numero }}</a> }
               @else if (m.venda_id) { Venda nº {{ m.venda_id }} }
               @else { — }</td>
@@ -98,6 +99,7 @@ export class EntradasSaidas {
   private readonly produtos = inject(ProdutosService);
   protected readonly nome = NOME_MOVIMENTO;
   protected readonly abs = Math.abs;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly periodos = PERIODOS;
   protected readonly sentidos: { valor: Sentido | ''; nome: string }[] = [
     { valor: '', nome: 'Entradas e saídas' },

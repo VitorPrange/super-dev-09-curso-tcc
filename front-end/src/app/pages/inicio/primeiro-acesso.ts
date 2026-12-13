@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { PassosPrimeiroAcesso } from '../../core/acompanhamento';
+import { textoDecimal } from '../../core/mascaras';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
 
@@ -46,7 +47,7 @@ export class PrimeiroAcesso {
     const m = Number(this.margem());
     return [
       { titulo: 'Dados da loja', texto: 'Nome, CNPJ, telefone e endereço. O CNPJ confere se as notas importadas são mesmo para a sua loja.', feito: p.loja, link: '/configuracoes/loja', acao: 'Preencher' },
-      { titulo: 'Defina sua margem', texto: `Quanto o PAM acrescenta sobre o custo para sugerir o preço. Hoje: ${m}% → R$ 80,00 vira R$ ${(80 * (1 + m / 100)).toFixed(2).replace('.', ',')}.`, feito: p.margem, link: '/configuracoes/precos', acao: 'Definir margem' },
+      { titulo: 'Defina sua margem', texto: `Quanto o PAM acrescenta sobre o custo para sugerir o preço. Hoje: ${textoDecimal(m)}% → R$ 80,00 vira R$ ${(80 * (1 + m / 100)).toFixed(2).replace('.', ',')}.`, feito: p.margem, link: '/configuracoes/precos', acao: 'Definir margem' },
       { titulo: 'Crie suas categorias', texto: 'Rações, Sementes, Pet… Todo produto novo pede uma categoria.', feito: p.categorias, link: '/configuracoes/categorias', acao: 'Criar categorias' },
       { titulo: 'Importe sua primeira nota', texto: 'Envie o XML de uma NF-e de entrada. O PAM separa os itens e compara com o catálogo.', feito: p.nota, link: '/notas/importar', acao: 'Importar XML' },
     ];

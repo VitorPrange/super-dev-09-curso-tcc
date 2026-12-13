@@ -3,9 +3,10 @@ import { Component, ElementRef, Injector, afterNextRender, computed, inject, inp
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { paraCentavos } from '../../core/notas';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
-import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_DOCUMENTO, NOME_FORMA, PixService, VendaSaida, VendasService, subtotal } from '../../core/vendas';
+import { EstoqueService, FORMAS_VENDA, FormaPagamento, NOME_DOCUMENTO, NOME_FORMA, PixService, VendaSaida, VendasService, arredondarQuantidade, subtotal } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
@@ -13,11 +14,6 @@ import { Escolha, Opcao } from '../../shared/escolha';
 interface Linha {
   produto: ProdutoLinha;
   quantidade: number;
-}
-
-/** 3 casas, como no estoque: soma de pesos não vira 1,5279999. */
-function arredondar(quantidade: number): number {
-  return Math.round(quantidade * 1000) / 1000;
 }
 
 /**
@@ -66,6 +62,7 @@ export class Venda {
   private readonly estoque = inject(EstoqueService);
   private readonly pix = inject(PixService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly subtotal = subtotal;
   protected readonly formas = FORMAS_VENDA;
   protected readonly nomeForma = NOME_FORMA;
@@ -119,7 +116,7 @@ export class Venda {
   readonly ativo = linkedSignal({ source: this.achados, computation: () => 0 });
 
   readonly total = computed(() => this.linhas().reduce((s, l) => s + subtotal(l.quantidade, l.produto.preco_venda), 0));
-  readonly qtdItens = computed(() => arredondar(this.linhas().reduce((s, l) => s + l.quantidade, 0)));
+  readonly qtdItens = computed(() => arredondarQuantidade(this.linhas().reduce((s, l) => s + l.quantidade, 0)));
   readonly semSaldo = computed(() => this.linhas().filter((l) => this.falta(l)));
   readonly podeConfirmar = computed(() => this.linhas().length > 0 && this.semSaldo().length === 0);
   readonly pedeForma = computed(() => this.config.value()?.pedir_forma_pagamento ?? true);
@@ -218,7 +215,7 @@ export class Venda {
       const i = ls.findIndex((l) => l.produto.id === p.id);
       if (i < 0) return [{ produto: p, quantidade }, ...ls];
       const copia = [...ls];
-      copia[i] = { ...copia[i], quantidade: arredondar(copia[i].quantidade + quantidade) };
+      copia[i] = { ...copia[i], quantidade: arredondarQuantidade(copia[i].quantidade + quantidade) };
       return copia;
     });
     this.destaque.set(p.id);
@@ -254,7 +251,7 @@ export class Venda {
       this.remover(id);
       return;
     }
-    this.linhas.update((ls) => ls.map((l) => (l.produto.id === id ? { ...l, quantidade: arredondar(qtd) } : l)));
+    this.linhas.update((ls) => ls.map((l) => (l.produto.id === id ? { ...l, quantidade: arredondarQuantidade(qtd) } : l)));
   }
 
   remover(id: number): void {

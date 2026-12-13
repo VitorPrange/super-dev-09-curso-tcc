@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { FornecedoresService, VinculoFornecedor, formatarCnpj } from '../../core/financeiro';
+import { textoDecimal } from '../../core/mascaras';
 import { NOME_ESTADO, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
 import { CampoMascara } from '../../shared/mascara';
@@ -47,7 +48,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
               @for (v of vinculos.value() ?? []; track v.id) {
                 <tr><td class="mono">{{ v.codigo_fornecedor }}</td>
                   <td><a class="strong" [routerLink]="['/produtos', v.produto_id]">{{ v.produto_nome }}</a></td>
-                  <td class="r">{{ v.fator_conversao }}</td>
+                  <td class="r">{{ textoDecimal(v.fator_conversao) }}</td>
                   <td class="r">{{ v.ultimo_custo != null ? reais(round(v.ultimo_custo * 100)) : '—' }}</td>
                   <td class="r"><button type="button" class="small acc link" (click)="abrirFator(v)">Editar fator</button> ·
                     <button type="button" class="small red link" (click)="erro.set(null); removendo.set(v)">Remover vínculo</button></td></tr>
@@ -124,6 +125,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
 export class FornecedorDetalhe {
   private readonly api = inject(FornecedoresService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly cnpj = formatarCnpj;
   protected readonly numeroNota = numeroNota;
   protected readonly nomeEstado = NOME_ESTADO;

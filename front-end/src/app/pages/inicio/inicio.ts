@@ -4,6 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Params, RouterLink } from '@angular/router';
 import { Inicio as DadosInicio, InicioService } from '../../core/acompanhamento';
 import { reais } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { NOME_ESTADO, numeroNota } from '../../core/notas';
 import { TestesService } from '../../core/testes';
 import { Icon } from '../../shared/icon';
@@ -89,6 +90,7 @@ function pendencias(d: DadosInicio): Pendencia[] {
 export class Inicio {
   private readonly api = inject(InicioService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly numeroNota = numeroNota;
   protected readonly nomeEstado = NOME_ESTADO;
 

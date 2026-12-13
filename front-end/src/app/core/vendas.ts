@@ -50,6 +50,11 @@ export interface ConfigEstoque {
   documento_venda: DocumentoVenda;
 }
 
+/** 3 casas, como no estoque: soma de pesos não vira 1,5279999. */
+export function arredondarQuantidade(quantidade: number): number {
+  return Math.round(quantidade * 1000) / 1000;
+}
+
 /** Preço da linha em centavos, arredondado como no servidor (conta em milésimos: 0,690 × 14,50 não perde o meio centavo). */
 export function subtotal(quantidade: number, precoVenda: number): number {
   return Math.round((Math.round(quantidade * 1000) * precoVenda) / 1000);

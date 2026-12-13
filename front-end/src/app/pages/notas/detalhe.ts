@@ -5,7 +5,9 @@ import { Router, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import { PosNotaService } from '../../core/acompanhamento';
 import { mensagemDeErro, reais } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { NOME_ESTADO, NotasService, RevisaoService, numeroNota } from '../../core/notas';
+import { arredondarQuantidade } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 
 type Aba = 'itens' | 'estoque' | 'financeiro' | 'tempo';
@@ -46,6 +48,7 @@ export class NotaDetalhe {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly numeroNota = numeroNota;
   protected readonly nomeEstado = NOME_ESTADO;
   protected readonly nomeDecisao = NOME_DECISAO;
@@ -84,7 +87,7 @@ export class NotaDetalhe {
     stream: ({ params }) => (params ? this.pos.linhaDoTempo(params) : of([])),
   });
 
-  readonly totalEntrada = computed(() => (this.estoque.value() ?? []).reduce((s, m) => s + m.quantidade, 0));
+  readonly totalEntrada = computed(() => arredondarQuantidade((this.estoque.value() ?? []).reduce((s, m) => s + m.quantidade, 0)));
   readonly chaveFormatada = computed(() => (this.nota.value()?.chave ?? '').replace(/(\d{4})(?=\d)/g, '$1 '));
   readonly proximo = computed(() => {
     const n = this.nota.value();

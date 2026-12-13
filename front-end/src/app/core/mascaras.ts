@@ -66,7 +66,7 @@ export function completar(tipo: Mascara, texto: string): string {
   return `${inteiro},${centavos.padEnd(2, '0')}`;
 }
 
-/** 2.5 → "2,5", para preencher um campo. */
+/** 2.5 → "2,5": para preencher um campo e para mostrar quantidade, fator ou percentual na tela. */
 export function textoDecimal(n: number | null | undefined): string {
   return n == null ? '' : String(n).replace('.', ',');
 }

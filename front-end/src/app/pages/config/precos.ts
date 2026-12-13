@@ -26,6 +26,7 @@ export class CfgPrecos {
   private readonly http = inject(HttpClient);
   private readonly precosApi = inject(PrecosService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly round = Math.round;
 
   readonly estado = input<string>();

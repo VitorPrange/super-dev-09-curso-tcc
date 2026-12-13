@@ -93,7 +93,7 @@
   <ng-template #produtos>
     <div>
       @for (p of d.atencao_estoque; track p.id) {
-        <a class="linha produto" [routerLink]="['/produtos', p.id]"><span class="strong">{{ p.nome }}</span><span class="small amb">{{ p.estoque_atual }} {{ p.unidade_venda }}</span></a>
+        <a class="linha produto" [routerLink]="['/produtos', p.id]"><span class="strong">{{ p.nome }}</span><span class="small amb">{{ textoDecimal(p.estoque_atual) }} {{ p.unidade_venda }}</span></a>
       } @empty { <p class="mut">Nenhum produto abaixo do mínimo.</p> }
     </div>
   </ng-template>

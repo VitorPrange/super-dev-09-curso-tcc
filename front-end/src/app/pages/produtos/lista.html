@@ -60,8 +60,8 @@
           <tr [class.mut]="!p.ativo">
             <td><a class="strong" [routerLink]="['/produtos', p.id]">{{ p.nome }}</a></td>
             <td class="mut">{{ p.categoria.nome }}</td>
-            <td class="r strong" [class.amb]="p.situacao_estoque === 'BAIXO'" [class.red]="p.situacao_estoque === 'SEM'">{{ p.estoque_atual }}</td>
-            <td class="r mut">{{ p.estoque_minimo }}</td>
+            <td class="r strong" [class.amb]="p.situacao_estoque === 'BAIXO'" [class.red]="p.situacao_estoque === 'SEM'">{{ textoDecimal(p.estoque_atual) }}</td>
+            <td class="r mut">{{ textoDecimal(p.estoque_minimo) }}</td>
             <td class="r">{{ reais(p.preco_venda) }}</td>
             <td class="r mut">{{ p.ultimo_custo === null ? '—' : reais(p.ultimo_custo * 100) }}</td>
             <td class="mut">{{ p.atualizado_em | date: 'dd/MM/yyyy' }}</td>
@@ -69,7 +69,7 @@
               @if (p.situacao_estoque === 'BAIXO') { <span class="badge amb">Baixo estoque</span> }
               @if (p.situacao_estoque === 'SEM') { <span class="badge red">Sem estoque</span> }
               @if (p.preco_travado) { <span class="badge neu"><app-icon name="lock" [size]="13" />Preço travado</span> }
-              @if (p.margem_individual !== null) { <span class="badge blu sm">Margem {{ p.margem_individual }}%</span> }
+              @if (p.margem_individual !== null) { <span class="badge blu sm">Margem {{ textoDecimal(p.margem_individual) }}%</span> }
               @if (p.restrita) { <span class="badge red"><app-icon name="shield" [size]="13" />Venda restrita</span> }
               @if (!p.ativo) { <span class="badge neu">Desativado</span> }
               @if (p.situacao_estoque === 'NORMAL' && !p.preco_travado && p.margem_individual === null && !p.restrita && p.ativo) { <span class="badge">Normal</span> }

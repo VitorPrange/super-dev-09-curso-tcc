@@ -38,6 +38,10 @@ describe('mascarar', () => {
 
   it('texto ↔ número', () => {
     expect(textoDecimal(2.5)).toBe('2,5');
+    expect(textoDecimal(321.061)).toBe('321,061'); // 321 kg, não 321 mil
+    expect(textoDecimal(-0.488)).toBe('-0,488');
+    expect(textoDecimal(1500)).toBe('1500');
+    expect(textoDecimal(0)).toBe('0');
     expect(textoDecimal(null)).toBe('');
     expect(lerDecimal('2,5')).toBe(2.5);
     expect(lerDecimal(' ')).toBeNull();

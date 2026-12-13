@@ -1,8 +1,9 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { ProdutoLinha, ProdutosService } from '../../core/produtos';
-import { EstoqueService, MOTIVOS_AJUSTE } from '../../core/vendas';
+import { EstoqueService, MOTIVOS_AJUSTE, arredondarQuantidade } from '../../core/vendas';
 import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
 import { CampoMascara } from '../../shared/mascara';
@@ -37,10 +38,10 @@ interface Linha {
             @let d = diferenca(l);
             <tr>
               <td class="strong">{{ l.produto.nome }}</td>
-              <td class="r">{{ l.produto.estoque_atual }}</td>
+              <td class="r">{{ textoDecimal(l.produto.estoque_atual) }}</td>
               <td><label class="input" style="width:100px;height:36px"><span class="sr-only">Contagem de {{ l.produto.nome }}</span>
                 <input mascara="quantidade" inputmode="decimal" [numero]="l.contado" (input)="contar(i, $any($event.target).value)" /></label></td>
-              <td class="r strong" [class.ok]="d > 0" [class.red]="d < 0" [class.mut]="!d">{{ d > 0 ? '+' : d < 0 ? '−' : '' }}{{ abs(d) }}</td>
+              <td class="r strong" [class.ok]="d > 0" [class.red]="d < 0" [class.mut]="!d">{{ d > 0 ? '+' : d < 0 ? '−' : '' }}{{ textoDecimal(abs(d)) }}</td>
               <td>@if (d) {
                 <app-escolha style="width:170px" [compacto]="true" [rotulo]="'Motivo de ' + l.produto.nome" [valor]="l.motivo" (valorChange)="motivo(i, $any($event))">
                     @for (m of motivos; track m) { <app-opcao [valor]="m" [rotulo]="m" /> }
@@ -59,8 +60,8 @@ interface Linha {
       <h2>Resumo</h2>
       <div class="kv"><span>Produtos contados</span><span>{{ linhas().length }}</span></div>
       <div class="kv"><span>Com diferença</span><span>{{ comDiferenca().length }}</span></div>
-      <div class="kv"><span>Entradas</span><span class="ok">+{{ entradas() }}</span></div>
-      <div class="kv"><span>Saídas</span><span class="red">−{{ saidas() }}</span></div>
+      <div class="kv"><span>Entradas</span><span class="ok">+{{ textoDecimal(entradas()) }}</span></div>
+      <div class="kv"><span>Saídas</span><span class="red">−{{ textoDecimal(saidas()) }}</span></div>
       <div class="divider"></div>
       @if (linhas().length && !comDiferenca().length) { <p class="mut">Nada a ajustar: a contagem bate com o sistema.</p> }
       <label class="inner row top"><input type="checkbox" [checked]="autorizado()" (change)="autorizado.set($any($event.target).checked)" /><span class="small">Conferi a contagem e autorizo o ajuste.</span></label>
@@ -75,6 +76,7 @@ export class Ajuste {
   private readonly router = inject(Router);
   protected readonly motivos = MOTIVOS_AJUSTE;
   protected readonly abs = Math.abs;
+  protected readonly textoDecimal = textoDecimal;
 
   /** ?produto=<id>: vindo do detalhe do produto ("Ajustar estoque"), já entra na lista. */
   readonly produto = input<string>();
@@ -88,8 +90,8 @@ export class Ajuste {
   readonly aviso = signal<string | null>(null);
 
   readonly comDiferenca = computed(() => this.linhas().filter((l) => this.diferenca(l) !== 0));
-  readonly entradas = computed(() => this.comDiferenca().reduce((s, l) => s + Math.max(0, this.diferenca(l)), 0));
-  readonly saidas = computed(() => this.comDiferenca().reduce((s, l) => s + Math.max(0, -this.diferenca(l)), 0));
+  readonly entradas = computed(() => arredondarQuantidade(this.comDiferenca().reduce((s, l) => s + Math.max(0, this.diferenca(l)), 0)));
+  readonly saidas = computed(() => arredondarQuantidade(this.comDiferenca().reduce((s, l) => s + Math.max(0, -this.diferenca(l)), 0)));
 
   constructor() {
     effect(() => {
@@ -99,7 +101,7 @@ export class Ajuste {
   }
 
   diferenca(l: Linha): number {
-    return l.contado === null ? 0 : Math.round((l.contado - l.produto.estoque_atual) * 1000) / 1000;
+    return l.contado === null ? 0 : arredondarQuantidade(l.contado - l.produto.estoque_atual);
   }
 
   adicionar(p: ProdutoLinha): void {

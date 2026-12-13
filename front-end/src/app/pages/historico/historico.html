@@ -60,7 +60,7 @@
             <table class="table">
               <thead><tr><th>Produto</th><th class="r">Qtd.</th><th class="r">Subtotal</th></tr></thead>
               <tbody>@for (i of v.itens; track i.produto_id) {
-                <tr><td><a [routerLink]="['/produtos', i.produto_id]">{{ i.produto_nome }}</a></td><td class="r">{{ i.quantidade }} {{ i.unidade_venda }}</td><td class="r">{{ reais(i.subtotal) }}</td></tr>
+                <tr><td><a [routerLink]="['/produtos', i.produto_id]">{{ i.produto_nome }}</a></td><td class="r">{{ textoDecimal(i.quantidade) }} {{ i.unidade_venda }}</td><td class="r">{{ reais(i.subtotal) }}</td></tr>
               }</tbody>
             </table>
           } @else {

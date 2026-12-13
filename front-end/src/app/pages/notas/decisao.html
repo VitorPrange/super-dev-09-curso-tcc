@@ -50,9 +50,9 @@
                 <div class="grow col g4">
                   <span class="strong">{{ i.cadastro?.nome ?? i.x_prod }}</span>
                   <span class="small mut">
-                    {{ i.q_com }} {{ i.u_com }} · custo {{ reais(i.custo_unitario * 100) }}
+                    {{ textoDecimal(i.q_com) }} {{ i.u_com }} · custo {{ reais(i.custo_unitario * 100) }}
                     @if (i.decisao === 'VINCULAR' && i.produto) {
-                      · vinculado a <span class="strong">{{ i.produto.nome }}</span> (fator {{ i.fator }})
+                      · vinculado a <span class="strong">{{ i.produto.nome }}</span> (fator {{ textoDecimal(i.fator) }})
                     } @else if (i.decisao === 'CADASTRAR') {
                       → sugerido <span class="acc">{{ reais(i.preco_proposto) }}</span>
                     }
@@ -109,7 +109,7 @@
                   <div class="grow col g4">
                     <span class="strong">{{ p.nome }}
                       @if (i.estado === 'REDUCAO') { <span class="badge red sm"><app-icon name="arrow-down" [size]="12" />Redução</span> }
-                      @if (i.margem_usada === 'INDIVIDUAL') { <span class="badge blu sm">Margem individual {{ i.margem_percentual }}%</span> }
+                      @if (i.margem_usada === 'INDIVIDUAL') { <span class="badge blu sm">Margem individual {{ textoDecimal(i.margem_percentual) }}%</span> }
                       @if (i.preco_manual) { <span class="badge blu sm">Preço manual</span> }
                       @if (i.reducao_confirmada) { <span class="badge sm">Redução confirmada</span> }
                     </span>
@@ -182,8 +182,8 @@
                     <tr [class.muted]="!i.estoque_entrar">
                       <td><input type="checkbox" [checked]="i.estoque_entrar" [attr.aria-label]="'Dar entrada em ' + i.x_prod" (change)="escolher(i, { estoque: { entrar: $any($event.target).checked } })" /></td>
                       <td>{{ i.produto?.nome ?? i.cadastro?.nome ?? i.x_prod }}</td>
-                      <td class="r">{{ i.q_com }} {{ i.u_com }}</td>
-                      <td class="r">{{ i.fator }}</td>
+                      <td class="r">{{ textoDecimal(i.q_com) }} {{ i.u_com }}</td>
+                      <td class="r">{{ textoDecimal(i.fator) }}</td>
                       <td>
                         @if (i.estoque_entrar) {
                           <label class="input qtd"><span class="sr-only">Quantidade</span><input mascara="quantidade" inputmode="decimal" [numero]="i.entrada ?? i.quantidade_estoque" (change)="quantidade(i, $any($event.target).value)" /></label>
@@ -277,9 +277,9 @@
       @let f = form();
       @if (pn.tipo === 'cadastrar') {
         @if (fatorDaNota()) {
-          <div class="alert" role="status"><app-icon name="info" /><span>A nota diz que cada {{ pn.item.u_com }} tem <strong>{{ pn.item.fator_nota }} unidades</strong>. Já preenchi o fator, a unidade de venda@if (pn.item.codigo_unidade) { e o código de barras da unidade avulsa}; confira antes de salvar.</span></div>
+          <div class="alert" role="status"><app-icon name="info" /><span>A nota diz que cada {{ pn.item.u_com }} tem <strong>{{ textoDecimal(pn.item.fator_nota) }} unidades</strong>. Já preenchi o fator, a unidade de venda@if (pn.item.codigo_unidade) { e o código de barras da unidade avulsa}; confira antes de salvar.</span></div>
         } @else if (embalagem(); as e) {
-          <div class="alert" role="status"><app-icon name="info" /><span>Pela embalagem <strong>{{ e.trecho }}</strong>: {{ e.fator }} unidades em cada {{ pn.item.u_com }}. Já preenchi o nome, o fator e a unidade de venda; confira antes de salvar.</span></div>
+          <div class="alert" role="status"><app-icon name="info" /><span>Pela embalagem <strong>{{ e.trecho }}</strong>: {{ textoDecimal(e.fator) }} unidades em cada {{ pn.item.u_com }}. Já preenchi o nome, o fator e a unidade de venda; confira antes de salvar.</span></div>
         }
         <div class="field"><label for="n2-nome">Nome de exibição *</label><div class="input"><input id="n2-nome" style="text-transform:uppercase" [value]="f.nome" (input)="campo('nome', $any($event.target).value)" /></div><span class="hint">Veio da nota: "{{ pn.item.x_prod }}"@if (trocasNome().length) {. Abreviações trocadas: {{ trocasNome().join(', ') }}. }</span></div>
         <div class="field" [class.err]="!f.categoria_id"><label for="n2-cat">Categoria *</label>
@@ -324,7 +324,7 @@
         @for (p of resultados.value()?.itens ?? []; track p.id) {
           <button type="button" class="option" [class.on]="escolhido() === p.id" [attr.aria-pressed]="escolhido() === p.id" (click)="escolhido.set(p.id)">
             <span class="radio" [class.on]="escolhido() === p.id"></span>
-            <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ nomeCategoria(p) }} · {{ reais(p.preco_venda) }} · {{ p.estoque_atual }} em estoque</span></span>
+            <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ nomeCategoria(p) }} · {{ reais(p.preco_venda) }} · {{ textoDecimal(p.estoque_atual) }} em estoque</span></span>
           </button>
         } @empty {
           @if (busca().trim().length >= 2 && !resultados.isLoading()) { <p class="mut">Nenhum produto encontrado.</p> }

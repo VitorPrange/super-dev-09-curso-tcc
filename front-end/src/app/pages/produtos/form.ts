@@ -28,6 +28,7 @@ export class ProdutoForm {
   private readonly estoque = inject(EstoqueService);
   private readonly router = inject(Router);
   protected readonly unidades = UNIDADES;
+  protected readonly textoDecimal = textoDecimal;
 
   readonly estado = input<string>();
   readonly id = input<string>();
