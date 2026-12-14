@@ -23,7 +23,7 @@ class Endereco:
 
 
 def _baixar(cep: str) -> bytes:
-    pedido = urllib.request.Request(f"https://viacep.com.br/ws/{cep}/json/", headers={"User-Agent": "PAM-Agro"})
+    pedido = urllib.request.Request(f"https://viacep.com.br/ws/{cep}/json/", headers={"User-Agent": "Pet-Agro"})
     with urllib.request.urlopen(pedido, timeout=8, context=contexto_tls()) as r:
         return r.read(100_000)
 

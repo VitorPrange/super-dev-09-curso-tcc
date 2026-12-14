@@ -75,7 +75,7 @@
               } @empty { <tr><td colspan="4" class="mut">Nenhum vínculo. O vínculo nasce quando você vincula ou cadastra este produto na revisão de uma nota.</td></tr> }
             </tbody>
           </table>
-          <p class="small mut">O vínculo faz o PAM reconhecer este produto nas próximas notas do fornecedor, mesmo com outro nome. Para mudar o fator, abra o fornecedor.</p>
+          <p class="small mut">O vínculo faz o Pet Agro reconhecer este produto nas próximas notas do fornecedor, mesmo com outro nome. Para mudar o fator, abra o fornecedor.</p>
         </div>
       }
       @default {
@@ -94,7 +94,7 @@
           </div>
           <div class="card">
             <h2>Regras de preço e venda</h2>
-            <div class="inner row sb"><div class="col g4"><span class="strong">Preço travado</span><span class="small mut">{{ p.preco_travado ? 'Travado: o PAM não sugere preço nas notas' : 'Não travado: recebe sugestão nas notas' }}</span></div><a class="small acc" routerLink="/configuracoes/precos/travados">Lista de travados</a></div>
+            <div class="inner row sb"><div class="col g4"><span class="strong">Preço travado</span><span class="small mut">{{ p.preco_travado ? 'Travado: o Pet Agro não sugere preço nas notas' : 'Não travado: recebe sugestão nas notas' }}</span></div><a class="small acc" routerLink="/configuracoes/precos/travados">Lista de travados</a></div>
             <div class="inner row sb"><div class="col g4"><span class="strong">Margem individual</span><span class="small mut">{{ p.margem_individual != null ? textoDecimal(p.margem_individual) + '%' : 'Usa a margem global (' + (textoDecimal(precos.value()?.margem_global) || '…') + '%)' }}</span></div><a class="small acc" routerLink="/configuracoes/precos/margens">Margens individuais</a></div>
             <div class="inner row sb"><div class="col g4"><span class="strong">Venda restrita</span><span class="small mut">{{ p.restrita ? 'Restrito' : 'Não restrito' }} · {{ p.restrita_marca === 'AUTO' ? 'automático' : 'marcado à mão' }}{{ p.restrita_motivo ? ' (' + p.restrita_motivo + ')' : '' }}</span></div><a class="small acc" routerLink="/configuracoes/restritas">Regras</a></div>
           </div>

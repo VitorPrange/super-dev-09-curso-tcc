@@ -1,6 +1,6 @@
-# PAM Agro — Handout para continuar em outro chat
+# Pet Agro — Handout para continuar em outro chat
 
-> Cole este arquivo no início do novo chat. Se puder, anexe também **PAM-Agro-mapa-de-telas.md** (v3, especificação completa de cada tela) e **PAM-Agro-sprints-detalhado.md** (o que vai em cada tela por sprint). Este handout resume os dois e traz as decisões tomadas.
+> Cole este arquivo no início do novo chat. Se puder, anexe também **Pet-Agro-mapa-de-telas.md** (v3, especificação completa de cada tela) e **Pet-Agro-sprints-detalhado.md** (o que vai em cada tela por sprint). Este handout resume os dois e traz as decisões tomadas.
 
 ---
 
@@ -16,15 +16,15 @@
 
 ## 2. O projeto
 
-- **Nome:** PAM Agro — slogan "Seu estoque, mais simples."
+- **Nome:** Pet Agro — slogan "Seu estoque, mais simples."
 - **O que é:** sistema interno, desktop, de controle de estoque e fluxo de caixa. O foco é a **análise automática de NF-e recebidas por XML**, da forma mais amigável possível.
-- **Objetivo principal: não depender de ninguém para ter os XMLs.** Com o certificado digital da loja, o PAM busca as notas sozinho na SEFAZ (distribuição DF-e), dá a ciência e manda a manifestação assinados com o certificado. Pedir o XML ao fornecedor ou ao contador e usar "Importar XML" fica só como reserva e para testes.
+- **Objetivo principal: não depender de ninguém para ter os XMLs.** Com o certificado digital da loja, o Pet Agro busca as notas sozinho na SEFAZ (distribuição DF-e), dá a ciência e manda a manifestação assinados com o certificado. Pedir o XML ao fornecedor ou ao contador e usar "Importar XML" fica só como reserva e para testes.
 - **Fase atual (dez/2026):** versão para um teste rápido com a usuária, ver se ela gosta. O certificado de verdade ainda não foi instalado; a SEFAZ fica só em homologação até conversar com o contador.
 - **Para quem:** minha mãe (usuária única), dona de uma loja de produtos agropecuários e pet. Hoje ela cadastra itens e ajusta preços à mão, a caneta em cima do valor impresso na nota.
 - **Público não alvo:** clientes (o sistema é interno).
 - **TCC dividido em dois:**
   - **TCC 1 = front-end**, em **Angular (obrigatório)**, só telas estáticas, sem funcionalidade.
-  - **TCC 2 = back-end**, em **Python: FastAPI + SQLAlchemy + Alembic**, com MySQL (sem Supabase). Plano em `PAM-Agro-sprints-backend.md`.
+  - **TCC 2 = back-end**, em **Python: FastAPI + SQLAlchemy + Alembic**, com MySQL (sem Supabase). Plano em `Pet-Agro-sprints-backend.md`.
 - **Apresentação de progresso toda sexta-feira. Prazo do front: 18/12/2026.**
 - A loja já tem **certificado digital** (arquivo, provavelmente .pfx).
 - Figma com 4 telas prontas: Início, Notificações, Entenda os itens da nota, Você decide o que vai mudar. O arquivo fica na conta do Prange e não é acessível pelo conector; as telas foram passadas em PDF ou print.
@@ -84,7 +84,7 @@
 13. **Ciência da nota:** opção em Configurações, manual (recomendada) ou automática, com as implicações explicadas na tela.
 14. Somente **desktop**, **1 usuário**.
 
-### Fechadas no TCC 2 (ver `PAM-Agro-duvidas-tcc2.md`)
+### Fechadas no TCC 2 (ver `Pet-Agro-duvidas-tcc2.md`)
 - **D14 (detalhe):** com "Mostrar itens de venda restrita" desligada, (a) os itens restritos não aparecem na nota, mas ao confirmar são cadastrados, recebem preço e entram no estoque (dúvida 21); (b) o leitor da venda rápida trata o código de um item restrito como "não cadastrado"; com a opção ligada, vende normalmente (dúvida 43).
 - **D15 (detalhe):** não há desconto na venda (dúvida 44).
 - Arredondamento: vem ligado; ,50 → ,90 mantido (dúvida 27).
@@ -179,6 +179,6 @@ Estático = dados fixos no HTML. Botões e links só navegam. Modais e estados s
 
 ## 8. Outros entregáveis já feitos
 
-- **Mapa de telas v3** (`PAM-Agro-mapa-de-telas.md`): cerca de 30 telas com objetivo, conteúdo, ações, estados e regras; modelo de dados para o front; decisões; itens não verificados.
-- **Sprints:** resumido e detalhado (`PAM-Agro-sprints-resumido.md`, `PAM-Agro-sprints-detalhado.md`).
+- **Mapa de telas v3** (`Pet-Agro-mapa-de-telas.md`): cerca de 30 telas com objetivo, conteúdo, ações, estados e regras; modelo de dados para o front; decisões; itens não verificados.
+- **Sprints:** resumido e detalhado (`Pet-Agro-sprints-resumido.md`, `Pet-Agro-sprints-detalhado.md`).
 - **Ficha de projeto** (atividade de aula: nome, objetivo, escopo, prazos e marcos, orçamento, critérios de qualidade) feita como doc. O orçamento de desembolso estimado foi de R$ 484: leitor de código de barras ~R$ 300 (modelos USB de ~R$ 155 a R$ 640), domínio .com.br R$ 40/ano no Registro.br, impressão R$ 100, reserva de 10%.

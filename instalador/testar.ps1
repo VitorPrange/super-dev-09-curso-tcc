@@ -2,7 +2,7 @@
 # Só no GitHub Actions (instala serviço e programa no computador). Rode depois do empacotar.ps1.
 param([Parameter(Mandatory)][string]$Versao)
 $ErrorActionPreference = "Stop"
-if (-not $env:GITHUB_ACTIONS) { throw "Este script instala e desinstala o PAM no computador: só roda no GitHub Actions." }
+if (-not $env:GITHUB_ACTIONS) { throw "Este script instala e desinstala o Pet Agro no computador: só roda no GitHub Actions." }
 $app = "$env:ProgramFiles\PAM Agro"
 $dados = "$env:ProgramData\PAM Agro"
 $interno = "$PSScriptRoot\trabalho\programa\_internal"
@@ -32,7 +32,7 @@ function Confirmar($condicao, $texto) {
 }
 function Codigo($veio, $esperado, $texto) { Confirmar ($veio -eq $esperado) "$texto (código $veio)" }
 function Rodar($arquivo, $argumentos) {
-    # Sem -Wait: ele espera também os programas abertos pelo instalador, e o PAM fica ligado.
+    # Sem -Wait: ele espera também os programas abertos pelo instalador, e o Pet Agro fica ligado.
     $p = Start-Process $arquivo -ArgumentList $argumentos -PassThru
     $null = $p.Handle  # sem isto o PowerShell perde o código de saída
     if (-not $p.WaitForExit(600000)) { throw "FALHOU: $(Split-Path $arquivo -Leaf) não terminou em 10 minutos" }
@@ -79,7 +79,7 @@ Passo "Instalar com a porta 3307 ocupada por outro programa"
 $outro = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), 3307
 $outro.Start()
 Codigo (Instalar $Versao) 0 "instalador terminou bem"
-Confirmar (Esperar-Pam $Versao) "PAM no ar"
+Confirmar (Esperar-Pam $Versao) "Pet Agro no ar"
 $outro.Stop()
 $servico = Get-CimInstance Win32_Service -Filter "Name='PAMAgroMySQL'"
 Confirmar ($servico.State -eq "Running" -and $servico.StartMode -eq "Auto") "banco é um serviço que liga com o Windows"
@@ -87,7 +87,7 @@ $ids = @((Get-Process PAMAgro, mysqld).Id)
 $abertas = Get-NetTCPConnection -State Listen | Where-Object { $ids -contains $_.OwningProcess -and $_.LocalAddress -notin "127.0.0.1", "::1" -and $_.LocalPort -notin 3316 }
 $abertas = $abertas | Where-Object { (Get-Process -Id $_.OwningProcess).Path -like "$app*" }
 Confirmar (-not $abertas) "nada aberto para a rede"
-Confirmar (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\PAM Agro.lnk") "liga ao entrar no Windows"
+Confirmar (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\Pet Agro.lnk") "liga ao entrar no Windows"
 $r = Invoke-WebRequest "$((Url).Replace('/api', '/inicio'))" -UseBasicParsing -Headers @{ Accept = "text/html" }
 Confirmar ($r.Content -match "app-root") "a tela abre"
 Invoke-RestMethod "$(Url)/auth/cadastro" -Method Post -ContentType "application/json" -Body ($conta | ConvertTo-Json) | Out-Null

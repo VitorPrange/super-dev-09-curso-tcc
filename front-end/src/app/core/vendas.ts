@@ -21,7 +21,7 @@ export const NOME_FORMA: Record<FormaPagamento, string> = {
 /** D15: formas aceitas na venda rápida. */
 export const FORMAS_VENDA: FormaPagamento[] = ['DINHEIRO', 'PIX', 'DEBITO', 'CREDITO', 'OUTRO'];
 
-/** C4: tipo de nota marcado na venda. O PAM ainda não emite a nota na SEFAZ. */
+/** C4: tipo de nota marcado na venda. O Pet Agro ainda não emite a nota na SEFAZ. */
 export type DocumentoVenda = 'NFCE' | 'NFE';
 
 export const NOME_DOCUMENTO: Record<DocumentoVenda, string> = { NFCE: 'NFC-e', NFE: 'NF-e' };

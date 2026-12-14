@@ -1,4 +1,4 @@
-﻿# Gera o instalador do PAM Agro:   .\instalador\empacotar.ps1 -Versao 1.0.0
+﻿# Gera o instalador do Pet Agro:   .\instalador\empacotar.ps1 -Versao 1.0.0
 # Roda igual aqui e no GitHub Actions. Precisa de Python 3.12, Node 22+ e Inno Setup 6.
 #   -MySql <pasta>      usa um MySQL 8.4 já instalado, em vez de baixar
 #   -SemInstalador      para antes do Inno Setup (só os programas, em trabalho\programa)

@@ -10,7 +10,7 @@ import { Steps } from '../../shared/steps';
 
 /**
  * N3 — Etapa 4 · Atualizar etiquetas. Só um lembrete: lista os produtos cujo preço mudou (ou que entraram novos)
- * para trocar a etiqueta de preço na prateleira, e marca "trocada". O PAM não imprime etiquetas.
+ * para trocar a etiqueta de preço na prateleira, e marca "trocada". O Pet Agro não imprime etiquetas.
  * `estado` 'sucesso' = acabou de aplicar (Dec-9).
  */
 @Component({

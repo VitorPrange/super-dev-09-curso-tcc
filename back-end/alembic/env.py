@@ -9,7 +9,7 @@ from app.database import Base
 
 config = context.config
 
-# No PAM instalado, quem cuida do log é o programa (fileConfig desligaria o dele).
+# No Pet Agro instalado, quem cuida do log é o programa (fileConfig desligaria o dele).
 if config.config_file_name is not None and not config.attributes.get("manter_log"):
     fileConfig(config.config_file_name)
 

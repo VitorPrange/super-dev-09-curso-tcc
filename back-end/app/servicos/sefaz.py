@@ -334,7 +334,7 @@ def marcar_cancelada(db: Session, nota: Nota, usuario: Usuario | None) -> bool:
 
 
 def _cancelamento(db: Session, conteudo: bytes, usuario: Usuario | None) -> bool:
-    """resEvento / procEventoNFe de cancelamento (110111) de uma nota que já está no PAM."""
+    """resEvento / procEventoNFe de cancelamento (110111) de uma nota que já está no Pet Agro."""
     try:
         doc = etree.fromstring(conteudo, etree.XMLParser(resolve_entities=False, no_network=True))
     except etree.XMLSyntaxError:
@@ -587,7 +587,7 @@ def _desfazer_na_nota(db: Session, evento: EventoNota) -> None:
 
 def enviar_evento(db: Session, evento: EventoNota) -> None:
     """Assina e manda um evento PENDENTE_ENVIO. Sem certificado ou sem conexão, continua pendente
-    (o PAM tenta de novo na busca automática ou no botão "Enviar agora"). Não dá commit."""
+    (o Pet Agro tenta de novo na busca automática ou no botão "Enviar agora"). Não dá commit."""
     if evento.situacao is not SituacaoEvento.PENDENTE_ENVIO or not evento.xml_enviado:
         return
     if not tem_certificado():
@@ -600,7 +600,7 @@ def enviar_evento(db: Session, evento: EventoNota) -> None:
         resposta = _postar(URL_EVENTO[e.ambiente], envelope_evento(corpo), f"{NS_WSDL_EVENTO}/nfeRecepcaoEvento")
         situacao, cstat, motivo, protocolo = ler_retorno_evento(resposta)
     except ErroSefaz as erro:
-        evento.motivo = f"Não enviado ainda ({erro}). O PAM tenta de novo sozinho."[:255]
+        evento.motivo = f"Não enviado ainda ({erro}). O Pet Agro tenta de novo sozinho."[:255]
         return
     evento.situacao = situacao
     evento.cstat = cstat[:4]

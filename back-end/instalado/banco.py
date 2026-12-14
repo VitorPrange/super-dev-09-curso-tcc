@@ -1,4 +1,4 @@
-"""O MySQL que vem com o PAM: criar, ligar, consertar e migrar.
+"""O MySQL que vem com o Pet Agro: criar, ligar, consertar e migrar.
 
 `preparar` roda na instalação, em toda atualização e no "consertar". Cada passo olha o que já existe antes de agir, então
 pode ser interrompido e repetido. Regra principal: nunca criar um banco vazio por cima de uma pasta que já tem dados."""
@@ -107,8 +107,8 @@ class Servico:
                 break
             time.sleep(2)  # o antigo ainda está "marcado para exclusão"
         else:
-            raise ErroPam("O Windows não deixou registrar o banco do PAM. Reinicie o computador e instale de novo.")
-        rodar("sc.exe", "description", SERVICO, "Banco de dados do PAM Agro. Sem ele, o PAM não abre.")
+            raise ErroPam("O Windows não deixou registrar o banco do Pet Agro. Reinicie o computador e instale de novo.")
+        rodar("sc.exe", "description", SERVICO, "Banco de dados do Pet Agro. Sem ele, o Pet Agro não abre.")
         # Caiu: o Windows liga de novo sozinho.
         rodar("sc.exe", "failure", SERVICO, "reset=", "86400", "actions=", "restart/5000/restart/30000/restart/60000")
 
@@ -124,7 +124,7 @@ class Servico:
         limite = time.monotonic() + 120  # desligar direito evita a recuperação na volta
         while self._estado() not in (0, 1):
             if time.monotonic() > limite:
-                raise ErroPam("O banco do PAM não desligou. Reinicie o computador e tente de novo.")
+                raise ErroPam("O banco do Pet Agro não desligou. Reinicie o computador e tente de novo.")
             time.sleep(0.5)
 
     def remover(self) -> None:
@@ -148,20 +148,20 @@ def porta_configurada() -> int | None:
 
 def conferir_programa() -> None:
     if not (str(PASTA) + str(mysql())).isascii():  # só se alguém mudou o ProgramData de lugar
-        raise ErroPam(f"O banco do PAM não funciona em pasta com acento no nome ({PASTA}).")
+        raise ErroPam(f"O banco do Pet Agro não funciona em pasta com acento no nome ({PASTA}).")
     faltando = [n for n in NECESSARIOS if not (mysql() / n).exists()]
     if faltando:
         raise ErroPam(
-            f"Falta um arquivo do PAM ({faltando[0]}). O antivírus pode ter apagado: libere a pasta {PASTA_EXE} nele e "
+            f"Falta um arquivo do Pet Agro ({faltando[0]}). O antivírus pode ter apagado: libere a pasta {PASTA_EXE} nele e "
             "instale de novo."
         )
     try:
         r = rodar(mysql() / "bin" / "mysqld.exe", "--no-defaults", "--version")
     except OSError as e:
-        raise ErroPam("O Windows bloqueou o banco do PAM. Veja o antivírus e instale de novo.") from e
+        raise ErroPam("O Windows bloqueou o banco do Pet Agro. Veja o antivírus e instale de novo.") from e
     if r.returncode:
         raise ErroPam(
-            "O banco do PAM não abre neste Windows. Instale as atualizações do Windows, reinicie e tente de novo. "
+            "O banco do Pet Agro não abre neste Windows. Instale as atualizações do Windows, reinicie e tente de novo. "
             f"(código {r.returncode & 0xFFFFFFFF:#x})"
         )
 
@@ -172,7 +172,7 @@ def _escrever_ini(porta: int, dados: Path | None = None, arquivo: Path | None = 
     def p(c: Path) -> str:
         return str(c).replace("\\", "/")
 
-    gravar(arquivo, f"""# Gerado pelo PAM Agro a cada instalação. Não edite: a mudança se perde.
+    gravar(arquivo, f"""# Gerado pelo Pet Agro a cada instalação. Não edite: a mudança se perde.
 [mysqld]
 basedir="{p(mysql())}"
 datadir="{p(dados)}"
@@ -202,7 +202,7 @@ def _criar_pasta_de_dados() -> bool:
     if DADOS.exists():
         if not (DADOS / "mysql.ibd").exists():
             raise ErroPam(
-                f"A pasta {DADOS} existe, mas está sem arquivos do banco. Para não arriscar os dados da loja, o PAM não "
+                f"A pasta {DADOS} existe, mas está sem arquivos do banco. Para não arriscar os dados da loja, o Pet Agro não "
                 "mexeu nela. Chame o suporte."
             )
         return False
@@ -214,7 +214,7 @@ def _criar_pasta_de_dados() -> bool:
     r = rodar(mysql() / "bin" / "mysqld.exe", f"--defaults-file={ini}", "--initialize-insecure", limite=900)
     ini.unlink(missing_ok=True)
     if r.returncode or not (provisoria / "mysql.ibd").exists():
-        raise ErroPam("Não consegui criar o banco do PAM. Veja se há espaço no disco e instale de novo.")
+        raise ErroPam("Não consegui criar o banco do Pet Agro. Veja se há espaço no disco e instale de novo.")
     for _ in range(20):  # o antivírus pode segurar um arquivo recém-criado
         try:
             provisoria.rename(DADOS)
@@ -235,7 +235,7 @@ def esperar_banco(porta: int, segundos: float = 300) -> None:
             if e.args[0] not in (2003, 2013, 1053):  # recusou o usuário: está no ar
                 return
         if time.monotonic() > limite:
-            raise ErroPam(f"O banco do PAM não ligou. Detalhes em {PASTA_LOGS / 'mysql.log'}.")
+            raise ErroPam(f"O banco do Pet Agro não ligou. Detalhes em {PASTA_LOGS / 'mysql.log'}.")
         time.sleep(0.5)
 
 
@@ -337,7 +337,7 @@ def _alembic():
 
 
 def situacao_das_tabelas() -> str:
-    """"vazio", "em dia", "atrasado" (faltam migrações) ou "mais novo" (dados de uma versão mais nova do PAM)."""
+    """"vazio", "em dia", "atrasado" (faltam migrações) ou "mais novo" (dados de uma versão mais nova do Pet Agro)."""
     from alembic.script import ScriptDirectory
     from sqlalchemy.engine import make_url
 
@@ -348,7 +348,7 @@ def situacao_das_tabelas() -> str:
         if not c.execute("SHOW TABLES"):
             return "vazio"
         if not c.execute("SHOW TABLES LIKE 'alembic_version'") or not c.execute("SELECT version_num FROM alembic_version"):
-            raise ErroPam("O banco do PAM está incompleto. Restaure um backup pelo PAM Agro - Suporte.")
+            raise ErroPam("O banco do Pet Agro está incompleto. Restaure um backup pelo Pet Agro - Suporte.")
         atual = str(c.fetchone()[0])
     scripts = ScriptDirectory.from_config(_alembic())
     if atual in scripts.get_heads():
@@ -357,13 +357,13 @@ def situacao_das_tabelas() -> str:
 
 
 DADOS_MAIS_NOVOS = (
-    "Os dados desta loja são de uma versão mais nova do PAM. Instale a versão mais nova, ou restaure um backup antigo "
-    "pelo PAM Agro - Suporte."
+    "Os dados desta loja são de uma versão mais nova do Pet Agro. Instale a versão mais nova, ou restaure um backup antigo "
+    "pelo Pet Agro - Suporte."
 )
 
 
 class DadosMaisNovos(ErroPam):
-    """Versão antiga do PAM sobre dados de uma mais nova."""
+    """Versão antiga do Pet Agro sobre dados de uma mais nova."""
 
 
 def migrar() -> None:
@@ -399,7 +399,7 @@ def migrar() -> None:
 
 
 def preparar(motor: Motor, *, proteger: bool = True) -> None:
-    """Deixa tudo pronto para o PAM abrir. Quem chama já tem a Trava."""
+    """Deixa tudo pronto para o Pet Agro abrir. Quem chama já tem a Trava."""
     conferir_programa()
     PASTA.mkdir(parents=True, exist_ok=True)
     PASTA_LOGS.mkdir(parents=True, exist_ok=True)
@@ -426,7 +426,7 @@ def diagnostico() -> list[str]:
     from app.caminhos import VERSAO
 
     livre = shutil.disk_usage(PASTA_DADOS).free // 1024**3
-    linhas = [f"Versão do PAM: {VERSAO}", f"Dados: {PASTA_DADOS}", f"Espaço livre: {livre} GB"]
+    linhas = [f"Versão do Pet Agro: {VERSAO}", f"Dados: {PASTA_DADOS}", f"Espaço livre: {livre} GB"]
     linhas.append(f"Serviço do banco: {'ligado' if Servico().ligado() else 'DESLIGADO'}")
     linhas.append(f"Configuração (.env): {'ok' if ENV.exists() else 'FALTANDO'}")
     if not ENV.exists():

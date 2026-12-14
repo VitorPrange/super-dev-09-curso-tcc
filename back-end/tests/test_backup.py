@@ -66,7 +66,7 @@ def test_backup_cortado_nao_mexe_no_banco(banco: Engine):
     with pytest.raises(backup.ErroBackup, match="incompleto"):
         backup.restaurar(cortado, URL)
     cortado.write_bytes(gzip.compress(b"CREATE TABLE outro (id INT);\n-- Dump completed\n"))
-    with pytest.raises(backup.ErroBackup, match="não é um backup do PAM"):
+    with pytest.raises(backup.ErroBackup, match="não é um backup do Pet Agro"):
         backup.restaurar(cortado, URL)
     assert _nome(banco) == "BKP ATUAL"
 

@@ -62,6 +62,6 @@ describe('SistemaService', () => {
       http.match('/api/health').forEach((r) => r.error(new ProgressEvent('error')));
       vi.advanceTimersByTime(2000);
     }
-    expect(servico.andamento()).toContain('abra o PAM pelo ícone');
+    expect(servico.andamento()).toContain('abra o Pet Agro pelo ícone');
   });
 });

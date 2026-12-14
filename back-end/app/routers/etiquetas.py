@@ -2,7 +2,7 @@
 da nota (N4: itens e decisões, estoque, linha do tempo).
 
 N3 é só um lembrete: a lista dos produtos cujo preço mudou (ou que entraram novos), para trocar a etiqueta de
-preço na prateleira, com "já troquei" em cada um. O PAM não imprime etiquetas."""
+preço na prateleira, com "já troquei" em cada um. O Pet Agro não imprime etiquetas."""
 
 from datetime import datetime
 from typing import Any

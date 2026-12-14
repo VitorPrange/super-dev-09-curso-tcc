@@ -1,4 +1,4 @@
-# PAM Agro — Diagrama do banco (DER)
+# Pet Agro — Diagrama do banco (DER)
 
 Feito a partir dos modelos do SQLAlchemy em `back-end/app/models/` (24 migrações Alembic em `back-end/alembic/versions`). O GitHub e o VS Code (com extensão de Mermaid) desenham os diagramas abaixo.
 

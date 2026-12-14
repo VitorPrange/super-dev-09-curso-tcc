@@ -1,4 +1,4 @@
-# Gera o instalador do PAM Agro.
+# Gera o instalador do Pet Agro.
 #   Tag vX.Y.Z               testa, gera e publica: as lojas recebem o aviso de atualização.
 #   Branch do instalador     testa e gera, sem publicar (o .exe fica em "Artifacts").
 name: Instalador
@@ -73,10 +73,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        # versao.json é o que o PAM da loja consulta para saber da versão nova e conferir o download.
+        # versao.json é o que o Pet Agro da loja consulta para saber da versão nova e conferir o download.
         run: |
           arquivo="Instalar-PAM-Agro-${TAG#v}.exe"
           jq -n --arg v "${TAG#v}" --argjson t "$(stat -c %s "$arquivo")" --arg s "$(sha256sum "$arquivo" | cut -d' ' -f1)" \
             '{versao: $v, tamanho: $t, sha256: $s, novidades: ""}' > versao.json
           cat versao.json
-          gh release create "$TAG" "$arquivo" versao.json --verify-tag --title "PAM Agro ${TAG#v}" --generate-notes
+          gh release create "$TAG" "$arquivo" versao.json --verify-tag --title "Pet Agro ${TAG#v}" --generate-notes

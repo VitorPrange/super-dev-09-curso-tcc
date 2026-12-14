@@ -1,4 +1,4 @@
-"""Versão nova do PAM pelo GitHub: procura, baixa, confere e abre o instalador.
+"""Versão nova do Pet Agro pelo GitHub: procura, baixa, confere e abre o instalador.
 
 A loja só recebe o que foi publicado como Release (não cada commit). Nada é instalado sem um clique e sem a permissão
 do Windows; se qualquer passo falhar, a versão atual continua funcionando."""
@@ -79,7 +79,7 @@ def contexto_tls() -> ssl.SSLContext:
 
 
 def _abrir(url: str, aceitar: str):
-    pedido = urllib.request.Request(url, headers={"User-Agent": "PAM-Agro", "Accept": aceitar})
+    pedido = urllib.request.Request(url, headers={"User-Agent": "Pet-Agro", "Accept": aceitar})
     return urllib.request.urlopen(pedido, timeout=30, context=contexto_tls())
 
 
@@ -170,7 +170,7 @@ def iniciar() -> None:
         if estado.fase != "parado":
             raise ErroAtualizacao("A atualização já está em andamento.")
         if estado.disponivel is None:
-            raise ErroAtualizacao("O PAM já está na versão mais nova.")
+            raise ErroAtualizacao("O Pet Agro já está na versão mais nova.")
         versao = estado.disponivel
         estado.fase, estado.progresso, estado.erro = "baixando", 0, None
     threading.Thread(target=_atualizar, args=(versao,), name="atualizacao", daemon=True).start()
@@ -184,12 +184,12 @@ def _atualizar(versao: Versao) -> None:
         codigo = _instalar(instalador)
         # Se deu certo, o instalador desligou este servidor e nunca chegamos aqui.
         log.error("O instalador terminou com código %s sem atualizar", codigo)
-        estado.erro = "A atualização não foi feita. O PAM continua na versão atual."
+        estado.erro = "A atualização não foi feita. O Pet Agro continua na versão atual."
     except ErroAtualizacao as e:
         estado.erro = str(e)
     except Exception:  # noqa: BLE001 — a tela não pode ficar presa em "baixando"
         log.exception("Atualização falhou")
-        estado.erro = "A atualização falhou. O PAM continua na versão atual."
+        estado.erro = "A atualização falhou. O Pet Agro continua na versão atual."
     finally:
         estado.fase = "parado"
 

@@ -1,7 +1,7 @@
 """Aprende as abreviações dos nomes das notas com as correções da pessoa.
 
 Exemplo: a nota traz "WHI SACHE AD ATUM 20X85G" e a pessoa cadastra como "WHISKAS SACHE ADULTO ATUM".
-Comparando os dois nomes, o PAM guarda WHI → WHISKAS e AD → ADULTO. No próximo produto novo com esses
+Comparando os dois nomes, o Pet Agro guarda WHI → WHISKAS e AD → ADULTO. No próximo produto novo com esses
 pedaços ("WHI SACHE AD SALMAO"), o cadastro rápido já sugere "WHISKAS SACHE ADULTO SALMAO".
 
 Regra para virar abreviação (para não aprender bobagem):

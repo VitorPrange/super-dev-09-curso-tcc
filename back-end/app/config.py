@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     smtp_porta: int = 587
     smtp_usuario: str = ""
     smtp_senha: str = ""
-    smtp_remetente: str = ""  # ex.: "PAM Agro <loja@exemplo.com>"; vazio = smtp_usuario
+    smtp_remetente: str = ""  # ex.: "Pet Agro <loja@exemplo.com>"; vazio = smtp_usuario
     smtp_ssl: bool = False  # True = SSL direto (porta 465); False = STARTTLS (porta 587)
 
     @classmethod
@@ -45,7 +45,7 @@ class Settings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        # Na loja só vale o .env do PAM: um DATABASE_URL de outro programa do computador não pode trocar o banco.
+        # Na loja só vale o .env do Pet Agro: um DATABASE_URL de outro programa do computador não pode trocar o banco.
         if INSTALADO:
             return init_settings, dotenv_settings
         return init_settings, env_settings, dotenv_settings, file_secret_settings

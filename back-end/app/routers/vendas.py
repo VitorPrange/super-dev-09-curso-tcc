@@ -58,7 +58,7 @@ def por_codigo(codigo: str, db: DbSession) -> ProdutoLido:
     if qtd is None:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"{p.nome}: a etiqueta marca {reais(etiqueta.total)}, e não bate com o preço no PAM "
+            f"{p.nome}: a etiqueta marca {reais(etiqueta.total)}, e não bate com o preço no Pet Agro "
             f"({reais(p.preco_venda)} / {p.unidade_venda}). Confira o preço na balança ou venda pelo nome",
         )
     return ProdutoLido(**linha(p).model_dump(), quantidade=qtd)

@@ -1,4 +1,4 @@
-﻿# Prepara o PAM Agro numa máquina nova, depois do "git clone". Rode UMA vez, na pasta do projeto:
+﻿# Prepara o Pet Agro numa máquina nova, depois do "git clone". Rode UMA vez, na pasta do projeto:
 #   .\instalar-pam.ps1
 # Precisa ter instalado antes: Python 3.12+, Node 22+ e MySQL 8 (rodando, com a senha do root em mãos).
 # Pode rodar de novo sem estragar nada: o que já está pronto é pulado.
@@ -47,7 +47,7 @@ if (Test-Path $env_) {
     }
     $seguro = Read-Host "Senha do usuário root do MySQL" -AsSecureString
     $root = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro))
-    # Senha nova e aleatória para o usuário do PAM (fica só no .env).
+    # Senha nova e aleatória para o usuário do Pet Agro (fica só no .env).
     $letras = [char[]]"abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     $senhaBanco = -join (1..24 | ForEach-Object { $letras | Get-Random })
     $sql = (Get-Content (Join-Path $back "criar-bancos.sql") -Raw).Replace("TROQUE_A_SENHA", $senhaBanco)
@@ -84,5 +84,5 @@ try {
 } finally { Pop-Location }
 
 Write-Host ""
-Write-Host "Pronto! Para abrir o PAM: .\iniciar-pam.ps1" -ForegroundColor Green
+Write-Host "Pronto! Para abrir o Pet Agro: .\iniciar-pam.ps1" -ForegroundColor Green
 Write-Host "Depois, em http://localhost:4200, clique em 'Criar conta'."

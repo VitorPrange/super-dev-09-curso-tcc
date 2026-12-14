@@ -130,9 +130,9 @@ def esqueci_senha(dados: PedidoLink, db: DbSession, request: Request) -> Mensage
 
     link = f"{get_settings().front_url.rstrip('/')}/redefinir-senha?token={token}"
     email.enviar(
-        usuario.email, "PAM Agro — criar uma senha nova",
+        usuario.email, "Pet Agro — criar uma senha nova",
         f"Olá, {usuario.nome or usuario.usuario}.\n\n"
-        f"Alguém (provavelmente você) pediu para trocar a senha do PAM Agro. Para criar uma senha nova, abra:\n\n{link}\n\n"
+        f"Alguém (provavelmente você) pediu para trocar a senha do Pet Agro. Para criar uma senha nova, abra:\n\n{link}\n\n"
         "O link vale por 1 hora e só pode ser usado uma vez. Se não foi você, ignore este e-mail: a senha atual continua valendo.\n",
     )
     return Mensagem(mensagem=RESPOSTA_PEDIDO)

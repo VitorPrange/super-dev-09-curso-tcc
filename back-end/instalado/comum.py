@@ -52,7 +52,7 @@ def mensagem(texto: str, *, pergunta: bool = False) -> bool:
         return False
     MB_YESNO, MB_ICONWARNING, MB_SETFOREGROUND, IDYES = 0x4, 0x30, 0x10000, 6
     estilo = MB_ICONWARNING | MB_SETFOREGROUND | (MB_YESNO if pergunta else 0)
-    return ctypes.windll.user32.MessageBoxW(None, texto, "PAM Agro", estilo) == IDYES
+    return ctypes.windll.user32.MessageBoxW(None, texto, "Pet Agro", estilo) == IDYES
 
 
 class Trava:
@@ -128,7 +128,7 @@ def ler_porta() -> int:
 
 
 def pam_no_ar(porta: int | None = None) -> bool:
-    """O PAM responde? Outro programa na mesma porta não conta."""
+    """O Pet Agro responde? Outro programa na mesma porta não conta."""
     try:
         abridor = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # nunca pelo proxy da rede
         with abridor.open(f"http://127.0.0.1:{porta or ler_porta()}/api/health", timeout=3) as r:

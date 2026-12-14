@@ -1,7 +1,7 @@
-"""PAMAgro-Suporte.exe: para o instalador e para quem cuida do PAM. Sem argumentos, mostra um menu.
+"""PAMAgro-Suporte.exe: para o instalador e para quem cuida do Pet Agro. Sem argumentos, mostra um menu.
 
     preparar            cria, conserta e migra o banco (administrador)
-    parar               desliga o PAM; com --banco, desliga também o banco (administrador)
+    parar               desliga o Pet Agro; com --banco, desliga também o banco (administrador)
     remover-servico     tira o serviço do banco; os dados ficam (administrador)
     backup              faz um backup agora
     restaurar [arquivo] troca os dados pelos de um backup
@@ -42,7 +42,7 @@ def _com_trava() -> Trava:
     parar_servidor()
     trava = Trava()
     if not trava.esperar(60):
-        raise ErroPam("O PAM está ocupado com outra tarefa. Espere um minuto e tente de novo.")
+        raise ErroPam("O Pet Agro está ocupado com outra tarefa. Espere um minuto e tente de novo.")
     return trava
 
 
@@ -66,7 +66,7 @@ def preparar() -> None:
             motivo = str(e) if type(e).__name__.startswith("Erro") else f"Erro inesperado ({type(e).__name__})."
             _resultado(False, f"A versão {VERSAO} não foi instalada, e os dados não mudaram. {motivo}")
             raise
-        _resultado(True, f"O PAM está na versão {VERSAO}.")
+        _resultado(True, f"O Pet Agro está na versão {VERSAO}.")
         # Diz ao próximo instalador que esta versão funciona e pode servir de volta se a nova falhar.
         (comum.PASTA_EXE / "completo.txt").write_text(VERSAO, encoding="utf-8")
 
@@ -94,7 +94,7 @@ def restaurar(arquivo: str | None = None) -> None:
     backup.conferir(escolhido)
     if "--sim" not in sys.argv:
         print(f"\nOs dados atuais serão trocados pelos de {escolhido.name}.")
-        print("O que foi lançado depois desse backup some da tela. Antes, o PAM guarda uma cópia do estado atual.")
+        print("O que foi lançado depois desse backup some da tela. Antes, o Pet Agro guarda uma cópia do estado atual.")
         if input('Digite RESTAURAR para continuar: ').strip() != "RESTAURAR":
             print("Nada foi alterado.")
             return
@@ -112,7 +112,7 @@ def restaurar(arquivo: str | None = None) -> None:
                 return
             seguranca = backup.restaurar(escolhido, sem_seguranca=True)
         banco.migrar()  # o backup pode ser de uma versão anterior
-    print("Pronto. Abra o PAM pelo ícone.")
+    print("Pronto. Abra o Pet Agro pelo ícone.")
     if seguranca:
         print(f"O estado de antes ficou em {seguranca.name}.")
 
@@ -133,7 +133,7 @@ def situacao() -> None:
     for linha in banco.diagnostico():
         print(f"  {linha}")
     porta = comum.ler_porta()
-    print(f"  PAM: {'no ar' if comum.pam_no_ar(porta) else 'DESLIGADO'} (http://127.0.0.1:{porta})")
+    print(f"  Pet Agro: {'no ar' if comum.pam_no_ar(porta) else 'DESLIGADO'} (http://127.0.0.1:{porta})")
 
 
 def consertar() -> None:
@@ -144,7 +144,7 @@ def consertar() -> None:
 
         if executar_como_administrador(comum.PASTA_EXE / "PAMAgro-Suporte.exe", "preparar"):
             raise ErroPam(f"Não deu para consertar. Detalhes em {comum.PASTA_LOGS / 'suporte.log'}.")
-    print("Pronto. Abra o PAM pelo ícone.")
+    print("Pronto. Abra o Pet Agro pelo ícone.")
 
 
 def abrir_pasta() -> None:
@@ -157,7 +157,7 @@ def abrir_pasta() -> None:
 MENU = [
     ("Ver se está tudo certo", situacao), ("Trocar a senha de uma conta", trocar_senha),
     ("Fazer backup agora", fazer_backup), ("Abrir a pasta de backups", abrir_pasta),
-    ("Restaurar um backup", restaurar), ("Consertar o PAM", consertar),
+    ("Restaurar um backup", restaurar), ("Consertar o Pet Agro", consertar),
 ]
 
 

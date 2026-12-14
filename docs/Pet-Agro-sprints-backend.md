@@ -1,4 +1,4 @@
-# PAM Agro — Sprints do back-end (TCC 2)
+# Pet Agro — Sprints do back-end (TCC 2)
 
 O front do TCC 1 já está no repositório: todas as telas e variações em `front-end/src/app/pages`, com rotas em `app.routes.ts` e dados fixos no HTML.
 O TCC 2 liga essas telas a uma API de verdade. Cada encontro termina com **uma tela do front consumindo a API**, para ter o que mostrar.

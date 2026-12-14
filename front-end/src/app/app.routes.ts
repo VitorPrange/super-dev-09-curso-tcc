@@ -3,7 +3,7 @@ import { Shell } from './layout/shell';
 import { exigeLogin, paraEntrar } from './core/auth';
 
 /**
- * Rotas do PAM Agro (TCC 1 — telas estáticas).
+ * Rotas do Pet Agro (TCC 1 — telas estáticas).
  * Cada modal ou estado é uma rota própria que reaproveita a tela base:
  * o `estado` vai em `data` e chega no input() do componente
  * (withComponentInputBinding, em app.config.ts).

@@ -1,4 +1,4 @@
-# PAM Agro — Sprints do front (resumido)
+# Pet Agro — Sprints do front (resumido)
 
 Angular. Só telas, nada funcional. Apresentação toda sexta.
 

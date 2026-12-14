@@ -142,7 +142,7 @@ FORMAS_VENDA = (FormaPagamento.PIX, FormaPagamento.DINHEIRO, FormaPagamento.DEBI
 
 
 class DocumentoVenda(enum.StrEnum):
-    """C4: tipo de nota da venda. Só marca a venda; o PAM ainda não emite nota na SEFAZ."""
+    """C4: tipo de nota da venda. Só marca a venda; o Pet Agro ainda não emite nota na SEFAZ."""
 
     NFCE = "NFCE"  # modelo 65, consumidor no balcão
     NFE = "NFE"  # modelo 55, com os dados do cliente
@@ -172,7 +172,7 @@ class TipoEvento(enum.StrEnum):
 
 
 class SituacaoEvento(enum.StrEnum):
-    """PENDENTE_ENVIO: gravado no PAM, ainda não aceito pela SEFAZ (assinatura do XML pendente)."""
+    """PENDENTE_ENVIO: gravado no Pet Agro, ainda não aceito pela SEFAZ (assinatura do XML pendente)."""
 
     PENDENTE_ENVIO = "PENDENTE_ENVIO"
     REGISTRADO = "REGISTRADO"  # cStat 135/136

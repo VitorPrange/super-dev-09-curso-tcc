@@ -1,6 +1,6 @@
-# PAM Agro — back-end (TCC 2)
+# Pet Agro — back-end (TCC 2)
 
-FastAPI + SQLAlchemy + Alembic + MySQL. Plano por encontro em `../docs/PAM-Agro-sprints-backend.md`.
+FastAPI + SQLAlchemy + Alembic + MySQL. Plano por encontro em `../docs/Pet-Agro-sprints-backend.md`.
 
 ## Preparar a máquina (uma vez)
 
@@ -88,4 +88,4 @@ link e os links inválidos, 5 a cada 15 minutos. A lista completa, com o formato
 | Fornecedores | `/api/fornecedores` | S1, S2 |
 | Acompanhamento | `/api/historico`, `/api/inicio`, `/api/avisos` | H1, Início, X4 |
 
-Dúvidas e placeholders deixados para conferir: `../docs/PAM-Agro-duvidas-tcc2.md`.
+Dúvidas e placeholders deixados para conferir: `../docs/Pet-Agro-duvidas-tcc2.md`.

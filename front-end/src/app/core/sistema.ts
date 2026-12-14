@@ -32,7 +32,7 @@ const ATUALIZANDO = 2_000;
 const DEMOROU = 15 * 60_000;
 
 /**
- * Versão do PAM instalado e atualização.
+ * Versão do Pet Agro instalado e atualização.
  *
  * Com a tela parada, pergunta só ao /health, que não pede login: uma sessão vencida não pode tirar a pessoa do meio de
  * uma venda. Quando a versão do servidor muda, recarrega a página, porque a tela aberta é da versão antiga.
@@ -54,11 +54,11 @@ export class SistemaService {
   readonly demorou = signal(false);
 
   readonly andamento = computed(() => {
-    if (this.demorou()) return 'Está demorando mais que o normal. Feche esta janela e abra o PAM pelo ícone da área de trabalho.';
+    if (this.demorou()) return 'Está demorando mais que o normal. Feche esta janela e abra o Pet Agro pelo ícone da área de trabalho.';
     switch (this.fase()) {
       case 'baixando': return `Baixando a versão nova: ${this.progresso()}%`;
       case 'permissao': return 'Clique em "Sim" na permissão do Windows. Se ela não apareceu, procure um escudo piscando na barra de baixo.';
-      default: return 'Instalando. O PAM volta sozinho em alguns minutos; não desligue o computador.';
+      default: return 'Instalando. O Pet Agro volta sozinho em alguns minutos; não desligue o computador.';
     }
   });
 

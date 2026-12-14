@@ -37,7 +37,7 @@ function atalho(a: Atalho, hoje: string): { situacao: FiltroSituacao; de: string
 }
 
 /**
- * F1 — Contas a pagar, com F2 (registrar pagamento). Só as parcelas das notas: o financeiro do PAM não tem conta lançada à mão.
+ * F1 — Contas a pagar, com F2 (registrar pagamento). Só as parcelas das notas: o financeiro do Pet Agro não tem conta lançada à mão.
  * `?conta=<id>` abre direto o pagamento daquela conta (link do Início e do fornecedor).
  * `?ver=atrasadas|7dias|3dias` chega já filtrada (totais do Início e avisos do sino).
  */

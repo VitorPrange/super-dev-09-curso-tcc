@@ -22,8 +22,8 @@ versao_txt.write_text(VERSAO, encoding="utf-8")
 
 def ficha(nome, descricao):
     n = (*map(int, VERSAO.split(".")), 0)
-    campos = {"CompanyName": "PAM Agro", "FileDescription": descricao, "FileVersion": VERSAO,
-              "InternalName": nome, "OriginalFilename": f"{nome}.exe", "ProductName": "PAM Agro", "ProductVersion": VERSAO}
+    campos = {"CompanyName": "Pet Agro", "FileDescription": descricao, "FileVersion": VERSAO,
+              "InternalName": nome, "OriginalFilename": f"{nome}.exe", "ProductName": "Pet Agro", "ProductVersion": VERSAO}
     return VSVersionInfo(
         ffi=FixedFileInfo(filevers=n, prodvers=n, mask=0x3F, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0, 0)),
         kids=[StringFileInfo([StringTable("041604B0", [StringStruct(k, v) for k, v in campos.items()])]),
@@ -72,7 +72,7 @@ def programa(analise, nome, descricao, terminal):
 
 pam, suporte = analisar("servidor.py"), analisar("suporte.py")
 COLLECT(
-    programa(pam, "PAMAgro", "PAM Agro", False), pam.binaries, pam.datas,
-    programa(suporte, "PAMAgro-Suporte", "PAM Agro - Suporte", True), suporte.binaries, suporte.datas,
+    programa(pam, "PAMAgro", "Pet Agro", False), pam.binaries, pam.datas,
+    programa(suporte, "PAMAgro-Suporte", "Pet Agro - Suporte", True), suporte.binaries, suporte.datas,
     name="programa", upx=False,
 )

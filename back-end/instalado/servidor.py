@@ -1,4 +1,4 @@
-"""PAMAgro.exe: liga o PAM (se ainda não estiver ligado) e abre a tela no navegador.
+"""PAMAgro.exe: liga o Pet Agro (se ainda não estiver ligado) e abre a tela no navegador.
 
     PAMAgro.exe                     ícone da área de trabalho
     PAMAgro.exe --segundo-plano     ao entrar no Windows: liga sem abrir o navegador
@@ -24,7 +24,7 @@ def abrir_tela() -> None:
 
 def _conferir_banco() -> None:
     if not banco.ENV.exists():
-        raise ErroPam("Falta a configuração do PAM.")
+        raise ErroPam("Falta a configuração do Pet Agro.")
     from sqlalchemy.engine import make_url
 
     from app.config import get_settings
@@ -35,7 +35,7 @@ def _conferir_banco() -> None:
     try:
         banco.conectar(url.username or "", url.password or "", url.port or comum.PORTA_BANCO).close()
     except Exception as e:
-        raise ErroPam("O PAM não conseguiu entrar no banco de dados.") from e
+        raise ErroPam("O Pet Agro não conseguiu entrar no banco de dados.") from e
 
 
 def _consertar() -> None:
@@ -57,11 +57,11 @@ def ligar(trava: Trava, mostrar: bool) -> None:
     except ErroPam as e:
         log.error("%s", e)
         trava.soltar()  # o conserto precisa dela
-        if not mensagem(f"{e}\n\nQuer que o PAM tente consertar agora? O Windows vai pedir permissão.", pergunta=True):
-            raise ErroPam("O PAM não foi aberto. Abra pelo ícone para tentar de novo.") from e
+        if not mensagem(f"{e}\n\nQuer que o Pet Agro tente consertar agora? O Windows vai pedir permissão.", pergunta=True):
+            raise ErroPam("O Pet Agro não foi aberto. Abra pelo ícone para tentar de novo.") from e
         _consertar()
         if not trava.esperar(60):
-            return  # outro PAM já ligou
+            return  # outro Pet Agro já ligou
         _conferir_banco()
     banco.migrar()  # normalmente não há nada a fazer; termina o que uma queda de energia interrompeu
 
@@ -90,11 +90,11 @@ def ligar(trava: Trava, mostrar: bool) -> None:
                 time.sleep(0.5)
 
         threading.Thread(target=vigiar, name="vigia", daemon=True).start()
-        log.info("PAM no ar em http://127.0.0.1:%s", numero)
+        log.info("Pet Agro no ar em http://127.0.0.1:%s", numero)
         servidor.run(sockets=[porta])
         if not servidor.started:
-            raise ErroPam("O PAM não conseguiu ligar.")
-    log.info("PAM desligado")
+            raise ErroPam("O Pet Agro não conseguiu ligar.")
+    log.info("Pet Agro desligado")
 
 
 def principal(argumentos: list[str]) -> int:
@@ -114,14 +114,14 @@ def principal(argumentos: list[str]) -> int:
                     return 0
             # Alguém tem a trava e ainda não responde: outro clique ligando agora, ou uma atualização em andamento.
             if time.monotonic() > limite:
-                raise ErroPam("O PAM está demorando para abrir. Reinicie o computador e tente de novo.")
+                raise ErroPam("O Pet Agro está demorando para abrir. Reinicie o computador e tente de novo.")
             time.sleep(1)
     except ErroPam as e:
         log.error("%s", e)
         mensagem(str(e))
     except Exception as e:  # noqa: BLE001 — sem janela, um erro calado pareceria que o clique não funcionou
         log.exception("Erro ao ligar")
-        mensagem(f"O PAM não conseguiu abrir ({type(e).__name__}). Detalhes em {comum.PASTA_LOGS / 'pam.log'}.")
+        mensagem(f"O Pet Agro não conseguiu abrir ({type(e).__name__}). Detalhes em {comum.PASTA_LOGS / 'pam.log'}.")
     return 1
 
 

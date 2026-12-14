@@ -17,7 +17,7 @@ import { ConfigNav } from './config-nav';
   `,
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Sistema</h1><p>Versão do PAM, atualizações e backup dos dados da loja.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Sistema</h1><p>Versão do Pet Agro, atualizações e backup dos dados da loja.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
@@ -29,14 +29,14 @@ import { ConfigNav } from './config-nav';
         <div class="card p24">
           <h2>Versão</h2>
           @if (!s.instalado) {
-            <p>Computador de desenvolvimento. Atualização e backup automáticos só funcionam no PAM instalado.</p>
+            <p>Computador de desenvolvimento. Atualização e backup automáticos só funcionam no Pet Agro instalado.</p>
           } @else {
             <p>Este computador está com a versão <strong>{{ s.versao }}</strong>.</p>
             @if (s.atualizacao.ultimo_resultado; as r) {
               @if (!r.ok) { <div class="alert err"><app-icon name="alert" /><span>{{ r.mensagem }}</span></div> }
             }
             @if (s.atualizacao.nova_versao; as nova) {
-              <p>Saiu a versão <strong>{{ nova }}</strong>. O PAM faz um backup antes de atualizar.</p>
+              <p>Saiu a versão <strong>{{ nova }}</strong>. O Pet Agro faz um backup antes de atualizar.</p>
               @if (s.atualizacao.novidades) { <p class="small mut novidades">{{ s.atualizacao.novidades }}</p> }
               <div><button type="button" class="btn primary" [disabled]="sistema.atualizando()" (click)="sistema.atualizar()">Atualizar agora</button></div>
             } @else {
@@ -69,7 +69,7 @@ export class CfgSistema {
   readonly erro = signal<string | null>(null);
 
   verificar(): void {
-    this.executar(this.sistema.verificar(), (s) => (s.atualizacao.nova_versao ? null : 'O PAM já está na versão mais nova.'));
+    this.executar(this.sistema.verificar(), (s) => (s.atualizacao.nova_versao ? null : 'O Pet Agro já está na versão mais nova.'));
   }
 
   backup(): void {

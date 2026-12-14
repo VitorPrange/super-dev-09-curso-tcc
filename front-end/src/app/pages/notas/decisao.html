@@ -4,7 +4,7 @@
     <a class="btn" [routerLink]="['/notas', id(), 'itens']"><app-icon name="arrow-left" />Itens da nota</a>
   </div>
   <app-steps [atual]="3" />
-  @if (nota.value()?.cancelada_em; as c) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ c ? ' em ' + (c | date: 'dd/MM/yyyy') : '' }}. O PAM não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
+  @if (nota.value()?.cancelada_em; as c) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ c ? ' em ' + (c | date: 'dd/MM/yyyy') : '' }}. O Pet Agro não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
 
   @if (falhaAplicar(); as f) {
     <!-- Dec-10 -->
@@ -255,7 +255,7 @@
           <button type="button" class="btn block danger-ghost" (click)="confirmarRejeicao.set(true)">Rejeitar todas as propostas</button>
         </div>
         <div class="card tint">
-          <div class="row top"><app-icon name="tag" class="acc" /><div class="col g4"><span class="strong">Depois de confirmar</span><span class="small mut">Atualize as etiquetas da loja para os novos preços. O PAM lista o que trocar.</span></div></div>
+          <div class="row top"><app-icon name="tag" class="acc" /><div class="col g4"><span class="strong">Depois de confirmar</span><span class="small mut">Atualize as etiquetas da loja para os novos preços. O Pet Agro lista o que trocar.</span></div></div>
         </div>
       </div>
     </div>

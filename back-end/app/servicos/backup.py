@@ -39,7 +39,7 @@ class ErroBackup(Exception):
 
 
 def pasta_mysql() -> Path:
-    """A pasta bin do MySQL: a que vem com o PAM ou, em desenvolvimento, a instalada na máquina."""
+    """A pasta bin do MySQL: a que vem com o Pet Agro ou, em desenvolvimento, a instalada na máquina."""
     if INSTALADO:
         return PASTA_PROGRAMA.parent / "mysql" / "bin"
     if achado := shutil.which("mysqldump"):
@@ -81,7 +81,7 @@ def conferir(arquivo: Path) -> None:
     if FIM not in fim:
         raise ErroBackup(f"O backup {arquivo.name} está incompleto.")
     if not do_pam:
-        raise ErroBackup(f"O arquivo {arquivo.name} não é um backup do PAM Agro.")
+        raise ErroBackup(f"O arquivo {arquivo.name} não é um backup do Pet Agro.")
 
 
 def criar(motivo: str = "manual", url: str | None = None) -> Path:
@@ -106,7 +106,7 @@ def _criar(motivo: str, url: URL) -> Path:
     for resto in PASTA.glob("*.parcial"):  # de uma queda de energia
         resto.unlink(missing_ok=True)
     if shutil.disk_usage(PASTA).free < ESPACO_MINIMO:
-        raise ErroBackup("O disco está quase cheio: libere espaço para o PAM conseguir fazer o backup.")
+        raise ErroBackup("O disco está quase cheio: libere espaço para o Pet Agro conseguir fazer o backup.")
     destino = PASTA / f"pam_agro-{datetime.now():%Y-%m-%d_%H%M%S}-{motivo}.sql.gz"
     if destino.exists():  # dois no mesmo segundo
         destino = destino.with_name(destino.name.replace(".sql.gz", f"-{datetime.now():%f}.sql.gz"))
@@ -136,7 +136,7 @@ def _criar(motivo: str, url: URL) -> Path:
             texto = erros.read().decode("utf-8", "replace").strip()
         if codigo != 0:
             log.error("mysqldump terminou com %s: %s", codigo, texto)
-            raise ErroBackup("O banco não respondeu ao backup. Veja se o PAM está funcionando e tente de novo.")
+            raise ErroBackup("O banco não respondeu ao backup. Veja se o Pet Agro está funcionando e tente de novo.")
         conferir(parcial)
         os.replace(parcial, destino)
     finally:
@@ -225,7 +225,7 @@ def protegido_por(copia: Path, url: str | None = None) -> Iterator[None]:
     """Para restaurar e migrar: se o bloco falhar, o banco volta a ser o da `copia`.
 
     Enquanto o bloco roda, uma marca no disco diz para qual backup voltar. Se a energia cair no meio, a marca fica, e
-    `resolver_pendencia` conserta o banco antes de alguém usar o PAM."""
+    `resolver_pendencia` conserta o banco antes de alguém usar o Pet Agro."""
     _marca().write_text(copia.name, encoding="utf-8")
     try:
         yield
@@ -237,7 +237,7 @@ def protegido_por(copia: Path, url: str | None = None) -> Iterator[None]:
 
 
 def resolver_pendencia(url: str | None = None) -> str | None:
-    """Chamada antes de abrir o PAM. Devolve o nome do backup para o qual voltou, se precisou."""
+    """Chamada antes de abrir o Pet Agro. Devolve o nome do backup para o qual voltou, se precisou."""
     if not _marca().exists():
         return None
     nome = _marca().read_text(encoding="utf-8").strip()

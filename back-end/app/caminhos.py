@@ -1,4 +1,4 @@
-"""Onde o PAM guarda cada coisa.
+"""Onde o Pet Agro guarda cada coisa.
 
 Em desenvolvimento, tudo fica em back-end/, como sempre. Instalado (programa gerado pelo PyInstaller), o programa
 fica em "Program Files", que é trocado a cada atualização, e os dados em "ProgramData", que nunca é apagado."""

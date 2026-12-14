@@ -29,11 +29,11 @@ async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
     agendador.parar()
 
 
-app = FastAPI(title="PAM Agro API", lifespan=ciclo_de_vida)
+app = FastAPI(title="Pet Agro API", lifespan=ciclo_de_vida)
 
 if INSTALADO:
     # Telas e API no mesmo endereço: sem CORS. Só o endereço local é aceito, para um site qualquer aberto no
-    # navegador da loja não conseguir se passar pelo PAM (DNS rebinding).
+    # navegador da loja não conseguir se passar pelo Pet Agro (DNS rebinding).
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 else:
     app.add_middleware(
@@ -65,7 +65,7 @@ app.include_router(sistema.router)
 
 @app.get("/api/health")
 def health() -> dict[str, str | None]:
-    """`app`: o programa confere se quem responde na porta é mesmo o PAM. `versao` e `nova_versao`: a tela recarrega
+    """`app`: o programa confere se quem responde na porta é mesmo o Pet Agro. `versao` e `nova_versao`: a tela recarrega
     depois de atualizar e avisa que saiu versão nova, sem depender do login."""
     nova = atualizacao.estado.disponivel
     return {"status": "ok", "app": "pam-agro", "versao": VERSAO, "nova_versao": nova.numero if nova else None}

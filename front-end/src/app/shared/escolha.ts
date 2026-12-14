@@ -13,7 +13,7 @@ export class Opcao {
 let proximoId = 0;
 
 /**
- * Lista de escolha no estilo do PAM (no lugar do <select>, cuja lista aberta o navegador desenha sem estilo).
+ * Lista de escolha no estilo do Pet Agro (no lugar do <select>, cuja lista aberta o navegador desenha sem estilo).
  * Uso:
  *   <app-escolha rotulo="Tipo" [valor]="tipo()" (valorChange)="tipo.set($any($event))">
  *     <app-opcao valor="" rotulo="Tipo: todos" />

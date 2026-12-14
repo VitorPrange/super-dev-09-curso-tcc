@@ -1,4 +1,4 @@
-# PAM Agro — Mapa de telas (TCC 1 · front-end)
+# Pet Agro — Mapa de telas (TCC 1 · front-end)
 
 **Versão 3** — atualizada com as suas decisões, incluindo: valor que termina em ,00 permanece no arredondamento; menu "Terminar em…" por item; regras automáticas de venda restrita. O documento faz três coisas: (1) descreve o que as 4 telas atuais do Figma já resolvem e aponta ajustes nelas; (2) especifica, uma a uma, as telas que faltam; (3) lista o que ainda está em aberto e o que não foi verificado.
 
@@ -277,7 +277,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Conteúdo da linha/cartão:** fornecedor, número da nota, valor total, data de emissão (dados do resumo), selo "Aguardando ciência" e o texto "Só recebemos o resumo. Para ver os itens, é preciso dar ciência."
 - **Ação principal:** "Dar ciência e baixar itens" → modal de confirmação.
 - **Modal:** título "Dar ciência desta nota?". Texto: "Isso registra na SEFAZ, e o fornecedor pode ver, que você tem conhecimento desta nota. Não confirma que a mercadoria chegou nem que você concorda com a operação. **Depois você ainda precisará registrar a manifestação final** (confirmar, não reconhecer ou informar operação não realizada) dentro do prazo." Botões: Cancelar · Dar ciência.
-- **Envio (TCC 2):** a ciência vai assinada com o certificado da loja (XMLDSig) para a SEFAZ. Aceita → "Aceita pelo governo" com protocolo; recusada → motivo da SEFAZ e a nota volta a "Aguardando ciência"; sem conexão → "Ainda não chegou ao governo" e o PAM reenvia sozinho na busca automática (ou "Enviar agora" em C5).
+- **Envio (TCC 2):** a ciência vai assinada com o certificado da loja (XMLDSig) para a SEFAZ. Aceita → "Aceita pelo governo" com protocolo; recusada → motivo da SEFAZ e a nota volta a "Aguardando ciência"; sem conexão → "Ainda não chegou ao governo" e o Pet Agro reenvia sozinho na busca automática (ou "Enviar agora" em C5).
 - **Depois de confirmar:** estado 2 ("Baixando itens", com indicador). Quando o XML completo chegar: aviso "Itens disponíveis" e a nota vira "Aguardando aprovação". A nota ganha a situação de manifestação "Ciência dada — final pendente" (2.3).
 - **Modo automático (C5):** esta tela é pulada; a linha mostra "Ciência registrada automaticamente em dd/mm às hh:mm".
 - **Estados:** erro ("Não foi possível dar ciência agora. Tente novamente mais tarde.") · demora acima do esperado (D10).
@@ -303,7 +303,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### N3 — Etapa 4 · Atualizar etiquetas `[NOVA]` · P1 · `/notas/:id/etiquetas`
 
-- **Objetivo:** lembrar quais etiquetas de preço trocar nas prateleiras depois de confirmar. É só um lembrete: o PAM não imprime etiquetas.
+- **Objetivo:** lembrar quais etiquetas de preço trocar nas prateleiras depois de confirmar. É só um lembrete: o Pet Agro não imprime etiquetas.
 - **Como se chega:** redirecionamento após "Confirmar e aplicar" (Dec-9) ou botão na nota no estado 5.
 - **Conteúdo:** título "Atualize as etiquetas na loja"; barra "2 de 5 etiquetas trocadas"; tabela Produto · Preço antigo → novo · Unidade · Caixa "Etiqueta trocada". Entram produtos com preço alterado e produtos novos.
 - **Ações:** "Marcar todas como trocadas" · "Concluir" (com pendentes: "Concluir mesmo assim?") · "Fazer depois" (nota fica no estado 5 e o Início continua lembrando).
@@ -438,7 +438,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Conteúdo:**
   - Campo de leitura ("Aponte o leitor para o código de barras") com foco automático, que volta ao campo depois de qualquer clique.
   - Busca por nome no mesmo campo, para produto sem código ou leitor sem funcionar: com alguma letra, aparece a lista de produtos; escolher um soma 1 e limpa a pesquisa.
-  - **Etiqueta da balança:** o leitor também aceita a etiqueta de peso (Toledo/MGV6), um código de 13 dígitos no formato 2 + código na balança (4) + preço total em centavos (7) + verificador. O PAM acha o produto pelo "Código na balança" (P3) e calcula o peso: preço da etiqueta ÷ preço de venda. Duas etiquetas do mesmo produto somam os pesos.
+  - **Etiqueta da balança:** o leitor também aceita a etiqueta de peso (Toledo/MGV6), um código de 13 dígitos no formato 2 + código na balança (4) + preço total em centavos (7) + verificador. O Pet Agro acha o produto pelo "Código na balança" (P3) e calcula o peso: preço da etiqueta ÷ preço de venda. Duas etiquetas do mesmo produto somam os pesos.
   - **Lista da venda:** Produto · Qtd. (editável, com + e −) · Preço unit. · Subtotal · remover. A linha **recém-lida é destacada** (cor por 1 a 2 segundos e rolagem até ela). Ler o mesmo código de novo soma 1 à quantidade.
   - **Rodapé fixo:** nº de itens, **Total da venda** em destaque, "Confirmar saída", "Limpar tudo".
   - Botão "Estornar venda": abre a lista das vendas de hoje, com "Estornar" (antes era um painel lateral).
@@ -666,7 +666,7 @@ Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais 
 
 ### 9.2 Ainda em aberto
 
-- ~~**D14 (detalhe)**~~ fechada no TCC 2: com a opção desligada, a revisão da nota não mostra o item restrito, mas ele é cadastrado, precificado e entra no estoque ao confirmar; o leitor da venda rápida trata o código dele como "não cadastrado" (dúvidas 21 e 43 de `PAM-Agro-duvidas-tcc2.md`).
+- ~~**D14 (detalhe)**~~ fechada no TCC 2: com a opção desligada, a revisão da nota não mostra o item restrito, mas ele é cadastrado, precificado e entra no estoque ao confirmar; o leitor da venda rápida trata o código dele como "não cadastrado" (dúvidas 21 e 43 de `Pet-Agro-duvidas-tcc2.md`).
 - ~~**D15 (detalhe)**~~ fechada no TCC 2: sem desconto na venda (dúvida 44).
 - **D16 — Manifestação final.** Se a loja é obrigada, qual o prazo exato e quem registra (você ou o contador). Depende do texto completo da NT 2020.001 e do contador.
 

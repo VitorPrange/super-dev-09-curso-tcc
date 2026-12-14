@@ -5,7 +5,7 @@ import { Abreviacao, AbreviacoesService } from '../../core/abreviacoes';
 import { Icon } from '../../shared/icon';
 import { ConfigNav } from './config-nav';
 
-/** Abreviações que o PAM aprendeu com os nomes corrigidos, usadas no cadastro rápido da nota. */
+/** Abreviações que o Pet Agro aprendeu com os nomes corrigidos, usadas no cadastro rápido da nota. */
 @Component({
   selector: 'app-cfg-abreviacoes',
   imports: [Icon, ConfigNav],
@@ -18,7 +18,7 @@ import { ConfigNav } from './config-nav';
     <div class="cfg-body">
       @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
       <div class="card p24">
-        <div class="alert"><app-icon name="info" /><span>O PAM aprende sozinho: quando você cadastra "WHI SACHE AD ATUM" como "WHISKAS SACHE ADULTO ATUM" (ou renomeia o produto depois), ele guarda WHI → WHISKAS e AD → ADULTO. Apagar uma abreviação não muda nenhum produto.</span></div>
+        <div class="alert"><app-icon name="info" /><span>O Pet Agro aprende sozinho: quando você cadastra "WHI SACHE AD ATUM" como "WHISKAS SACHE ADULTO ATUM" (ou renomeia o produto depois), ele guarda WHI → WHISKAS e AD → ADULTO. Apagar uma abreviação não muda nenhum produto.</span></div>
         <form class="row" (submit)="$event.preventDefault(); ensinar(curta, longa)">
           <label class="input grow"><span class="sr-only">Abreviação</span><input #curta maxlength="20" placeholder="Abreviação (ex.: FILH)" style="text-transform:uppercase" /></label>
           <label class="input grow"><span class="sr-only">Palavra completa</span><input #longa maxlength="60" placeholder="Palavra completa (ex.: FILHOTE)" style="text-transform:uppercase" /></label>

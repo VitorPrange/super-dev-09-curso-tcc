@@ -1,4 +1,4 @@
-﻿; Instalador do PAM Agro. Gerado pelo empacotar.ps1:  ISCC /DVersao=1.0.0 PAM-Agro.iss
+﻿; Instalador do Pet Agro. Gerado pelo empacotar.ps1:  ISCC /DVersao=1.0.0 PAM-Agro.iss
 ;
 ; Como a atualização se protege: a versão que está funcionando é renomeada para programa.anterior e só é apagada
 ; depois que a nova instala, migra o banco e deixa o arquivo "completo.txt". Se algo falhar no caminho, ela volta.
@@ -6,17 +6,18 @@
 #ifndef Versao
   #error Passe /DVersao=X.Y.Z
 #endif
+; As pastas continuam com o nome antigo: instalações que já existem guardam os dados nelas.
 #define Dados "{commonappdata}\PAM Agro"
 
 [Setup]
 AppId={{6B0E2C0B-6C0E-4B53-9D0B-5B8C3E1F7A42}
-AppName=PAM Agro
+AppName=Pet Agro
 AppVersion={#Versao}
-AppVerName=PAM Agro {#Versao}
-AppPublisher=PAM Agro
+AppVerName=Pet Agro {#Versao}
+AppPublisher=Pet Agro
 VersionInfoVersion={#Versao}
 DefaultDirName={commonpf64}\PAM Agro
-DefaultGroupName=PAM Agro
+DefaultGroupName=Pet Agro
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -40,7 +41,7 @@ OutputBaseFilename=Instalar-PAM-Agro-{#Versao}
 Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Dirs]
-; Todos os usuários do computador usam o mesmo PAM. O preparo fecha a subpasta mysql só para administradores.
+; Todos os usuários do computador usam o mesmo Pet Agro. O preparo fecha a subpasta mysql só para administradores.
 Name: "{#Dados}"; Permissions: users-modify; Flags: uninsneveruninstall
 
 [Files]
@@ -50,13 +51,19 @@ Source: "trabalho\programa\*"; DestDir: "{app}\programa"; Excludes: "\PAMAgro.ex
 Source: "trabalho\programa\PAMAgro.exe"; DestDir: "{app}\programa"; Flags: ignoreversion
 
 [Icons]
-Name: "{commondesktop}\PAM Agro"; Filename: "{app}\programa\PAMAgro.exe"
-Name: "{group}\PAM Agro"; Filename: "{app}\programa\PAMAgro.exe"
-Name: "{group}\PAM Agro - Suporte"; Filename: "{app}\programa\PAMAgro-Suporte.exe"
-Name: "{commonstartup}\PAM Agro"; Filename: "{app}\programa\PAMAgro.exe"; Parameters: "--segundo-plano"
+Name: "{commondesktop}\Pet Agro"; Filename: "{app}\programa\PAMAgro.exe"
+Name: "{group}\Pet Agro"; Filename: "{app}\programa\PAMAgro.exe"
+Name: "{group}\Pet Agro - Suporte"; Filename: "{app}\programa\PAMAgro-Suporte.exe"
+Name: "{commonstartup}\Pet Agro"; Filename: "{app}\programa\PAMAgro.exe"; Parameters: "--segundo-plano"
 
 [Run]
-Filename: "{app}\programa\PAMAgro.exe"; Description: "Abrir o PAM Agro"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: Funcionando
+Filename: "{app}\programa\PAMAgro.exe"; Description: "Abrir o Pet Agro"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: Funcionando
+
+[InstallDelete]
+; Atalhos de quando o programa se chamava PAM Agro.
+Type: files; Name: "{commondesktop}\PAM Agro.lnk"
+Type: files; Name: "{commonstartup}\PAM Agro.lnk"
+Type: filesandordirs; Name: "{commonprograms}\PAM Agro"
 
 [UninstallRun]
 Filename: "{app}\programa\PAMAgro-Suporte.exe"; Parameters: "remover-servico"; Flags: runhidden; RunOnceId: "Servico"
@@ -121,8 +128,8 @@ begin
   end;
   Suporte('preparar --manter-resultado');
   // Uma instalação abortada pode ter levado os atalhos junto.
-  CreateShellLink(ExpandConstant('{commondesktop}\PAM Agro.lnk'), '', Programa + '\PAMAgro.exe', '', '', '', 0, SW_SHOWNORMAL);
-  CreateShellLink(ExpandConstant('{commonstartup}\PAM Agro.lnk'), '', Programa + '\PAMAgro.exe', '--segundo-plano', '', '', 0, SW_SHOWNORMAL);
+  CreateShellLink(ExpandConstant('{commondesktop}\Pet Agro.lnk'), '', Programa + '\PAMAgro.exe', '', '', '', 0, SW_SHOWNORMAL);
+  CreateShellLink(ExpandConstant('{commonstartup}\Pet Agro.lnk'), '', Programa + '\PAMAgro.exe', '--segundo-plano', '', '', 0, SW_SHOWNORMAL);
 end;
 
 function Motivo: String;
@@ -169,7 +176,7 @@ begin
     if SuppressibleMsgBox('Este computador tem a versão ' + Texto + ', mais nova que esta ({#Versao}).' + #13#10#13#10 +
          'Voltar para a versão antiga só funciona restaurando um backup feito nela, e o que foi lançado depois se perde. ' +
          'Quer voltar mesmo assim?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) <> IDYES then begin
-      Result := 'Nada foi alterado: este computador já tem uma versão mais nova do PAM.';
+      Result := 'Nada foi alterado: este computador já tem uma versão mais nova do Pet Agro.';
       Exit;
     end;
     VoltandoVersao := True;
@@ -181,7 +188,7 @@ begin
   Executar(ExpandConstant('{tmp}\vc_redist.x64.exe'), '/install /quiet /norestart', Codigo);
 
   if FileExists(Programa + '\PAMAgro-Suporte.exe') and (Suporte('parar --banco') = 0) then
-    Log('PAM desligado')
+    Log('Pet Agro desligado')
   else if DirExists(Programa) or DirExists(Anterior) then begin
     // Instalação pela metade ou estragada: desliga pelo Windows.
     Executar(ExpandConstant('{sys}\taskkill.exe'), '/F /IM PAMAgro.exe', Codigo);
@@ -202,7 +209,7 @@ begin
     Trocando := False;
     Suporte('preparar --manter-resultado');
     Abrir('--segundo-plano');
-    Result := 'O Windows não deixou trocar os arquivos do PAM: algum programa está usando a pasta. Reinicie o computador e ' +
+    Result := 'O Windows não deixou trocar os arquivos do Pet Agro: algum programa está usando a pasta. Reinicie o computador e ' +
       'tente de novo. Nada foi alterado.';
   end;
 end;
@@ -224,7 +231,7 @@ begin
     Trocando := False;
     DelTree(Anterior, True, True, True);
     if Codigo = 3 then
-      MsgBox('Versão {#Versao} instalada. Falta restaurar um backup feito nela: abra "PAM Agro - Suporte" no menu Iniciar ' +
+      MsgBox('Versão {#Versao} instalada. Falta restaurar um backup feito nela: abra "Pet Agro - Suporte" no menu Iniciar ' +
         'e escolha "Restaurar um backup".', mbInformation, MB_OK)
     else if WizardSilent then
       Abrir('--segundo-plano');
@@ -238,7 +245,7 @@ begin
   if DirExists(Anterior) then begin
     Reverter;
     Abrir('--segundo-plano');
-    Texto := Texto + #13#10#13#10 + 'O PAM voltou para a versão anterior.';
+    Texto := Texto + #13#10#13#10 + 'O Pet Agro voltou para a versão anterior.';
   end else
     Texto := Texto + #13#10#13#10 + 'Depois de resolver, abra o instalador de novo. Detalhes em ' + PastaDados + '\logs.';
   SuppressibleMsgBox(Texto, mbError, MB_OK, IDOK);
@@ -262,6 +269,6 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
-    SuppressibleMsgBox('O PAM foi removido. Os dados da loja e os backups continuam em ' + ExpandConstant('{#Dados}') +
+    SuppressibleMsgBox('O Pet Agro foi removido. Os dados da loja e os backups continuam em ' + ExpandConstant('{#Dados}') +
       '. Se instalar de novo, eles voltam.', mbInformation, MB_OK, IDOK);
 end;

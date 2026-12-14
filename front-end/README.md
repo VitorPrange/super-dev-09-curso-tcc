@@ -1,6 +1,6 @@
-# PAM Agro — front-end
+# Pet Agro — front-end
 
-Telas do PAM Agro em Angular 22. No TCC 1 eram só telas estáticas (dados fixos no HTML); no TCC 2 elas
+Telas do Pet Agro em Angular 22. No TCC 1 eram só telas estáticas (dados fixos no HTML); no TCC 2 elas
 consomem a API do back-end (`../back-end`), com um serviço por área. O back-end precisa estar rodando em
 http://localhost:8000 (veja o README da raiz).
 
@@ -40,10 +40,10 @@ src/
       config/            C1, C2, C3, C4, C5, C6, C8
 ```
 
-O padrão visual (títulos, voltar, KPIs, listas, controles) está em `docs/PAM-Agro-padronizacao-telas.md`.
+O padrão visual (títulos, voltar, KPIs, listas, controles) está em `docs/Pet-Agro-padronizacao-telas.md`.
 
 ## Pendências conhecidas
 
-- D14 e D15 foram fechadas (ver `docs/PAM-Agro-mapa-de-telas.md`, seção 9). D16 (manifestação) segue em aberto.
+- D14 e D15 foram fechadas (ver `docs/Pet-Agro-mapa-de-telas.md`, seção 9). D16 (manifestação) segue em aberto.
 - Prazo da manifestação final: 90 dias após a autorização usado como alerta (não verificado; as fontes divergem).
 - Acessibilidade: falta uma auditoria AXE completa (muitos controles são `span` estáticos e os campos usam texto de rótulo sem `for`/`id`).

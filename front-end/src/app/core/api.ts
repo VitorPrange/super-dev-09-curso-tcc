@@ -8,7 +8,7 @@ export function mensagemDeErro(erro: unknown, padrao = 'Não foi possível concl
   const mensagem = (detail as { mensagem?: unknown } | undefined)?.mensagem;
   if (typeof mensagem === 'string') return mensagem;
   if (Array.isArray(detail) && detail.length) return 'Confira os campos destacados.';
-  if ((erro as { status?: number })?.status === 0) return 'Sem conexão com o servidor do PAM Agro.';
+  if ((erro as { status?: number })?.status === 0) return 'Sem conexão com o servidor do Pet Agro.';
   return padrao;
 }
 

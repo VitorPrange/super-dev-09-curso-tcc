@@ -10,7 +10,7 @@ import { Escolha, Opcao } from '../../shared/escolha';
 import { AbasFinanceiro } from './abas';
 
 /** Lançamentos: tudo o que entrou (vendas) e saiu (pagamento das contas das notas), com link para a origem.
- * Não há lançamento à mão: o financeiro do PAM é só das notas e das vendas. */
+ * Não há lançamento à mão: o financeiro do Pet Agro é só das notas e das vendas. */
 @Component({
   selector: 'app-lancamentos',
   imports: [RouterLink, Icon, DatePipe, AbasFinanceiro, Escolha, Opcao],

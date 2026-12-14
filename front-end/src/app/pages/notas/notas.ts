@@ -158,7 +158,7 @@ export class Notas {
         this.aviso.set(
           ev.situacao === 'REGISTRADO' ? `Ciência aceita pelo governo na NF-e ${numeroNota(n.numero)}. Os itens chegam na próxima busca.`
           : ev.situacao === 'REJEITADO' ? `O governo recusou a ciência da NF-e ${numeroNota(n.numero)}: ${ev.motivo ?? ''}`
-          : `Ciência gravada na NF-e ${numeroNota(n.numero)}, mas ainda não chegou ao governo (${ev.motivo ?? 'sem conexão'}). O PAM tenta de novo sozinho.`);
+          : `Ciência gravada na NF-e ${numeroNota(n.numero)}, mas ainda não chegou ao governo (${ev.motivo ?? 'sem conexão'}). O Pet Agro tenta de novo sozinho.`);
         this.recarregar();
       },
       error: (e) => {

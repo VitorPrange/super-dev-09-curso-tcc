@@ -3,7 +3,8 @@
 .nav { scrollbar-width: none; -ms-overflow-style: none; }
 .nav::-webkit-scrollbar { display: none; }
 .brand { display: flex; gap: 12px; align-items: center; padding: 0 4px; }
-.mark { width: 42px; height: 42px; border-radius: var(--r); background: var(--corn); color: var(--stamp); display: inline-flex; align-items: center; justify-content: center; }
+.mark { width: 42px; height: 42px; border-radius: var(--r); background: var(--corn); color: var(--stamp); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }
+.mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .name { font-family: var(--font-brand); color: var(--surface); font-size: 24px; line-height: 26px; letter-spacing: 0.04em; text-transform: uppercase; }
 .slogan { font-size: 13px; }
 .menu { margin-top: 40px; display: flex; flex-direction: column; gap: 4px; flex: 1; }

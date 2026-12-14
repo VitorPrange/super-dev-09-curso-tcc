@@ -43,7 +43,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
       @switch (aba()) {
         @case ('produtos') {
           <table class="table">
-            <thead><tr><th>Código no fornecedor</th><th>Produto no PAM</th><th class="r">Fator</th><th class="r">Último custo</th><th class="r"><span class="sr-only">Ações</span></th></tr></thead>
+            <thead><tr><th>Código no fornecedor</th><th>Produto no Pet Agro</th><th class="r">Fator</th><th class="r">Último custo</th><th class="r"><span class="sr-only">Ações</span></th></tr></thead>
             <tbody>
               @for (v of vinculos.value() ?? []; track v.id) {
                 <tr><td class="mono">{{ v.codigo_fornecedor }}</td>

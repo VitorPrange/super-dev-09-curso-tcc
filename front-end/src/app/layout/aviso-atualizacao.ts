@@ -23,7 +23,7 @@ const CHAVE = 'pam-agro-versao-adiada';
     } @else if (mostrar()) {
       <div class="alert" role="status">
         <app-icon name="info" />
-        <span class="grow">Saiu a versão {{ sistema.novaVersao() }} do PAM. Termine o que estiver fazendo antes: a tela vai recarregar.</span>
+        <span class="grow">Saiu a versão {{ sistema.novaVersao() }} do Pet Agro. Termine o que estiver fazendo antes: a tela vai recarregar.</span>
         <button type="button" class="btn xs" (click)="depois()">Agora não</button>
         <button type="button" class="btn xs primary" (click)="sistema.atualizar()">Atualizar agora</button>
       </div>
