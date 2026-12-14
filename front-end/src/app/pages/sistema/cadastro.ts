@@ -19,12 +19,12 @@ function senhasIguais(grupo: AbstractControl): ValidationErrors | null {
 <div class="login">
   <section class="intro">
     <div class="row g16">
-      <span class="mark"><app-icon name="sprout" [size]="30" [stroke]="1.7" /></span>
-      <div><div class="name">PAM Agro</div><div class="soft small">Seu estoque, mais simples.</div></div>
+      <span class="mark"><img src="pet-agro-icone.png" alt="" /></span>
+      <div><div class="name">Pet Agro</div><div class="soft small">Seu estoque, mais simples.</div></div>
     </div>
     <div class="col g24">
       <h1 class="big">Crie sua conta.</h1>
-      <p class="soft lead">Com a conta criada você já entra no PAM. Os dados da loja, a margem e as categorias ficam em Configurações.</p>
+      <p class="soft lead">Com a conta criada você já entra no Pet Agro. Os dados da loja, a margem e as categorias ficam em Configurações.</p>
     </div>
     <p class="soft small">Sistema interno · uso exclusivo da loja</p>
   </section>

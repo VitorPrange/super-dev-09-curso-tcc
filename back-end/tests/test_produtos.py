@@ -43,7 +43,7 @@ def test_codigo_de_barras_repetido_diz_quem_usa(auth: TestClient, cat: int):
         json={"nome": "Outro", "categoria_id": cat, "preco_venda": 100, "codigo_barras": "7891234567895"},
     )
     assert r.status_code == 409
-    assert r.json()["detail"]["mensagem"] == "Código de barras já usado por Ração 25 kg"
+    assert r.json()["detail"]["mensagem"] == "Código de barras já usado por RAÇÃO 25 KG"
 
 
 def test_validacoes(auth: TestClient, cat: int):
@@ -65,7 +65,7 @@ def test_editar_preco_grava_historico_e_estoque_nao_muda(auth: TestClient, cat: 
     r = auth.put(f"/api/produtos/{p['id']}", json=dados)
     assert r.status_code == 200
     d = r.json()
-    assert d["nome"] == "Ração 25 kg Premium"
+    assert d["nome"] == "RAÇÃO 25 KG PREMIUM"  # nome sempre em maiúsculas
     assert d["estoque_atual"] == 5
     assert [h["origem"] for h in d["historico_precos"]] == ["MANUAL", "CADASTRO"]
     assert d["historico_precos"][0]["preco_anterior"] == 12990
@@ -107,20 +107,20 @@ def test_lista_filtros_e_busca(auth: TestClient, cat: int):
     def nomes(**params):
         return [i["nome"] for i in auth.get("/api/produtos", params=params).json()["itens"]]
 
-    assert nomes() == ["Farelo", "Milho 20 kg", "Sal mineral"]
-    assert nomes(q="milho") == ["Milho 20 kg"]
-    assert nomes(q="7890000000017") == ["Milho 20 kg"]
-    assert nomes(estoque="BAIXO") == ["Milho 20 kg"]
-    assert nomes(estoque="SEM") == ["Sal mineral"]
-    assert nomes(estoque="NORMAL") == ["Farelo"]
-    assert nomes(ordenar="-estoque")[0] == "Farelo"
+    assert nomes() == ["FARELO", "MILHO 20 KG", "SAL MINERAL"]
+    assert nomes(q="milho") == ["MILHO 20 KG"]
+    assert nomes(q="7890000000017") == ["MILHO 20 KG"]
+    assert nomes(estoque="BAIXO") == ["MILHO 20 KG"]
+    assert nomes(estoque="SEM") == ["SAL MINERAL"]
+    assert nomes(estoque="NORMAL") == ["FARELO"]
+    assert nomes(ordenar="-estoque")[0] == "FARELO"
 
     pagina = auth.get("/api/produtos", params={"por_pagina": 2, "pagina": 2}).json()
     assert pagina["total"] == 3 and len(pagina["itens"]) == 1
 
     auth.post(f"/api/produtos/{a['id']}/desativar")
-    assert "Milho 20 kg" not in nomes()
-    assert "Milho 20 kg" in nomes(incluir_inativos=True)
+    assert "MILHO 20 KG" not in nomes()
+    assert "MILHO 20 KG" in nomes(incluir_inativos=True)
 
 
 def test_venda_restrita_d14(auth: TestClient, cat: int, db: Session):
@@ -128,14 +128,14 @@ def test_venda_restrita_d14(auth: TestClient, cat: int, db: Session):
     novo(auth, cat, nome="Livre")
 
     lista = lambda **p: [i["nome"] for i in auth.get("/api/produtos", params=p).json()["itens"]]  # noqa: E731
-    assert lista() == ["Livre"]
-    assert lista(restrita=True) == ["Defensivo"]
+    assert lista() == ["LIVRE"]
+    assert lista(restrita=True) == ["DEFENSIVO"]
     assert auth.get(f"/api/produtos/{r['id']}").json()["restrita_marca"] == "RESTRITO"
 
     db.get(Configuracao, 1).mostrar_restritos = False
     db.flush()
     assert auth.get("/api/produtos", params={"restrita": True}).status_code == 400
-    assert lista() == ["Livre"]
+    assert lista() == ["LIVRE"]
     assert auth.get(f"/api/produtos/{r['id']}").status_code == 404
 
 
@@ -154,9 +154,9 @@ def test_exportar_planilhas_com_filtros(auth: TestClient, cat: int):
     texto = r.content.decode("utf-8-sig")
     linhas = texto.strip().split("\r\n")
     assert linhas[0].startswith("Produto;Categoria")
-    assert len(linhas) == 2 and "Ração 25 kg" in linhas[1] and "129,90" in linhas[1] and "Adubo" not in texto
+    assert len(linhas) == 2 and "RAÇÃO 25 KG" in linhas[1] and "129,90" in linhas[1] and "Adubo" not in texto
 
     r = auth.get("/api/estoque/movimentacoes/exportar")
     assert r.status_code == 200, r.text
     texto = r.content.decode("utf-8-sig")
-    assert texto.startswith("Data;Produto") and "Saldo inicial" in texto and "Ração 25 kg" in texto
+    assert texto.startswith("Data;Produto") and "Saldo inicial" in texto and "RAÇÃO 25 KG" in texto

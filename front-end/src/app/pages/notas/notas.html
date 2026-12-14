@@ -14,13 +14,13 @@
   @let r = resumo.value();
   <div class="totals">
     <button type="button" appTotal rotulo="Aguardando você" icone="file" [valor]="r?.pendentes" [legenda]="(r?.nao_abertas ?? 0) + ' ainda não abertas'"
-      [ativo]="chip() === 'PENDENTES'" (click)="usarTotal('PENDENTES')"></button>
+      [ativo]="soEste('PENDENTES')" (click)="usarTotal('PENDENTES')"></button>
     <button type="button" appTotal rotulo="Etiquetas pendentes" icone="tag" [valor]="r?.por_estado?.APLICADA" legenda="Nota aplicada, falta a etapa 4"
-      [ativo]="chip() === 'APLICADA'" (click)="usarTotal('APLICADA')"></button>
+      [ativo]="soEste('APLICADA')" (click)="usarTotal('APLICADA')"></button>
     <button type="button" appTotal rotulo="Manifestações pendentes" icone="clock" tom="amb" [valor]="r?.manifestacao_pendente" legenda="Ciência dada, falta a final"
-      [ativo]="chip() === 'MANIFESTACAO'" (click)="usarTotal('MANIFESTACAO')"></button>
+      [ativo]="soEste('MANIFESTACAO')" (click)="usarTotal('MANIFESTACAO')"></button>
     <button type="button" appTotal rotulo="Concluídas" icone="check-circle" tom="ok" [valor]="r?.por_estado?.CONCLUIDA" legenda="Desde o início"
-      [ativo]="chip() === 'CONCLUIDA'" (click)="usarTotal('CONCLUIDA')"></button>
+      [ativo]="soEste('CONCLUIDA')" (click)="usarTotal('CONCLUIDA')"></button>
   </div>
 
   <div class="card">
@@ -29,9 +29,10 @@
         <app-icon name="search" class="mut" />
         <input aria-label="Buscar nota" placeholder="Buscar por fornecedor, número ou chave de acesso" [value]="busca()" (input)="mudar('busca', $any($event.target).value)" />
       </div>
-      <app-escolha class="white" style="min-width:230px" rotulo="Estado da nota" [valor]="chip()" (valorChange)="escolher($any($event))">
+      <app-escolha class="white" style="min-width:230px" rotulo="Estado da nota" [multiplo]="true" textoVarias="estados marcados" [valores]="marcados()" (valoresChange)="escolher($any($event))">
+        <app-opcao valor="" [rotulo]="'Estado: todas' + contagem('')" />
         @for (c of chips; track c.valor) {
-          <app-opcao [valor]="c.valor" [rotulo]="(c.valor === 'TODAS' ? 'Estado: todas' : c.nome) + (contagem(c.valor) !== null ? ' (' + contagem(c.valor) + ')' : '')" />
+          <app-opcao [valor]="c.valor" [rotulo]="c.nome + contagem(c.valor)" />
         }
       </app-escolha>
       <app-data class="white" prefixo="De" [valor]="de()" (valorChange)="mudar('de', $event)" />

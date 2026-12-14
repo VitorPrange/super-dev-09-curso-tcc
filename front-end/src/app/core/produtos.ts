@@ -30,6 +30,11 @@ export interface ProdutoLinha {
   ativo: boolean;
 }
 
+/** Resposta do leitor da venda: `quantidade` é 1, ou o peso quando o código é da etiqueta da balança. */
+export interface ProdutoLido extends ProdutoLinha {
+  quantidade: number;
+}
+
 export interface Categoria {
   id: number;
   nome: string;
@@ -51,7 +56,7 @@ export interface FiltroProdutos {
 }
 
 /** Tira os filtros vazios antes de virar query string. */
-export function semVazios(filtro: object): Record<string, string | number | boolean> {
+export function semVazios(filtro: object): Record<string, string | number | boolean | readonly string[]> {
   return Object.fromEntries(
     Object.entries(filtro).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false),
   );
@@ -60,6 +65,7 @@ export function semVazios(filtro: object): Record<string, string | number | bool
 export type MarcaRestrita = 'AUTO' | 'RESTRITO' | 'NAO_RESTRITO';
 
 export interface ProdutoDetalheApi extends ProdutoLinha {
+  codigo_balanca: number | null;
   ncm: string | null;
   observacoes: string | null;
   restrita_marca: MarcaRestrita;
@@ -79,6 +85,7 @@ export interface ProdutoGravar {
   preco_venda: number;
   estoque_minimo: number;
   codigo_barras: string | null;
+  codigo_balanca: number | null;
   ncm: string | null;
   restrita_marca: MarcaRestrita;
   preco_travado: boolean;

@@ -4,7 +4,7 @@
     <a class="btn" [routerLink]="['/notas', id(), 'itens']"><app-icon name="arrow-left" />Itens da nota</a>
   </div>
   <app-steps [atual]="3" />
-  @if (nota.value()?.cancelada_em; as c) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ c ? ' em ' + (c | date: 'dd/MM/yyyy') : '' }}. O PAM não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
+  @if (nota.value()?.cancelada_em; as c) { <div class="alert err" role="alert"><app-icon name="alert" /><span><span class="strong">O fornecedor cancelou esta nota</span> no site do governo{{ c ? ' em ' + (c | date: 'dd/MM/yyyy') : '' }}. O Pet Agro não mudou nada sozinho. Se a nota ainda não foi confirmada, o normal é rejeitar. Se já foi confirmada, confira com o fornecedor e corrija o estoque (Ajuste de estoque) e as contas (Reabrir) se for preciso.</span></div> }
 
   @if (falhaAplicar(); as f) {
     <!-- Dec-10 -->
@@ -30,7 +30,7 @@
         <div class="row">
           <div class="col g4 right"><span class="small mut">Margem sobre custo{{ d.margem_nota !== null ? ' (só desta nota)' : '' }}</span><span class="acc strong">Preço = custo × {{ fatorMargem() }}</span></div>
           <label class="input" style="width:100px;height:40px"><span class="sr-only">Margem desta nota</span>
-            <input inputmode="decimal" [value]="margemCampo() ?? margem()" (input)="margemCampo.set($any($event.target).value)" (keydown.enter)="aplicarMargem()" /><span class="suf">%</span></label>
+            <input mascara="percentual" inputmode="decimal" [value]="margemCampo() ?? textoDecimal(margem())" (input)="margemCampo.set($any($event.target).value)" (keydown.enter)="aplicarMargem()" /><span class="suf">%</span></label>
           @if (margemCampo() !== null) {
             <button type="button" class="btn sm" [disabled]="ocupado()" (click)="aplicarMargem()">Recalcular</button>
             <button type="button" class="btn sm ghost" [disabled]="ocupado()" (click)="aplicarMargem(true)">Salvar como padrão</button>
@@ -50,9 +50,9 @@
                 <div class="grow col g4">
                   <span class="strong">{{ i.cadastro?.nome ?? i.x_prod }}</span>
                   <span class="small mut">
-                    {{ i.q_com }} {{ i.u_com }} · custo {{ reais(i.custo_unitario * 100) }}
+                    {{ textoDecimal(i.q_com) }} {{ i.u_com }} · custo {{ reais(i.custo_unitario * 100) }}
                     @if (i.decisao === 'VINCULAR' && i.produto) {
-                      · vinculado a <span class="strong">{{ i.produto.nome }}</span> (fator {{ i.fator }})
+                      · vinculado a <span class="strong">{{ i.produto.nome }}</span> (fator {{ textoDecimal(i.fator) }})
                     } @else if (i.decisao === 'CADASTRAR') {
                       → sugerido <span class="acc">{{ reais(i.preco_proposto) }}</span>
                     }
@@ -73,10 +73,10 @@
                 </div>
                 @if (i.decisao !== 'VINCULAR' && i.parecidos.length) {
                   <div class="alert warn" style="flex-basis:100%"><app-icon name="alert" />
-                    <span class="grow">Já existe produto com nome parecido. É o mesmo? Vincule para não cadastrar repetido.</span>
-                    @for (p of i.parecidos; track p.id) {
-                      <button type="button" class="btn sm" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'VINCULAR', vincular_produto_id: p.id, fator: i.fator })"><app-icon name="link" [size]="14" />Vincular a "{{ p.nome }}"</button>
-                    }
+                    <div class="grow col g8"><span>Já existe produto com nome parecido. É o mesmo? Vincule para não cadastrar repetido.</span>
+                    <div class="row wrap g8">@for (p of i.parecidos; track p.id) {
+                      <button type="button" class="btn sm parecido" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'VINCULAR', vincular_produto_id: p.id, fator: i.fator })"><app-icon name="link" [size]="14" />Vincular a "{{ p.nome }}"</button>
+                    }</div></div>
                   </div>
                 }
                 @if (i.decisao === 'VINCULAR' && i.produto && i.preco_proposto !== i.produto.preco_atual) {
@@ -109,7 +109,7 @@
                   <div class="grow col g4">
                     <span class="strong">{{ p.nome }}
                       @if (i.estado === 'REDUCAO') { <span class="badge red sm"><app-icon name="arrow-down" [size]="12" />Redução</span> }
-                      @if (i.margem_usada === 'INDIVIDUAL') { <span class="badge blu sm">Margem individual {{ i.margem_percentual }}%</span> }
+                      @if (i.margem_usada === 'INDIVIDUAL') { <span class="badge blu sm">Margem individual {{ textoDecimal(i.margem_percentual) }}%</span> }
                       @if (i.preco_manual) { <span class="badge blu sm">Preço manual</span> }
                       @if (i.reducao_confirmada) { <span class="badge sm">Redução confirmada</span> }
                     </span>
@@ -117,7 +117,7 @@
                       ({{ (i.preco_proposto ?? 0) >= p.preco_atual ? '+' : '−' }}{{ reais(((i.preco_proposto ?? 0) - p.preco_atual) < 0 ? p.preco_atual - (i.preco_proposto ?? 0) : (i.preco_proposto ?? 0) - p.preco_atual) }})</span>
                   </div>
                   <label class="input price-in"><span class="suf">R$</span><span class="sr-only">Preço de {{ p.nome }}</span>
-                    <input inputmode="decimal" [value]="precoTexto(i.preco_proposto)" (change)="precoManual(i, $any($event.target).value)" /></label>
+                    <input mascara="dinheiro" inputmode="decimal" [value]="precoTexto(i.preco_proposto)" (change)="precoManual(i, $any($event.target).value)" /></label>
                   <div class="seg" role="group" [attr.aria-label]="'Preço de ' + p.nome">
                     <button type="button" [class.on]="i.decisao === 'ATUALIZAR'" [attr.aria-pressed]="i.decisao === 'ATUALIZAR'" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'ATUALIZAR' })">Atualizar</button>
                     <button type="button" [class.on]="i.decisao === 'MANTER'" [attr.aria-pressed]="i.decisao === 'MANTER'" [disabled]="ocupado()" (click)="escolher(i, { decisao: 'MANTER' })">Manter</button>
@@ -149,7 +149,7 @@
                   </span>
                   @if (editando() === i.item_id) {
                     <label class="input price-in"><span class="suf">R$</span><span class="sr-only">Novo preço</span>
-                      <input inputmode="decimal" [value]="precoTexto(i.produto?.preco_atual ?? null)" (change)="precoManual(i, $any($event.target).value)" (keydown.escape)="editando.set(null)" /></label>
+                      <input mascara="dinheiro" inputmode="decimal" [value]="precoTexto(i.produto?.preco_atual ?? null)" (change)="precoManual(i, $any($event.target).value)" (keydown.escape)="editando.set(null)" /></label>
                   } @else {
                     <button type="button" class="btn sm" (click)="editando.set(i.item_id)"><app-icon name="edit" [size]="15" />Editar preço</button>
                   }
@@ -182,11 +182,11 @@
                     <tr [class.muted]="!i.estoque_entrar">
                       <td><input type="checkbox" [checked]="i.estoque_entrar" [attr.aria-label]="'Dar entrada em ' + i.x_prod" (change)="escolher(i, { estoque: { entrar: $any($event.target).checked } })" /></td>
                       <td>{{ i.produto?.nome ?? i.cadastro?.nome ?? i.x_prod }}</td>
-                      <td class="r">{{ i.q_com }} {{ i.u_com }}</td>
-                      <td class="r">{{ i.fator }}</td>
+                      <td class="r">{{ textoDecimal(i.q_com) }} {{ i.u_com }}</td>
+                      <td class="r">{{ textoDecimal(i.fator) }}</td>
                       <td>
                         @if (i.estoque_entrar) {
-                          <label class="input qtd"><span class="sr-only">Quantidade</span><input inputmode="decimal" [value]="i.entrada ?? i.quantidade_estoque" (change)="quantidade(i, $any($event.target).value)" /></label>
+                          <label class="input qtd"><span class="sr-only">Quantidade</span><input mascara="quantidade" inputmode="decimal" [numero]="i.entrada ?? i.quantidade_estoque" (change)="quantidade(i, $any($event.target).value)" /></label>
                         } @else { Não entra agora }
                       </td>
                     </tr>
@@ -216,7 +216,7 @@
           @if (novaParcela(); as np) {
             <div class="row" style="flex-wrap:wrap">
               <div class="field"><label for="venc">Vencimento</label><app-data idCampo="venc" [valor]="np.vencimento" (valorChange)="novaParcela.set({ vencimento: $event, valor: np.valor })" /></div>
-              <div class="field"><label for="valor-parc">Valor</label><div class="input"><span class="suf">R$</span><input id="valor-parc" inputmode="decimal" [value]="np.valor" (input)="novaParcela.set({ vencimento: np.vencimento, valor: $any($event.target).value })" /></div></div>
+              <div class="field"><label for="valor-parc">Valor</label><div class="input"><span class="suf">R$</span><input id="valor-parc" mascara="dinheiro" inputmode="decimal" [value]="np.valor" (input)="novaParcela.set({ vencimento: np.vencimento, valor: $any($event.target).value })" /></div></div>
               <button type="button" class="btn sm primary" [disabled]="ocupado()" (click)="salvarParcela()">Adicionar</button>
               <button type="button" class="btn sm" (click)="novaParcela.set(null)">Cancelar</button>
             </div>
@@ -255,7 +255,7 @@
           <button type="button" class="btn block danger-ghost" (click)="confirmarRejeicao.set(true)">Rejeitar todas as propostas</button>
         </div>
         <div class="card tint">
-          <div class="row top"><app-icon name="tag" class="acc" /><div class="col g4"><span class="strong">Depois de confirmar</span><span class="small mut">Atualize as etiquetas da loja para os novos preços. O PAM lista o que trocar.</span></div></div>
+          <div class="row top"><app-icon name="tag" class="acc" /><div class="col g4"><span class="strong">Depois de confirmar</span><span class="small mut">Atualize as etiquetas da loja para os novos preços. O Pet Agro lista o que trocar.</span></div></div>
         </div>
       </div>
     </div>
@@ -276,7 +276,12 @@
       </div>
       @let f = form();
       @if (pn.tipo === 'cadastrar') {
-        <div class="field"><label for="n2-nome">Nome de exibição *</label><div class="input"><input id="n2-nome" [value]="f.nome" (input)="campo('nome', $any($event.target).value)" /></div><span class="hint">Veio da nota: "{{ pn.item.x_prod }}"</span></div>
+        @if (fatorDaNota()) {
+          <div class="alert" role="status"><app-icon name="info" /><span>A nota diz que cada {{ pn.item.u_com }} tem <strong>{{ textoDecimal(pn.item.fator_nota) }} unidades</strong>. Já preenchi o fator, a unidade de venda@if (pn.item.codigo_unidade) { e o código de barras da unidade avulsa}; confira antes de salvar.</span></div>
+        } @else if (embalagem(); as e) {
+          <div class="alert" role="status"><app-icon name="info" /><span>Pela embalagem <strong>{{ e.trecho }}</strong>: {{ textoDecimal(e.fator) }} unidades em cada {{ pn.item.u_com }}. Já preenchi o nome, o fator e a unidade de venda; confira antes de salvar.</span></div>
+        }
+        <div class="field"><label for="n2-nome">Nome de exibição *</label><div class="input"><input id="n2-nome" style="text-transform:uppercase" [value]="f.nome" (input)="campo('nome', $any($event.target).value)" /></div><span class="hint">Veio da nota: "{{ pn.item.x_prod }}"@if (trocasNome().length) {. Abreviações trocadas: {{ trocasNome().join(', ') }}. }</span></div>
         <div class="field" [class.err]="!f.categoria_id"><label for="n2-cat">Categoria *</label>
           <app-escolha idCampo="n2-cat" placeholder="Escolha uma categoria" [valor]="f.categoria_id" (valorChange)="campo('categoria_id', $event == null ? '' : '' + $event)">
             @for (c of categorias.value() ?? []; track c.id) { @if (c.ativa) { <app-opcao [valor]="c.id" [rotulo]="c.nome" /> } }
@@ -284,22 +289,26 @@
           @if (!f.categoria_id) { <span class="hint">Escolha uma categoria para continuar.</span> }</div>
         <div class="grid-2">
           <div class="field"><span class="lbl">Unidade da nota</span><div class="input ro">{{ pn.item.u_com }}</div></div>
-          <div class="field"><label for="n2-un">Unidade de venda</label><div class="input"><input id="n2-un" maxlength="6" [value]="f.unidade_venda" (input)="campo('unidade_venda', $any($event.target).value)" /></div></div>
+          <div class="field"><label for="n2-un">Unidade de venda</label><div class="input"><input id="n2-un" maxlength="6" style="text-transform:uppercase" [value]="f.unidade_venda" (input)="campo('unidade_venda', $any($event.target).value)" /></div></div>
         </div>
-        <div class="field"><label for="n2-fator">Fator de conversão</label><div class="input"><input id="n2-fator" inputmode="decimal" [value]="f.fator" (input)="campo('fator', $any($event.target).value)" /></div><span class="hint">Quantas unidades de venda vêm em 1 unidade da nota?</span></div>
+        <div class="field"><label for="n2-fator">Fator de conversão</label><div class="input"><input id="n2-fator" mascara="fator" inputmode="decimal" [value]="f.fator" (focus)="fatorFoco()" (blur)="fatorSaiu()" (input)="campo('fator', $any($event.target).value)" /></div><span class="hint">Quantas unidades de venda vêm em 1 unidade da nota?</span></div>
         <div class="grid-2">
           <div class="field"><span class="lbl">Custo unitário</span><div class="input ro">{{ reais(fatorValido() ? (pn.item.v_un_com / fatorValido()!) * 100 : null) }}</div></div>
-          <div class="field"><span class="lbl">Preço sugerido</span><div class="input ro">{{ reais(pn.item.preco_proposto) }}</div><span class="hint">Recalculado ao salvar; para mudar, edite o preço depois.</span></div>
+          <div class="field"><label for="n2-preco">Preço de venda</label><div class="input"><span class="mut">R$</span><input id="n2-preco" mascara="dinheiro" inputmode="decimal" [value]="precoMexido() ? f.preco : precoTexto(precoPrevia())" (input)="precoDigitado($any($event.target).value)" /></div>
+            <span class="hint">Sugerido pela margem: {{ reais(precoPrevia()) }}. Vazio = usa o sugerido.</span></div>
         </div>
         <div class="grid-2">
-          <div class="field"><label for="n2-min">Estoque mínimo</label><div class="input"><input id="n2-min" inputmode="decimal" [value]="f.estoque_minimo" (input)="campo('estoque_minimo', $any($event.target).value)" /></div></div>
-          <div class="field"><label for="n2-ean">Código de barras</label><div class="input"><input id="n2-ean" inputmode="numeric" [value]="f.codigo_barras" (input)="campo('codigo_barras', $any($event.target).value)" /></div>
-            @if (fatorValido() !== 1 && pn.item.c_ean) { <span class="hint">Com fator diferente de 1, o código da nota pode não ser o da unidade vendida.</span> }
+          <div class="field"><label for="n2-min">Estoque mínimo</label><div class="input"><input id="n2-min" mascara="quantidade" inputmode="decimal" [value]="f.estoque_minimo" (input)="campo('estoque_minimo', $any($event.target).value)" /></div></div>
+          <div class="field"><label for="n2-ean">Código de barras</label><div class="input"><input id="n2-ean" mascara="codigo" inputmode="numeric" [value]="f.codigo_barras" (input)="campo('codigo_barras', $any($event.target).value)" /></div>
+            @if (pn.item.codigo_unidade && f.codigo_barras === pn.item.codigo_unidade) { <span class="hint">Código da unidade avulsa, tirado da nota. As unidades já passam no leitor da Venda rápida.</span> }
+            @else if (fatorValido() !== 1 && pn.item.codigo_unidade && !f.codigo_barras) { <span class="hint">A nota traz o código da unidade avulsa ({{ pn.item.codigo_unidade }}). <button type="button" class="link" (click)="campo('codigo_barras', pn.item.codigo_unidade)">Usar esse</button></span> }
+            @else if (fatorValido() !== 1 && pn.item.c_ean && !f.codigo_barras) { <span class="hint">Passe o leitor numa unidade avulsa. O código da nota ({{ pn.item.c_ean }}) pode ser o da caixa. <button type="button" class="link" (click)="campo('codigo_barras', pn.item.c_ean)">Usar o da nota</button></span> }
+            @else if (fatorValido() !== 1 && pn.item.c_ean && f.codigo_barras === pn.item.c_ean) { <span class="hint">Esse é o código da nota: confira se é o da unidade avulsa, não o da caixa.</span> }
             @else if (pn.item.c_ean && f.codigo_barras === pn.item.c_ean) { <span class="hint">Da nota (fator 1)</span> }
             @else { <span class="hint">Opcional. Sem código, o produto é achado na Venda rápida pela busca por nome.</span> }</div>
         </div>
         <div class="grid-2 small">
-          <div class="col g4"><span class="mut">NCM</span><span>{{ pn.item.ncm ?? '—' }}</span></div>
+          <div class="col g4"><span class="mut">NCM</span><span>{{ pn.item.ncm ? mascarar('ncm', pn.item.ncm) : '—' }}</span></div>
           <div class="col g4"><span class="mut">Código no fornecedor</span><span>{{ pn.item.c_prod }}</span></div>
         </div>
         <div class="field"><label for="n2-restrita">Venda restrita</label>
@@ -315,12 +324,12 @@
         @for (p of resultados.value()?.itens ?? []; track p.id) {
           <button type="button" class="option" [class.on]="escolhido() === p.id" [attr.aria-pressed]="escolhido() === p.id" (click)="escolhido.set(p.id)">
             <span class="radio" [class.on]="escolhido() === p.id"></span>
-            <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ nomeCategoria(p) }} · {{ reais(p.preco_venda) }} · {{ p.estoque_atual }} em estoque</span></span>
+            <span class="grow col g4" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ nomeCategoria(p) }} · {{ reais(p.preco_venda) }} · {{ textoDecimal(p.estoque_atual) }} em estoque</span></span>
           </button>
         } @empty {
           @if (busca().trim().length >= 2 && !resultados.isLoading()) { <p class="mut">Nenhum produto encontrado.</p> }
         }
-        <div class="field"><label for="n2-fator-v">Fator de conversão</label><div class="input"><input id="n2-fator-v" inputmode="decimal" [value]="f.fator" (input)="campo('fator', $any($event.target).value)" /></div><span class="hint">Quantas unidades de venda vêm em 1 unidade da nota?</span></div>
+        <div class="field"><label for="n2-fator-v">Fator de conversão</label><div class="input"><input id="n2-fator-v" mascara="fator" inputmode="decimal" [value]="f.fator" (focus)="fatorFoco()" (blur)="fatorSaiu()" (input)="campo('fator', $any($event.target).value)" /></div><span class="hint">Quantas unidades de venda vêm em 1 unidade da nota?</span></div>
         <div class="alert ok"><app-icon name="link" /><span>As próximas notas de {{ nota.value()?.fornecedor_nome ?? 'deste fornecedor' }} com o código <span class="strong">{{ pn.item.c_prod }}</span> serão reconhecidas automaticamente.</span></div>
         @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
       }

@@ -1,5 +1,5 @@
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Vendas restritas</h1><p>Quais produtos pedem cuidado na hora da venda e como o PAM os marca.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Vendas restritas</h1><p>Quais produtos pedem cuidado na hora da venda e como o Pet Agro os marca.</p></div></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
@@ -46,7 +46,7 @@
                 @default {
                   <div class="chips">
                     @for (v of r.valores; track v.id) {
-                      <button type="button" class="chip" [attr.aria-label]="'Remover ' + v.rotulo" (click)="remover(v)">{{ v.rotulo }} ✕</button>
+                      <button type="button" class="chip" [attr.aria-label]="'Remover ' + v.rotulo" (click)="remover(v)">{{ r.tipo === 'NCM' ? mascarar('ncm', v.rotulo) : v.rotulo }} ✕</button>
                     }
                   </div>
                   @if (r.tipo === 'FORNECEDOR') {
@@ -59,7 +59,7 @@
                   } @else {
                     <form class="row" (submit)="$event.preventDefault(); adicionar(r.tipo, campoValor)">
                       <label class="input grow"><span class="sr-only">{{ r.tipo === 'NCM' ? 'Novo NCM' : 'Nova palavra' }}</span>
-                        <input #campoValor maxlength="120" [attr.inputmode]="r.tipo === 'NCM' ? 'numeric' : null" [placeholder]="r.tipo === 'NCM' ? 'Ex.: 3808.93.24' : 'Ex.: inseticida'" /></label>
+                        <input #campoValor [mascara]="r.tipo === 'NCM' ? 'ncm' : null" maxlength="120" [attr.inputmode]="r.tipo === 'NCM' ? 'numeric' : null" [placeholder]="r.tipo === 'NCM' ? 'Ex.: 3808.93.24' : 'Ex.: inseticida'" /></label>
                       <button type="submit" class="btn sm">Adicionar</button>
                     </form>
                   }

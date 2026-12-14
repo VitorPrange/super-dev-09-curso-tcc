@@ -98,6 +98,8 @@ class ItemNota(Base):
     q_com: Mapped[Decimal] = mapped_column(Numeric(15, 4))
     v_un_com: Mapped[Decimal] = mapped_column(Numeric(21, 10))
     v_prod: Mapped[Centavos]
+    # cEANTrib: em caixa ou display costuma ser o código da unidade avulsa (servicos/gtin.py).
+    c_ean_trib: Mapped[str | None] = mapped_column(String(14))
     u_trib: Mapped[str | None] = mapped_column(String(6))
     q_trib: Mapped[Decimal | None] = mapped_column(Numeric(15, 4))
     v_un_trib: Mapped[Decimal | None] = mapped_column(Numeric(21, 10))

@@ -95,7 +95,7 @@
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="fechar()"><app-icon name="x" /></button></div>
     <div class="grid-2">
       <div class="field"><label for="pg-data">Data do pagamento</label><app-data idCampo="pg-data" [max]="hoje" [valor]="dataPg()" (valorChange)="dataPg.set($event)" /></div>
-      <div class="field"><label for="pg-valor">Valor pago</label><div class="input"><span class="suf">R$</span><input id="pg-valor" inputmode="decimal" [value]="valorPg()" (input)="valorPg.set($any($event.target).value)" /></div></div>
+      <div class="field"><label for="pg-valor">Valor pago</label><div class="input"><span class="suf">R$</span><input id="pg-valor" mascara="dinheiro" inputmode="decimal" [value]="valorPg()" (input)="valorPg.set($any($event.target).value)" /></div></div>
     </div>
     @if (menorQueFalta()) {
       <div class="field" role="radiogroup" aria-labelledby="pg-tipo"><span class="lbl" id="pg-tipo">Esse valor é menor do que falta ({{ reais(c.falta) }}). O que fazer?</span>

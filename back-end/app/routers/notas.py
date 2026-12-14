@@ -82,14 +82,19 @@ def listar(
     por_pagina: Annotated[int, Query(ge=1, le=200)] = 25,
 ) -> Pagina[NotaLinha]:
     """Lista de notas: filtro por estado, período de recebimento e busca
-    (número, chave ou fornecedor). Mais recentes primeiro."""
+    (número, chave ou fornecedor). Mais recentes primeiro.
+
+    `estado`, `pendentes` e `manifestacao_pendente` somam: a nota aparece se bater com qualquer um dos marcados."""
     consulta = _consulta_base()
+    situacoes = []
     if estado:
-        consulta = consulta.where(Nota.estado.in_(estado))
+        situacoes.append(Nota.estado.in_(estado))
     if pendentes:
-        consulta = consulta.where(Nota.estado.in_(PENDENTES))
+        situacoes.append(Nota.estado.in_(PENDENTES))
     if manifestacao_pendente:
-        consulta = consulta.where(Nota.manifestacao == Manifestacao.CIENCIA)
+        situacoes.append(Nota.manifestacao == Manifestacao.CIENCIA)
+    if situacoes:
+        consulta = consulta.where(or_(*situacoes))
     if de:
         consulta = consulta.where(Nota.recebida_em >= datetime.combine(de, time.min))
     if ate:
@@ -257,7 +262,7 @@ def desfazer_precos(nota_id: int, db: DbSession, usuario: UsuarioAtual) -> Desfa
         p = db.get(Produto, i.produto_id)
         assert p is not None
         historico.mudar_preco(db, p, i.preco_antes, OrigemPreco.MANUAL, usuario, nota_id=nota.id)
-    numero = f"NF-e {nota.numero}" if nota.numero else f"nota {nota.id}"
+    numero = historico.nome_nota(nota)
     historico.registrar(
         db, TipoHistorico.ALTERACAO_PRECO,
         f"Preços da {numero} desfeitos ({len(voltaram)} {'produto' if len(voltaram) == 1 else 'produtos'})",

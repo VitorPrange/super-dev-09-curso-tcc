@@ -9,10 +9,12 @@ from app.models.enums import MargemUsada, OrigemPreco, TipoMovimento
 from app.schemas.comum import Centavos, CustoJson, DoBanco, Percentual, Qtd
 from app.servicos.restrita import MarcaRestrita
 
-Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+Nome = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=120)]
 CodigoBarras = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{8,14}$")]
+# A etiqueta da balança só tem 4 dígitos para o produto.
+CodigoBalanca = Annotated[int, Field(ge=1, le=9999)]
 Ncm = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{8}$")]
-Unidade = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6)]
+Unidade = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=6)]
 QtdNaoNegativa = Annotated[Qtd, Field(ge=0)]
 
 
@@ -42,6 +44,7 @@ class ProdutoBase(BaseModel):
     preco_venda: Centavos
     estoque_minimo: QtdNaoNegativa = Decimal("0")
     codigo_barras: CodigoBarras | None = None
+    codigo_balanca: CodigoBalanca | None = None
     ncm: Ncm | None = None
     restrita_marca: MarcaRestrita = MarcaRestrita.AUTO
     preco_travado: bool = False
@@ -77,6 +80,12 @@ class ProdutoLinha(BaseModel):
     margem_individual: Percentual | None
     restrita: bool
     ativo: bool
+
+
+class ProdutoLido(ProdutoLinha):
+    """Resposta do leitor (P7): o produto e quanto somar na venda."""
+
+    quantidade: Qtd = Decimal("1")  # na etiqueta da balança, o peso
 
 
 class MovimentoSaida(DoBanco):
@@ -116,6 +125,7 @@ class VinculoSaida(BaseModel):
 class ProdutoDetalhe(ProdutoLinha):
     """P2: abas Geral, Estoque, Preços e Fornecedores numa resposta só."""
 
+    codigo_balanca: int | None
     ncm: str | None
     observacoes: str | None
     restrita_marca: MarcaRestrita

@@ -4,7 +4,7 @@ from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import MYSQL_TABLE_OPTS, Base
-from app.models.enums import FormaPagamento
+from app.models.enums import DocumentoVenda, FormaPagamento
 from app.models.produto import Produto
 from app.models.tipos import Centavos, Quantidade, enum_coluna
 
@@ -20,6 +20,8 @@ class Venda(Base):
     forma_pagamento: Mapped[FormaPagamento | None] = mapped_column(enum_coluna(FormaPagamento))  # D15
     observacao: Mapped[str | None] = mapped_column(String(300))  # quem comprou, fiado...
     parcelas: Mapped[int | None]  # só no crédito
+    # Copiado da configuração ao vender; nulo nas vendas anteriores à opção.
+    documento: Mapped[DocumentoVenda | None] = mapped_column(enum_coluna(DocumentoVenda))
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id"))
     em: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
     estornada_em: Mapped[datetime | None] = mapped_column(DateTime)

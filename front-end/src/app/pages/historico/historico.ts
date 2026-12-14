@@ -4,7 +4,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { HistoricoService, Registro, TIPOS_HISTORICO } from '../../core/acompanhamento';
 import { reais } from '../../core/api';
-import { NOME_FORMA, VendasService } from '../../core/vendas';
+import { textoDecimal } from '../../core/mascaras';
+import { NOME_DOCUMENTO, NOME_FORMA, VendasService } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { Data } from '../../shared/data';
@@ -39,7 +40,9 @@ export class Historico {
   private readonly api = inject(HistoricoService);
   private readonly vendas = inject(VendasService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly nomeForma = NOME_FORMA;
+  protected readonly nomeDocumento = NOME_DOCUMENTO;
   protected readonly tipos = TIPOS_HISTORICO;
   protected readonly porPagina = 30;
 
@@ -111,6 +114,7 @@ export class Historico {
   private valor(campo: string, v: unknown, dinheiro = false): string {
     if (v === undefined || v === null || v === '') return '—';
     if (typeof v === 'number' && (dinheiro || campo.startsWith('preco') || campo.startsWith('valor') || campo === 'total')) return reais(v);
+    if (typeof v === 'number') return textoDecimal(v);
     if (typeof v === 'boolean') return v ? 'sim' : 'não';
     if (typeof v === 'object') return JSON.stringify(v);
     return String(v);

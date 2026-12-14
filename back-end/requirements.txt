@@ -17,6 +17,7 @@ pwdlib[argon2]
 
 # NF-e e SEFAZ
 lxml
+segno  # QR code do Pix na venda
 apscheduler
 requests  # SOAP da SEFAZ com o certificado no TLS
 

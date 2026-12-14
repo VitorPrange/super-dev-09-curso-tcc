@@ -99,7 +99,7 @@ def detalhe(fornecedor_id: int, db: DbSession) -> FornecedorLinha:
 
 
 class Apelido(BaseModel):
-    apelido: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None
+    apelido: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, max_length=60)] | None
 
 
 @router.patch("/{fornecedor_id}")

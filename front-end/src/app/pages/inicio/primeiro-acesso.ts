@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { PassosPrimeiroAcesso } from '../../core/acompanhamento';
+import { textoDecimal } from '../../core/mascaras';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
 
@@ -9,7 +10,7 @@ import { Icon } from '../../shared/icon';
   imports: [RouterLink, Icon],
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Boas-vindas ao PAM Agro{{ nome() ? ', ' + nome() : '' }}.</h1><p>Quatro passos e sua loja está pronta para receber as notas.</p></div></div>
+  <div class="page-head"><div class="grow"><h1>Boas-vindas ao Pet Agro{{ nome() ? ', ' + nome() : '' }}.</h1><p>Quatro passos e sua loja está pronta para receber as notas.</p></div></div>
   <div class="split">
     <div class="card p24 g16">
       <div class="row sb"><h2>Comece por aqui</h2><span class="small mut">{{ feitos() }} de {{ lista().length }} concluído(s)</span></div>
@@ -25,7 +26,7 @@ import { Icon } from '../../shared/icon';
     </div>
     <div class="col g20">
       <div class="card p24">
-        <h2>Como o PAM funciona</h2>
+        <h2>Como o Pet Agro funciona</h2>
         @for (p of comoFunciona; track p[0]; let i = $index) {
           <div class="row top"><span class="badge sm" style="width:25px;justify-content:center">{{ i + 1 }}</span><div class="col g4"><span class="strong">{{ p[0] }}</span><span class="small mut">{{ p[1] }}</span></div></div>
         }
@@ -46,9 +47,9 @@ export class PrimeiroAcesso {
     const m = Number(this.margem());
     return [
       { titulo: 'Dados da loja', texto: 'Nome, CNPJ, telefone e endereço. O CNPJ confere se as notas importadas são mesmo para a sua loja.', feito: p.loja, link: '/configuracoes/loja', acao: 'Preencher' },
-      { titulo: 'Defina sua margem', texto: `Quanto o PAM acrescenta sobre o custo para sugerir o preço. Hoje: ${m}% → R$ 80,00 vira R$ ${(80 * (1 + m / 100)).toFixed(2).replace('.', ',')}.`, feito: p.margem, link: '/configuracoes/precos', acao: 'Definir margem' },
+      { titulo: 'Defina sua margem', texto: `Quanto o Pet Agro acrescenta sobre o custo para sugerir o preço. Hoje: ${textoDecimal(m)}% → R$ 80,00 vira R$ ${(80 * (1 + m / 100)).toFixed(2).replace('.', ',')}.`, feito: p.margem, link: '/configuracoes/precos', acao: 'Definir margem' },
       { titulo: 'Crie suas categorias', texto: 'Rações, Sementes, Pet… Todo produto novo pede uma categoria.', feito: p.categorias, link: '/configuracoes/categorias', acao: 'Criar categorias' },
-      { titulo: 'Importe sua primeira nota', texto: 'Envie o XML de uma NF-e de entrada. O PAM separa os itens e compara com o catálogo.', feito: p.nota, link: '/notas/importar', acao: 'Importar XML' },
+      { titulo: 'Importe sua primeira nota', texto: 'Envie o XML de uma NF-e de entrada. O Pet Agro separa os itens e compara com o catálogo.', feito: p.nota, link: '/notas/importar', acao: 'Importar XML' },
     ];
   });
   readonly feitos = computed(() => this.lista().filter((p) => p.feito).length);

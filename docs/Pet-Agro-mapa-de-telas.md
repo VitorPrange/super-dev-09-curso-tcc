@@ -1,4 +1,4 @@
-# PAM Agro — Mapa de telas (TCC 1 · front-end)
+# Pet Agro — Mapa de telas (TCC 1 · front-end)
 
 **Versão 3** — atualizada com as suas decisões, incluindo: valor que termina em ,00 permanece no arredondamento; menu "Terminar em…" por item; regras automáticas de venda restrita. O documento faz três coisas: (1) descreve o que as 4 telas atuais do Figma já resolvem e aponta ajustes nelas; (2) especifica, uma a uma, as telas que faltam; (3) lista o que ainda está em aberto e o que não foi verificado.
 
@@ -200,7 +200,9 @@ Regras comuns: quantidade que entra = quantidade da nota (qCom) × fator de conv
 
 ### 4.1 Início `[PRONTA]` — `/inicio`
 
-**O que tem hoje:** selo "XML conectado", data e sino; saudação e "Ver notificações"; 4 cartões (Produtos cadastrados, Novas notas, Itens com preço sugerido, Itens com baixo estoque); cartão de destaque da última nota; cartão "Margem sobre custo"; cartão "Atenção ao estoque"; "Atividade recente"; rodapé "Busca de XML ativa".
+**O que tem hoje:** saudação e só o que pede atenção: contas atrasadas, manifestações finais, notas para analisar, contas que vencem em 7 dias, estoque baixo e etiquetas para trocar, cada uma com o seu botão. Atalho para a Venda rápida. Saíram desta tela "Produtos cadastrados", "Margem sobre custo" (está em Configurações → Preços) e "Atividade recente" (está no Histórico).
+
+**Quatro versões em teste** (Lista do dia, Números, Por assunto, Atalhos e pendências), escolhidas em Configurações → Testes (`/configuracoes/testes`). A escolha fica só no navegador.
 
 **Ajustes recomendados**
 - **I-1** Os 4 cartões ficam clicáveis: Produtos → `/produtos`; Novas notas → Notificações filtrada por pendentes; Itens com preço sugerido → soma das propostas de preço das notas pendentes (definir a tela de destino); Baixo estoque → `/produtos?filtro=baixo-estoque`.
@@ -211,7 +213,7 @@ Regras comuns: quantidade que entra = quantidade da nota (qCom) × fator de conv
 - **I-6** "Baixo estoque" agora tem de onde vir: estoque mínimo por produto (C4, P3) e saídas pelo leitor (P7).
 - **I-7** "Recebida automaticamente…" só vale para nota vinda da busca. Nota enviada à mão: "Importada por João em dd/mm às hh:mm".
 - **I-8** Novo cartão "Manifestações pendentes" (aparece só quando existir): quantidade e o prazo mais próximo; leva a N10.
-- **I-9** O cartão "Margem sobre custo" mostra o estado do arredondamento ("Arredondamento: ligado"). Como R$ 80,00 → R$ 104,00 já termina em ,00 e não muda, acrescentar um segundo exemplo que mostre o efeito (R$ 75,00 → R$ 97,50 → arredondado R$ 97,90). "Editar margem" leva a Configurações → Preços.
+- **I-9** (retirado na versão enxuta) O cartão "Margem sobre custo" mostra o estado do arredondamento ("Arredondamento: ligado"). Como R$ 80,00 → R$ 104,00 já termina em ,00 e não muda, acrescentar um segundo exemplo que mostre o efeito (R$ 75,00 → R$ 97,50 → arredondado R$ 97,90). "Editar margem" leva a Configurações → Preços.
 - **I-10** Atalho "Venda rápida" no topo (ação do dia a dia).
 
 ### 4.2 Notificações `[PRONTA]` — `/notificacoes`
@@ -275,7 +277,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Conteúdo da linha/cartão:** fornecedor, número da nota, valor total, data de emissão (dados do resumo), selo "Aguardando ciência" e o texto "Só recebemos o resumo. Para ver os itens, é preciso dar ciência."
 - **Ação principal:** "Dar ciência e baixar itens" → modal de confirmação.
 - **Modal:** título "Dar ciência desta nota?". Texto: "Isso registra na SEFAZ, e o fornecedor pode ver, que você tem conhecimento desta nota. Não confirma que a mercadoria chegou nem que você concorda com a operação. **Depois você ainda precisará registrar a manifestação final** (confirmar, não reconhecer ou informar operação não realizada) dentro do prazo." Botões: Cancelar · Dar ciência.
-- **Envio (TCC 2):** a ciência vai assinada com o certificado da loja (XMLDSig) para a SEFAZ. Aceita → "Aceita pelo governo" com protocolo; recusada → motivo da SEFAZ e a nota volta a "Aguardando ciência"; sem conexão → "Ainda não chegou ao governo" e o PAM reenvia sozinho na busca automática (ou "Enviar agora" em C5).
+- **Envio (TCC 2):** a ciência vai assinada com o certificado da loja (XMLDSig) para a SEFAZ. Aceita → "Aceita pelo governo" com protocolo; recusada → motivo da SEFAZ e a nota volta a "Aguardando ciência"; sem conexão → "Ainda não chegou ao governo" e o Pet Agro reenvia sozinho na busca automática (ou "Enviar agora" em C5).
 - **Depois de confirmar:** estado 2 ("Baixando itens", com indicador). Quando o XML completo chegar: aviso "Itens disponíveis" e a nota vira "Aguardando aprovação". A nota ganha a situação de manifestação "Ciência dada — final pendente" (2.3).
 - **Modo automático (C5):** esta tela é pulada; a linha mostra "Ciência registrada automaticamente em dd/mm às hh:mm".
 - **Estados:** erro ("Não foi possível dar ciência agora. Tente novamente mais tarde.") · demora acima do esperado (D10).
@@ -301,7 +303,7 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 
 #### N3 — Etapa 4 · Atualizar etiquetas `[NOVA]` · P1 · `/notas/:id/etiquetas`
 
-- **Objetivo:** lembrar quais etiquetas de preço trocar nas prateleiras depois de confirmar. É só um lembrete: o PAM não imprime etiquetas.
+- **Objetivo:** lembrar quais etiquetas de preço trocar nas prateleiras depois de confirmar. É só um lembrete: o Pet Agro não imprime etiquetas.
 - **Como se chega:** redirecionamento após "Confirmar e aplicar" (Dec-9) ou botão na nota no estado 5.
 - **Conteúdo:** título "Atualize as etiquetas na loja"; barra "2 de 5 etiquetas trocadas"; tabela Produto · Preço antigo → novo · Unidade · Caixa "Etiqueta trocada". Entram produtos com preço alterado e produtos novos.
 - **Ações:** "Marcar todas como trocadas" · "Concluir" (com pendentes: "Concluir mesmo assim?") · "Fazer depois" (nota fica no estado 5 e o Início continua lembrando).
@@ -401,12 +403,13 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Cabeçalho:** nome, categoria, selos, preço atual em destaque, botões "Editar" e "Ajustar estoque".
 - **Aba Geral:** unidade de venda, código de barras, NCM, estoque mínimo, venda restrita, preço travado, margem individual (atalhos para as listas de Configurações), situação.
 - **Aba Estoque:** saldo atual e mínimo; últimas 10 movimentações com "Ver todas" (P4).
+- **Botão "Entradas e saídas"** (`/produtos/:id/entradas-e-saidas`): todas as movimentações do produto, com data, hora, origem e quem fez; filtro por período (hoje, 7, 30, 90 dias, 12 meses, tudo ou datas) e por sentido; totais do período e exportação.
 - **Aba Preços:** histórico com data, custo, preço, margem aplicada (global, da nota ou individual), origem (nota ou manual) e quem alterou.
 - **Aba Fornecedores:** vínculos (fornecedor · código no fornecedor · fator · último custo · última nota); "Adicionar vínculo" (P2).
 
 #### P3 — Novo produto / Editar produto `[NOVA]` · P1
 
-- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; opcional: produto sem código é achado na venda rápida pela busca por nome) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
+- **Campos:** Nome* · Categoria* · Unidade de venda* · Preço de venda* · Estoque inicial (só no cadastro; gera "Saldo inicial") · Estoque mínimo · **Código de barras** (o que o leitor vai ler; opcional: produto sem código é achado na venda rápida pela busca por nome) · **Código na balança** (opcional, só para o que é pesado; é o número que vem na etiqueta de peso) · NCM · **Venda restrita** (marcada automaticamente pelas regras de C8, com o motivo; o usuário pode forçar Restrito ou Não restrito) · Preço travado · Margem individual (%) · Observações.
 - **Regras:** mudar o preço grava no histórico com origem "manual"; o estoque atual **não** é editável aqui (usar Ajuste, P5); preço travado e margem individual aqui alimentam as mesmas listas de Configurações.
 - **Validações:** código de barras duplicado → aviso com o produto que já o usa.
 
@@ -434,15 +437,18 @@ Cada tela segue o molde: **Objetivo · Como se chega · Conteúdo · Ações · 
 - **Como funciona a leitura:** leitores USB em modo teclado (HID) digitam o código como se fosse um teclado, no campo que estiver com foco, e costumam ser configurados para terminar com Enter. Então a tela tem um **campo de leitura sempre em foco**, no topo, que processa o código ao receber Enter. Isso vem de guias de fabricantes e revendedores; o modelo da sua leitora define como configurar (D15 e seção 10).
 - **Conteúdo:**
   - Campo de leitura ("Aponte o leitor para o código de barras") com foco automático, que volta ao campo depois de qualquer clique.
-  - Busca por nome como alternativa ("Buscar produto pelo nome") para produto sem código ou leitor sem funcionar.
+  - Busca por nome no mesmo campo, para produto sem código ou leitor sem funcionar: com alguma letra, aparece a lista de produtos; escolher um soma 1 e limpa a pesquisa.
+  - **Etiqueta da balança:** o leitor também aceita a etiqueta de peso (Toledo/MGV6), um código de 13 dígitos no formato 2 + código na balança (4) + preço total em centavos (7) + verificador. O Pet Agro acha o produto pelo "Código na balança" (P3) e calcula o peso: preço da etiqueta ÷ preço de venda. Duas etiquetas do mesmo produto somam os pesos.
   - **Lista da venda:** Produto · Qtd. (editável, com + e −) · Preço unit. · Subtotal · remover. A linha **recém-lida é destacada** (cor por 1 a 2 segundos e rolagem até ela). Ler o mesmo código de novo soma 1 à quantidade.
   - **Rodapé fixo:** nº de itens, **Total da venda** em destaque, "Confirmar saída", "Limpar tudo".
-  - Painel lateral (P2) "Últimas saídas de hoje", com "Estornar".
+  - Botão "Estornar venda": abre a lista das vendas de hoje, com "Estornar" (antes era um painel lateral).
+  - **Tela dividida ao meio:** à esquerda o campo do leitor e o pagamento (sem janela); à direita a venda em forma de cupom, com o total parado em cima e os itens embaixo.
 - **Confirmação:** janela "Confirmar saída de N itens — Total R$ X", com **Forma de pagamento** (uma entre Pix · Dinheiro · Cartão de débito · Cartão de crédito · Outro) e Observação opcional. Com a opção "Pedir forma de pagamento" de C4 ligada (padrão), a escolha é obrigatória e "Confirmar saída" só habilita depois dela; desligada, a janela não pede a forma. Botões: Cancelar · Confirmar saída.
 - **Forma de pagamento (D15, fechada):** o **total inteiro** da venda é registrado como pago na forma escolhida (ex.: total R$ 10,00 com Dinheiro → R$ 10,00 pagos em dinheiro). Não há pagamento dividido entre formas. "Outro" cobre casos imprevistos.
 - **O que acontece ao confirmar:** (1) baixa o estoque de cada item (movimentação "Saída por leitor (venda)"); (2) cria a **entrada no financeiro** (valor total, data e hora, forma de pagamento escolhida, origem "Venda"); (3) grava no histórico; (4) limpa a tela e mostra "Saída registrada — R$ 345,00".
 - **Casos especiais:**
   - **Código não encontrado:** aviso "Código 789… não cadastrado" com "Cadastrar produto com este código" (abre P3 já preenchido) ou "Ignorar".
+  - **Etiqueta da balança que não dá para usar:** aviso próprio, sem oferecer o cadastro (o código muda a cada pesagem): ou nenhum produto tem aquele código na balança, ou o preço da etiqueta não bate com o de um produto vendido por unidade.
   - **Saldo insuficiente:** aviso na linha com o saldo atual; bloqueia a confirmação, a menos que "Permitir saldo negativo" esteja ligado.
   - **Produto de venda restrita:** vende normalmente (D14). A busca por nome só o mostra com o filtro "Venda restrita", que depende da opção de C8. Se o leitor aceita o código com a opção desligada ainda está a confirmar (D14, detalhe).
   - **Preço:** usa o preço de venda atual; desconto ainda não decidido (proposta: não).
@@ -496,7 +502,7 @@ Dados; abas Produtos vinculados (código → produto, fator, último custo; edit
 
 #### C1 — Loja e conta `[NOVA]` · P2
 
-Nome da loja, CNPJ, contato, endereço, estado (UF, usado na busca de notas no site do governo); perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
+Nome da loja, CNPJ, telefone, endereço em campos separados (CEP, que preenche os outros pelo ViaCEP; rua, número, complemento, bairro, cidade), estado (UF, usado na busca de notas no site do governo); perfil da conta: nome, e-mail, trocar senha (`[TCC 2]`).
 
 #### C2 — Preços `[NOVA]` · P1 · `/configuracoes/precos` (3 abas)
 
@@ -520,6 +526,7 @@ Lista (nome, nº de produtos), criar, renomear, desativar; categoria com produto
 
 #### C4 — Estoque e vendas `[NOVA]` · P2 · `/configuracoes/estoque`
 
+- **Documento da venda:** NFC-e (padrão) · NF-e. Só marca o tipo nas próximas vendas (aparece na venda rápida e no histórico); a nota ainda não é emitida na SEFAZ.
 - **Entrada de estoque pela nota** (grupo de opções com o texto de cada uma, conforme a tabela de 3.6): Automática · Por item (recomendado) · Manual.
 - **Permitir saldo negativo** (desligado por padrão; "Na venda rápida, produto sem saldo suficiente será bloqueado").
 - **Pedir forma de pagamento ao confirmar a saída** (**ligado por padrão**; existe para casos imprevistos). Desligado: a venda é registrada sem forma de pagamento.
@@ -589,7 +596,7 @@ Campos com a tag do XML foram conferidos na documentação do layout da NF-e. Ca
 | **Nota** | id · chave de acesso (44 dígitos, única) · número e série (a confirmar) · fornecedor · data de emissão e de recebimento (a confirmar) · origem (SEFAZ ou envio manual) · estado (2.2) · valor total · ciência (quando, manual ou automática) · situação de manifestação (2.3) · data de autorização (a confirmar) · decidida por / em | XML + CALCULADO |
 | **ItemNota** | número do item (nItem) · código no fornecedor (cProd) · código de barras (cEAN) · descrição do fornecedor (xProd) · NCM · CFOP · unidade comercial (uCom) · quantidade (qCom) · valor unitário (vUnCom) · valor total (vProd) · unidade/quantidade/valor tributáveis (uTrib, qTrib, vUnTrib) · frete, seguro, desconto (vFrete, vSeg, vDesc; guardados, mas fora do cálculo) | XML |
 | ↳ calculados | produto encontrado · fator de conversão · custo unitário · margem usada (individual, da nota ou global) · preço sugerido (com arredondamento, se ligado) · preço atual · estado do item (Novo, Preço alterado ↑/↓, Sem mudança, Preço travado) · decisão · redução confirmada (sim/não) · preço manual | CALCULADO + USUÁRIO |
-| **Produto** | id · nome · categoria · unidade de venda · preço de venda · estoque atual · estoque mínimo · código de barras · NCM · venda restrita (sim/não) · origem da marca (automática ou manual) · motivo · ativo · criado em | USUÁRIO + XML |
+| **Produto** | id · nome · categoria · unidade de venda · preço de venda · estoque atual · estoque mínimo · código de barras · código na balança · NCM · venda restrita (sim/não) · origem da marca (automática ou manual) · motivo · ativo · criado em | USUÁRIO + XML |
 | **PrecoTravado** | produto · preço travado · travado em · por quem | USUÁRIO |
 | **RegraRestrita** | tipo (NCM, categoria, lista importada, palavra, fornecedor) · valor · ativa | USUÁRIO |
 | **MargemIndividual** | produto · percentual · definida em | USUÁRIO |
@@ -659,8 +666,8 @@ Fatura (nFat, vOrig, vDesc, vLiq) e parcelas (nDup, dVenc, vDup) são opcionais 
 
 ### 9.2 Ainda em aberto
 
-- **D14 (detalhe):** com "Mostrar itens de venda restrita" desligada, o que a revisão da nota faz com o item restrito, e se o leitor da venda rápida ainda aceita o código dele.
-- **D15 (detalhe):** haverá desconto na venda (proposta: não)?
+- ~~**D14 (detalhe)**~~ fechada no TCC 2: com a opção desligada, a revisão da nota não mostra o item restrito, mas ele é cadastrado, precificado e entra no estoque ao confirmar; o leitor da venda rápida trata o código dele como "não cadastrado" (dúvidas 21 e 43 de `Pet-Agro-duvidas-tcc2.md`).
+- ~~**D15 (detalhe)**~~ fechada no TCC 2: sem desconto na venda (dúvida 44).
 - **D16 — Manifestação final.** Se a loja é obrigada, qual o prazo exato e quem registra (você ou o contador). Depende do texto completo da NT 2020.001 e do contador.
 
 ---

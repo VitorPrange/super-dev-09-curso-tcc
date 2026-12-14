@@ -3,6 +3,7 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { hojeArquivo, salvarArquivo } from '../../core/produtos';
 import { EstoqueService, Movimento, NOME_MOVIMENTO, TipoMovimento } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
@@ -46,8 +47,8 @@ const COR: Record<TipoMovimento, string> = {
             <td class="mut">{{ m.em | date: 'dd/MM · HH:mm' }}</td>
             <td class="strong"><a [routerLink]="['/produtos', m.produto_id]">{{ m.produto_nome }}</a></td>
             <td><span class="badge {{ cor[m.tipo] }}">{{ nome[m.tipo] }}</span></td>
-            <td class="r strong" [class.ok]="m.quantidade > 0" [class.red]="m.quantidade < 0">{{ m.quantidade > 0 ? '+' : '−' }}{{ abs(m.quantidade) }}</td>
-            <td class="r">{{ m.saldo_apos }}</td>
+            <td class="r strong" [class.ok]="m.quantidade > 0" [class.red]="m.quantidade < 0">{{ m.quantidade > 0 ? '+' : '−' }}{{ textoDecimal(abs(m.quantidade)) }}</td>
+            <td class="r">{{ textoDecimal(m.saldo_apos) }}</td>
             <td>@if (m.nota_id) { <a class="acc" [routerLink]="['/notas', m.nota_id]">NF-e {{ m.nota_numero }}</a> }
               @else if (m.venda_id) { <span class="acc">Venda nº {{ m.venda_id }}</span> }
               @else { {{ m.usuario_nome ?? '—' }} }</td>
@@ -75,6 +76,7 @@ export class Movimentacoes {
   protected readonly cor = COR;
   protected readonly tipos = Object.keys(NOME_MOVIMENTO) as TipoMovimento[];
   protected readonly abs = Math.abs;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly porPagina = 30;
 
   /** ?produto_id=… vindo do detalhe do produto. */

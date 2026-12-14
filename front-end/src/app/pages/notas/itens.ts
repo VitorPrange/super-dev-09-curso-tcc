@@ -4,9 +4,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { mensagemDeErro, reais } from '../../core/api';
+import { campoReais, textoDecimal } from '../../core/mascaras';
 import { EstadoItem, ItemAnalise, RevisaoService, arredondar, numeroNota, paraCentavos } from '../../core/notas';
 import { PrecosService } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { Steps } from '../../shared/steps';
 
@@ -23,7 +25,7 @@ const NOME_ESTADO: Record<EstadoItem, string> = {
 /** Etapa 2 — Entenda os itens da nota (dados da API), com o menu ⋯ (N8) e os itens ocultos (N11). */
 @Component({
   selector: 'app-nota-itens',
-  imports: [RouterLink, Icon, Steps, DatePipe, Escolha, Opcao],
+  imports: [RouterLink, Icon, Steps, DatePipe, Escolha, Opcao, CampoMascara],
   templateUrl: './itens.html',
   styles: `.menu-pop { right: 8px; top: 40px; width: 300px; text-align: left; z-index: 5; } .menu-pop.up { top: auto; bottom: 40px; } .sub { padding-left: 34px; } .sub .item { padding: 6px 10px; } .popover button.item { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; } .link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; } .lateral { position: fixed; right: 0; top: 0; bottom: 0; width: min(640px, 100%); background: var(--surface); box-shadow: -8px 0 24px rgba(0,0,0,.12); padding: 24px; overflow: auto; z-index: 20; display: flex; flex-direction: column; gap: 16px; }`,
 })
@@ -31,6 +33,7 @@ export class NotaItens {
   private readonly api = inject(RevisaoService);
   private readonly precos = inject(PrecosService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly numeroNota = numeroNota;
   protected readonly nomeEstado = NOME_ESTADO;
   protected readonly finais = [99, 90, 50, 0];
@@ -68,7 +71,7 @@ export class NotaItens {
     if (!a) return '';
     const m = a.margem_nota ?? a.margem_global;
     const fator = (1 + m / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-    return `Margem sobre custo: ${m}%${a.margem_nota !== null ? ' (só desta nota)' : ''} · Preço = custo × ${fator} · Arredondamento ${a.arredondar_precos ? 'ligado' : 'desligado'}`;
+    return `Margem sobre custo: ${textoDecimal(m)}%${a.margem_nota !== null ? ' (só desta nota)' : ''} · Preço = custo × ${fator} · Arredondamento ${a.arredondar_precos ? 'ligado' : 'desligado'}`;
   });
 
   /** Prévia da janela "Margem individual": custo × (1 + Y/100), com arredondamento se ligado. */
@@ -105,8 +108,8 @@ export class NotaItens {
   abrir(tipo: 'preco' | 'margem' | 'travar', item: ItemAnalise): void {
     this.menu.set(null);
     this.erro.set(null);
-    if (tipo === 'preco') this.campo.set(((item.preco_proposto ?? item.produto?.preco_atual ?? 0) / 100).toFixed(2).replace('.', ','));
-    if (tipo === 'margem') this.campo.set(String(item.produto?.margem_individual ?? this.analise.value()?.margem_global ?? 30));
+    if (tipo === 'preco') this.campo.set(campoReais(item.preco_proposto ?? item.produto?.preco_atual ?? 0));
+    if (tipo === 'margem') this.campo.set(textoDecimal(item.produto?.margem_individual ?? this.analise.value()?.margem_global ?? 30));
     this.modal.set({ tipo, item });
   }
   fechar(): void {

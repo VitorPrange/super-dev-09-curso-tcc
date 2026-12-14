@@ -32,7 +32,7 @@ interface Aviso { tipo: string; nome: string; ligado: boolean }
             }
           </tbody>
         </table>
-        <div class="alert"><app-icon name="info" /><span>Aviso por e-mail não existe: o PAM não tem servidor de e-mail configurado (dúvida 77).</span></div>
+        <div class="alert"><app-icon name="info" /><span>Aviso por e-mail não existe: o Pet Agro não tem servidor de e-mail configurado (dúvida 77).</span></div>
       </div>
       <div class="save-bar"><button type="button" class="btn" [disabled]="!alterado()" (click)="avisos.set(dados.value()?.avisos ?? [])">Descartar</button>
         <button type="button" class="btn primary" [disabled]="!alterado() || salvando()" (click)="salvar()">Salvar</button></div>

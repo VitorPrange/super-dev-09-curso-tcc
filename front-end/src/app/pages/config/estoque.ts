@@ -2,8 +2,9 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { mensagemDeErro } from '../../core/api';
 import { ModoEntrada } from '../../core/notas';
-import { ConfigEstoque, EstoqueService } from '../../core/vendas';
+import { ConfigEstoque, DocumentoVenda, EstoqueService, NOME_DOCUMENTO } from '../../core/vendas';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { ConfigNav } from './config-nav';
 
 const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: boolean }[] = [
@@ -12,10 +13,15 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
   { valor: 'MANUAL', nome: 'Manual', texto: 'A nota não mexe no estoque; a entrada é feita depois, pelo Ajuste de estoque. O estoque pode ficar desatualizado por dias.' },
 ];
 
-/** C4 — Estoque e vendas (modo de entrada pela nota, saldo negativo, mínimo padrão, forma de pagamento). */
+const DOCUMENTOS: { valor: DocumentoVenda; texto: string }[] = [
+  { valor: 'NFCE', texto: 'Venda de balcão para o consumidor.' },
+  { valor: 'NFE', texto: 'Nota completa, com os dados do cliente.' },
+];
+
+/** C4 — Estoque e vendas (documento da venda, modo de entrada pela nota, saldo negativo, mínimo padrão, forma de pagamento). */
 @Component({
   selector: 'app-cfg-estoque',
-  imports: [ConfigNav, Icon],
+  imports: [ConfigNav, Icon, CampoMascara],
   template: `
 <div class="page">
   <div class="page-head"><div class="grow"><h1>Estoque e vendas</h1><p>Como a nota entra no estoque e o que a venda pode fazer com o saldo.</p></div></div>
@@ -25,6 +31,19 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
     <div class="cfg-body">
       @if (mensagem(); as m) { <div class="alert ok" role="status"><app-icon name="check-circle" /><span>{{ m }}</span></div> }
       @if (erro(); as e) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ e }}</span></div> }
+      <div class="card p24" role="radiogroup" aria-labelledby="titulo-documento">
+        <h2 id="titulo-documento">Documento da venda</h2>
+        <p class="small mut">O tipo que fica marcado nas próximas vendas. As vendas já feitas não mudam.</p>
+        <div class="grid-2">
+          @for (d of documentos; track d.valor) {
+            <button type="button" class="option" role="radio" [class.on]="f.documento_venda === d.valor" [attr.aria-checked]="f.documento_venda === d.valor" (click)="mudar({ documento_venda: d.valor })">
+              <span class="radio" [class.on]="f.documento_venda === d.valor"></span>
+              <span class="col g4" style="text-align:left"><span class="strong">{{ nomeDocumento[d.valor] }}</span><span class="small mut">{{ d.texto }}</span></span>
+            </button>
+          }
+        </div>
+        <div class="alert"><app-icon name="info" /><span>Por enquanto o sistema só marca o tipo na venda. A nota ainda não é enviada para a SEFAZ.</span></div>
+      </div>
       <div class="card p24" role="radiogroup" aria-labelledby="titulo-modo">
         <h2 id="titulo-modo">Entrada de estoque pela nota</h2>
         <p class="small mut">O que acontece com as quantidades quando você confirma uma nota.</p>
@@ -45,7 +64,7 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
         <label class="setting"><span class="grow"><span class="strong">Quantidades só em números inteiros</span><p>Ligado: venda rápida, saída manual e ajuste aceitam só 1, 2, 3… (sem 1,5). Produtos vendidos a granel (kg, g, litro, ml, metro) continuam aceitando decimais. Desligado: aceita até 3 casas decimais em tudo.</p></span>
           <input type="checkbox" class="switch" [checked]="f.quantidade_inteira" (change)="mudar({ quantidade_inteira: $any($event.target).checked })" /></label>
         <div class="setting"><div class="grow"><label class="strong" for="min-padrao">Estoque mínimo padrão para produtos novos</label><p>"Baixo estoque" = saldo menor ou igual ao mínimo.</p></div>
-          <div class="input" style="width:110px"><input id="min-padrao" inputmode="decimal" [value]="f.estoque_minimo_padrao" (input)="mudar({ estoque_minimo_padrao: +$any($event.target).value.replace(',', '.') || 0 })" /><span class="suf">un.</span></div></div>
+          <div class="input" style="width:110px"><input id="min-padrao" mascara="quantidade" inputmode="decimal" [numero]="f.estoque_minimo_padrao" (input)="mudar({ estoque_minimo_padrao: +$any($event.target).value.replace(',', '.') || 0 })" /><span class="suf">un.</span></div></div>
         <!-- PLACEHOLDER: "Som ao ler um código" (P3) não foi feito -->
       </div>
       <div class="save-bar"><button type="button" class="btn" [disabled]="!alterado()" (click)="descartar()">Descartar</button>
@@ -58,6 +77,8 @@ const MODOS: { valor: ModoEntrada; nome: string; texto: string; recomendado?: bo
 export class CfgEstoque {
   private readonly api = inject(EstoqueService);
   protected readonly modos = MODOS;
+  protected readonly documentos = DOCUMENTOS;
+  protected readonly nomeDocumento = NOME_DOCUMENTO;
   readonly atual = rxResource({ stream: () => this.api.config() });
   readonly form = signal<ConfigEstoque | null>(null);
   readonly alterado = signal(false);

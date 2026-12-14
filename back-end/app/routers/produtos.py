@@ -35,7 +35,7 @@ from app.schemas.produto import (
     situacao_estoque,
 )
 from app.seguranca import UsuarioAtual, usuario_atual
-from app.servicos import estoque, historico, planilha, restrita
+from app.servicos import abreviacao, estoque, historico, planilha, restrita
 
 router = APIRouter(
     prefix="/api/produtos", tags=["produtos"], dependencies=[Depends(usuario_atual)]
@@ -222,6 +222,7 @@ def detalhe(produto_id: int, db: DbSession) -> ProdutoDetalhe:
     )
     return ProdutoDetalhe(
         **linha(p).model_dump(),
+        codigo_balanca=p.codigo_balanca,
         ncm=p.ncm,
         observacoes=p.observacoes,
         restrita_marca=restrita.marca_atual(p),
@@ -261,6 +262,21 @@ def _validar(db: Session, dados: ProdutoAlteracao | ProdutoEntrada, produto_id: 
                     "produto_id": dono.id,
                 },
             )
+    if dados.codigo_balanca:
+        dono = db.scalar(
+            select(Produto).where(
+                Produto.codigo_balanca == dados.codigo_balanca, Produto.id != (produto_id or 0)
+            )
+        )
+        if dono:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                {
+                    "mensagem": f"Código na balança já usado por {dono.nome}",
+                    "produto_id": dono.id,
+                    "campo": "codigo_balanca",
+                },
+            )
 
 
 def _campos_simples(p: Produto, dados: ProdutoAlteracao | ProdutoEntrada) -> None:
@@ -269,6 +285,7 @@ def _campos_simples(p: Produto, dados: ProdutoAlteracao | ProdutoEntrada) -> Non
     p.unidade_venda = dados.unidade_venda.upper()
     p.estoque_minimo = dados.estoque_minimo
     p.codigo_barras = dados.codigo_barras or None
+    p.codigo_balanca = dados.codigo_balanca
     p.ncm = dados.ncm or None
     p.observacoes = dados.observacoes or None
 
@@ -311,7 +328,7 @@ def _commit(db: Session) -> None:
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Código de barras já usado") from None
+        raise HTTPException(status.HTTP_409_CONFLICT, "Código de barras ou da balança já usado") from None
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -349,11 +366,13 @@ def alterar(
     p = buscar_visivel(db, produto_id)
     _validar(db, dados, p.id)
 
-    campos = ("nome", "categoria_id", "unidade_venda", "estoque_minimo", "codigo_barras", "ncm", "observacoes")
+    campos = ("nome", "categoria_id", "unidade_venda", "estoque_minimo", "codigo_barras", "codigo_balanca", "ncm", "observacoes")
     antes = {c: getattr(p, c) for c in campos}
     _campos_simples(p, dados)
     depois = {c: getattr(p, c) for c in campos}
     mudou = {c: (antes[c], depois[c]) for c in campos if antes[c] != depois[c]}
+    if "nome" in mudou:  # "WHI SACHE AD ATUM" → "WHISKAS SACHE ADULTO ATUM" ensina WHI e AD
+        abreviacao.aprender(db, antes["nome"], depois["nome"])
 
     marca_antes = restrita.marca_atual(p)
     restrita.aplicar_marca(db, p, dados.restrita_marca)

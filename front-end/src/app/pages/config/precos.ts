@@ -4,10 +4,12 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { API_URL, mensagemDeErro, reais } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { arredondar, paraCentavos } from '../../core/notas';
 import { PrecosService, ProdutoLinha } from '../../core/produtos';
 import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { ConfigNav } from './config-nav';
 
 interface Travado { produto_id: number; produto_nome: string; preco: number; travado_em: string }
@@ -16,7 +18,7 @@ interface Margem { produto_id: number; produto_nome: string; percentual: number;
 /** C2 — Preços. `estado` = aba: undefined (Margem e arredondamento) | 'travados' | 'margens'. */
 @Component({
   selector: 'app-cfg-precos',
-  imports: [RouterLink, Icon, ConfigNav, DatePipe, BuscaProduto],
+  imports: [RouterLink, Icon, ConfigNav, DatePipe, BuscaProduto, CampoMascara],
   templateUrl: './precos.html',
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
 })
@@ -24,6 +26,7 @@ export class CfgPrecos {
   private readonly http = inject(HttpClient);
   private readonly precosApi = inject(PrecosService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly round = Math.round;
 
   readonly estado = input<string>();
@@ -63,7 +66,7 @@ export class CfgPrecos {
     effect(() => {
       const c = this.config.value();
       if (c) {
-        this.margem.set(String(c.margem_global).replace('.', ','));
+        this.margem.set(textoDecimal(c.margem_global));
         this.arredondarLigado.set(c.arredondar_precos);
       }
     });

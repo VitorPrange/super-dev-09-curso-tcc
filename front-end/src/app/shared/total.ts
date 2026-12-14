@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { Icon } from './icon';
 
 export type Tom = 'acc' | 'amb' | 'red' | 'ok';
@@ -21,7 +21,7 @@ export type Tom = 'acc' | 'amb' | 'red' | 'ok';
   },
   template: `
     <div class="row sb"><span class="small mut">{{ rotulo() }}</span><app-icon [name]="icone()" [class.acc]="tom() === 'acc'" [class.amb]="tom() === 'amb'" [class.red]="tom() === 'red'" [class.ok]="tom() === 'ok'" [size]="16" /></div>
-    <div class="num" [class.acc]="tomValor() === 'acc'" [class.amb]="tomValor() === 'amb'" [class.red]="tomValor() === 'red'" [class.ok]="tomValor() === 'ok'">{{ valor() ?? '…' }}</div>
+    <div class="num" [style.--letras]="texto().length" [class.acc]="tomValor() === 'acc'" [class.amb]="tomValor() === 'amb'" [class.red]="tomValor() === 'red'" [class.ok]="tomValor() === 'ok'">{{ texto() }}</div>
     @if (legenda()) { <span class="small mut">{{ legenda() }}</span> }
   `,
 })
@@ -36,4 +36,6 @@ export class Total {
   readonly tomValor = input<Tom | null>(null);
   /** Só nos totais que filtram: o filtro deste total está ligado. */
   readonly ativo = input<boolean | undefined>(undefined);
+  /** O tamanho do texto vai para o CSS, que diminui a letra quando o valor não cabe no campo. */
+  protected readonly texto = computed(() => String(this.valor() ?? '…'));
 }

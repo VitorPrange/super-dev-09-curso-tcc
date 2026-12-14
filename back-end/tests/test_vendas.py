@@ -1,12 +1,13 @@
 """Encontro 8: venda rápida, estorno, movimentações, ajuste, saída manual e C4."""
 
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Configuracao, Lancamento, Produto
+from app.models import Configuracao, Lancamento, MovimentoEstoque, Produto
 from tests.test_analise import catalogo  # noqa: F401
 
 
@@ -81,13 +82,54 @@ def test_movimentacoes_ajuste_e_saida(auth: TestClient, catalogo, db: Session):
     assert auth.post("/api/estoque/ajuste", json={"itens": [{"produto_id": catalogo["Milho"], "contado": 1}], "autorizado": False}).status_code == 422
 
 
+def test_entradas_e_saidas_do_produto(auth: TestClient, catalogo, db: Session):
+    milho = catalogo["Milho"]
+    entrada(auth, milho, 5)
+    entrada(auth, milho, 3)  # ajuste para baixo: conta como saída
+    entrada(auth, catalogo["Farelo"], 9)  # outro produto não entra na conta
+    auth.post("/api/estoque/saida", json={"itens": [{"produto_id": milho, "quantidade": 1, "motivo": "Perda"}]})
+    antiga = db.scalar(select(MovimentoEstoque).where(MovimentoEstoque.produto_id == milho).order_by(MovimentoEstoque.id))
+    antiga.em = datetime.now() - timedelta(days=60)
+    db.flush()
+
+    url = "/api/estoque/movimentacoes"
+    qtds = lambda **p: [m["quantidade"] for m in auth.get(url, params={"produto_id": milho} | p).json()["itens"]]  # noqa: E731
+    assert qtds() == [-1, -2, 5]
+    assert qtds(sentido="ENTRADA") == [5]
+    assert qtds(sentido="SAIDA") == [-1, -2]
+    desde = (date.today() - timedelta(days=30)).isoformat()
+    assert qtds(de=desde) == [-1, -2]
+    assert auth.get(url, params={"sentido": "X"}).status_code == 422
+
+    assert auth.get(f"{url}/totais", params={"produto_id": milho}).json() == {
+        "entradas": 5, "saidas": 3, "qtd_entradas": 1, "qtd_saidas": 2}
+    assert auth.get(f"{url}/totais", params={"produto_id": milho, "de": desde}).json() == {
+        "entradas": 0, "saidas": 3, "qtd_entradas": 0, "qtd_saidas": 2}
+    planilha = auth.get(f"{url}/exportar", params={"produto_id": milho, "sentido": "ENTRADA"}).text
+    assert len(planilha.strip().splitlines()) == 2  # cabeçalho + a entrada
+
+
 def test_config_estoque(auth: TestClient, db: Session):
     c = auth.get("/api/config/estoque").json()
-    assert c == {"modo_entrada_estoque": "POR_ITEM", "permitir_saldo_negativo": False, "pedir_forma_pagamento": True, "estoque_minimo_padrao": 0.0, "quantidade_inteira": False}
+    assert c == {"modo_entrada_estoque": "POR_ITEM", "permitir_saldo_negativo": False, "pedir_forma_pagamento": True, "estoque_minimo_padrao": 0.0, "quantidade_inteira": False, "documento_venda": "NFCE"}
     assert auth.put("/api/config/estoque", json=c | {"modo_entrada_estoque": "X"}).status_code == 422
     auth.put("/api/config/estoque", json=c | {"modo_entrada_estoque": "MANUAL", "estoque_minimo_padrao": 2})
     db.expire_all()
     assert db.get(Configuracao, 1).modo_entrada_estoque == "MANUAL"
+
+
+def test_documento_da_venda(auth: TestClient, catalogo):
+    """Cada venda guarda o tipo que estava escolhido; trocar depois não muda as antigas."""
+    entrada(auth, catalogo["Ração"], 10)
+    corpo = {"itens": [{"produto_id": catalogo["Ração"], "quantidade": 1}], "forma_pagamento": "PIX"}
+    cupom = auth.post("/api/vendas", json=corpo).json()
+    assert cupom["documento"] == "NFCE"  # padrão
+    c = auth.get("/api/config/estoque").json()
+    assert auth.put("/api/config/estoque", json=c | {"documento_venda": "PRE_VENDA"}).status_code == 422
+    assert auth.put("/api/config/estoque", json=c | {"documento_venda": "NFE"}).json()["documento_venda"] == "NFE"
+    assert auth.post("/api/vendas", json=corpo).json()["documento"] == "NFE"
+    assert auth.post("/api/vendas/so-valor", json={"valor": 500, "forma_pagamento": "PIX"}).json()["documento"] == "NFE"
+    assert auth.get(f"/api/vendas/{cupom['id']}").json()["documento"] == "NFCE"
 
 
 def test_quantidade_so_inteira(auth: TestClient, catalogo, db: Session):
@@ -122,7 +164,7 @@ def test_historico_mostra_cliente_e_busca_por_nome(auth: TestClient, catalogo):
     assert len(registros) == 1
     texto = registros[0]["descricao"]
     assert texto.startswith(f"Venda nº {v['id']} — Seu Luiz — 1 item — R$ ") and texto.endswith("(Crédito em 3x)")
-    assert registros[0]["depois"]["itens"][0].startswith("Ração")
+    assert registros[0]["depois"]["itens"][0].startswith("RAÇÃO")
     # Busca também pelo produto vendido.
     assert auth.get("/api/historico", params={"q": "ração", "tipo": "VENDA"}).json()["total"] == 1
 

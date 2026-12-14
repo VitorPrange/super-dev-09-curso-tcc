@@ -4,8 +4,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { mensagemDeErro, reais } from '../../core/api';
 import { FornecedoresService, VinculoFornecedor, formatarCnpj } from '../../core/financeiro';
+import { textoDecimal } from '../../core/mascaras';
 import { NOME_ESTADO, numeroNota } from '../../core/notas';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Total } from '../../shared/total';
 
 type Aba = 'produtos' | 'notas' | 'contas';
@@ -13,7 +15,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
 /** S2 — Detalhe do fornecedor: produtos vinculados (fator), notas e contas. */
 @Component({
   selector: 'app-fornecedor-detalhe',
-  imports: [RouterLink, Icon, DatePipe, Total],
+  imports: [RouterLink, Icon, DatePipe, Total, CampoMascara],
   styles: `.link { background: none; border: 0; font: inherit; cursor: pointer; padding: 0; }`,
   template: `
 <div class="page">
@@ -41,12 +43,12 @@ type Aba = 'produtos' | 'notas' | 'contas';
       @switch (aba()) {
         @case ('produtos') {
           <table class="table">
-            <thead><tr><th>Código no fornecedor</th><th>Produto no PAM</th><th class="r">Fator</th><th class="r">Último custo</th><th class="r"><span class="sr-only">Ações</span></th></tr></thead>
+            <thead><tr><th>Código no fornecedor</th><th>Produto no Pet Agro</th><th class="r">Fator</th><th class="r">Último custo</th><th class="r"><span class="sr-only">Ações</span></th></tr></thead>
             <tbody>
               @for (v of vinculos.value() ?? []; track v.id) {
                 <tr><td class="mono">{{ v.codigo_fornecedor }}</td>
                   <td><a class="strong" [routerLink]="['/produtos', v.produto_id]">{{ v.produto_nome }}</a></td>
-                  <td class="r">{{ v.fator_conversao }}</td>
+                  <td class="r">{{ textoDecimal(v.fator_conversao) }}</td>
                   <td class="r">{{ v.ultimo_custo != null ? reais(round(v.ultimo_custo * 100)) : '—' }}</td>
                   <td class="r"><button type="button" class="small acc link" (click)="abrirFator(v)">Editar fator</button> ·
                     <button type="button" class="small red link" (click)="erro.set(null); removendo.set(v)">Remover vínculo</button></td></tr>
@@ -87,7 +89,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
       <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-apelido">
         <div class="modal-head"><div class="grow"><h2 id="titulo-apelido">Apelido do fornecedor</h2><p>{{ f.nome }}</p></div>
           <button type="button" class="icon-btn" aria-label="Fechar" (click)="editandoApelido.set(false)"><app-icon name="x" /></button></div>
-        <div class="field"><label for="apelido">Apelido (vazio usa a razão social)</label><div class="input"><input #ap id="apelido" maxlength="60" [value]="f.apelido ?? ''" /></div></div>
+        <div class="field"><label for="apelido">Apelido (vazio usa a razão social)</label><div class="input"><input #ap id="apelido" maxlength="60" style="text-transform:uppercase" [value]="f.apelido ?? ''" /></div></div>
         @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
         <div class="modal-foot"><button type="button" class="btn" (click)="editandoApelido.set(false)">Cancelar</button>
           <button type="button" class="btn primary" (click)="salvarApelido(ap.value)">Salvar</button></div>
@@ -102,7 +104,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
   <div class="overlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-fator">
     <div class="modal-head"><div class="grow"><h2 id="titulo-fator">Fator do código {{ v.codigo_fornecedor }}</h2><p>{{ v.produto_nome }}</p></div>
       <button type="button" class="icon-btn" aria-label="Fechar" (click)="editandoFator.set(null)"><app-icon name="x" /></button></div>
-    <div class="field"><label for="fator">Quantas unidades de venda vêm em 1 unidade da nota</label><div class="input"><input #fat id="fator" inputmode="decimal" [value]="v.fator_conversao" /></div>
+    <div class="field"><label for="fator">Quantas unidades de venda vêm em 1 unidade da nota</label><div class="input"><input #fat id="fator" mascara="fator" inputmode="decimal" [numero]="v.fator_conversao" /></div>
       <span class="hint">Vale para as próximas notas. O que já entrou no estoque não muda.</span></div>
     @if (erro()) { <div class="alert err" role="alert"><app-icon name="alert" /><span>{{ erro() }}</span></div> }
     <div class="modal-foot"><button type="button" class="btn" (click)="editandoFator.set(null)">Cancelar</button>
@@ -123,6 +125,7 @@ type Aba = 'produtos' | 'notas' | 'contas';
 export class FornecedorDetalhe {
   private readonly api = inject(FornecedoresService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly cnpj = formatarCnpj;
   protected readonly numeroNota = numeroNota;
   protected readonly nomeEstado = NOME_ESTADO;
@@ -151,7 +154,7 @@ export class FornecedorDetalhe {
   });
 
   salvarApelido(valor: string): void {
-    this.api.apelido(this.num(), valor.trim() || null).subscribe({
+    this.api.apelido(this.num(), valor.trim().toUpperCase() || null).subscribe({
       next: (f) => {
         this.forn.set(f);
         this.editandoApelido.set(false);

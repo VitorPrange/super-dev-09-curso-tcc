@@ -39,7 +39,7 @@
               @if (novaMargemPara(); as p) {
                 <form class="inner row" (submit)="$event.preventDefault(); salvarMargem(p.id, nova.value, false)">
                   <span class="grow strong">{{ p.nome }}</span>
-                  <label class="input" style="width:120px"><span class="sr-only">Margem de {{ p.nome }}</span><input #nova inputmode="decimal" placeholder="40" /><span class="suf">%</span></label>
+                  <label class="input" style="width:120px"><span class="sr-only">Margem de {{ p.nome }}</span><input #nova mascara="percentual" inputmode="decimal" placeholder="40" /><span class="suf">%</span></label>
                   <button type="submit" class="btn sm primary">Salvar</button><button type="button" class="btn sm" (click)="novaMargemPara.set(null)">Trocar produto</button>
                 </form>
               } @else {
@@ -55,10 +55,10 @@
                     <td class="r">
                       @if (editandoMargem()?.produto_id === m.produto_id) {
                         <form class="row g8" style="justify-content:flex-end" (submit)="$event.preventDefault(); salvarMargem(m.produto_id, ed.value, true)">
-                          <label class="input" style="width:100px"><span class="sr-only">Nova margem</span><input #ed inputmode="decimal" [value]="m.percentual" /><span class="suf">%</span></label>
+                          <label class="input" style="width:100px"><span class="sr-only">Nova margem</span><input #ed mascara="percentual" inputmode="decimal" [numero]="m.percentual" /><span class="suf">%</span></label>
                           <button type="submit" class="btn xs primary">Salvar</button></form>
                       } @else {
-                        <span class="badge" [class.blu]="!travado" [class.neu]="travado">{{ m.percentual }}%{{ travado ? ' · não usada (travado)' : '' }}</span>
+                        <span class="badge" [class.blu]="!travado" [class.neu]="travado">{{ textoDecimal(m.percentual) }}%{{ travado ? ' · não usada (travado)' : '' }}</span>
                       }
                     </td>
                     <td class="r">{{ reais(m.preco_atual) }}</td><td class="mut">{{ m.definida_em | date: 'dd/MM/yyyy' }}</td>
@@ -66,7 +66,7 @@
                 } @empty { <tr><td colspan="5" class="mut">Nenhum produto com margem própria.</td></tr> }
               </tbody>
             </table>
-            <p class="small mut">Remover devolve o produto à margem global ({{ config.value()?.margem_global ?? '…' }}%).</p>
+            <p class="small mut">Remover devolve o produto à margem global ({{ textoDecimal(config.value()?.margem_global) || '…' }}%).</p>
           </div>
         }
         @default {
@@ -74,7 +74,7 @@
             <h2>Margem global</h2>
             <p class="small mut">Preço sugerido = valor unitário da nota ÷ fator de conversão × (1 + margem). Frete, desconto, seguro, ST e IPI não entram.</p>
             <div class="row g16">
-              <label class="input" style="width:140px"><span class="sr-only">Margem global</span><input inputmode="decimal" [value]="margem()" (input)="margem.set($any($event.target).value)" /><span class="suf">%</span></label>
+              <label class="input" style="width:140px"><span class="sr-only">Margem global</span><input mascara="percentual" inputmode="decimal" [value]="margem()" (input)="margem.set($any($event.target).value)" /><span class="suf">%</span></label>
               <span class="acc strong">Preço = custo × {{ fator().toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
               <span class="mut small">Ex.: R$ 80,00 → {{ reais(round(8000 * fator())) }} · equivale a ~{{ sobreVenda() }}% de margem sobre o preço de venda</span>
             </div>
@@ -93,7 +93,7 @@
             </table>
             <div class="inner row g16">
               <span class="small mut">Simulação</span>
-              <label class="input white" style="width:140px;height:38px"><span class="suf">R$</span><span class="sr-only">Preço para simular</span><input inputmode="decimal" [value]="simulacao()" (input)="simulacao.set($any($event.target).value)" /></label>
+              <label class="input white" style="width:140px;height:38px"><span class="suf">R$</span><span class="sr-only">Preço para simular</span><input mascara="dinheiro" inputmode="decimal" [value]="simulacao()" (input)="simulacao.set($any($event.target).value)" /></label>
               <app-icon name="arrow-right" class="mut" />
               <span class="strong acc">{{ simulado() != null ? reais(simulado()) : '—' }}</span>
             </div>

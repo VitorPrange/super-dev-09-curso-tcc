@@ -1,4 +1,4 @@
-# PAM Agro — auditoria de consistência das telas
+# Pet Agro — auditoria de consistência das telas
 
 Branch: `refactor/consistencia-telas`. Análise feita tela por tela no `front-end/src/app/pages`.
 
@@ -58,7 +58,7 @@ Essas diferenças vêm do tipo de tela, não de descuido:
 ### 3.3 Título nas seções com abas
 - Produtos/Estoque: cada aba tem título próprio ("Movimentações de estoque", "Ajuste de estoque"…), mas a aba Catálogo se chama "Produtos" e a aba Fornecedores, "Fornecedores".
 - Financeiro: as 3 abas têm o mesmo título "Financeiro" e a mesma descrição.
-- Configurações: as 7 telas têm o mesmo título "Configurações" e a mesma descrição "Ajuste o PAM ao jeito da sua loja".
+- Configurações: as 7 telas têm o mesmo título "Configurações" e a mesma descrição "Ajuste o Pet Agro ao jeito da sua loja".
 
 ### 3.4 Botão de voltar
 - Às vezes existe, às vezes não (Detalhe do produto e Etiquetas não têm).
@@ -147,5 +147,4 @@ Essas diferenças vêm do tipo de tela, não de descuido:
 
 ### Fica para depois (não mexido)
 - Configurações → Preços ainda tem abas dentro de uma tela que já tem menu lateral.
-- O campo `propostas_preco` continua na API do Início, mas a tela não usa mais.
 - O Catálogo de produtos não tem quadro de totais (poderia ter: total, baixo estoque, sem estoque, venda restrita, todos clicáveis).

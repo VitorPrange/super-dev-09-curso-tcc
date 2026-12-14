@@ -1,6 +1,6 @@
 """XMLs de NF-e de exemplo (fictícios) para testes e para a demonstração.
 
-Uso: python -m scripts.xml_exemplo            → grava os 10 arquivos em back-end/exemplos/xml/
+Uso: python -m scripts.xml_exemplo            → grava os 11 arquivos em back-end/exemplos/xml/
      python -m scripts.xml_exemplo --lote 1   → grava um lote de notas com parcelas em
                                                 back-end/exemplos/xml/lote-01/ (vencimentos
                                                 contados a partir de hoje; cada lote tem
@@ -59,6 +59,10 @@ class Item:
     ncm: str = "23099010"
     u_com: str = "UN"
     cfop: str = "5102"
+    # Unidade tributável diferente da comercial (display de 20 → 20 UN). Vazio = igual à comercial.
+    c_ean_trib: str | None = None
+    u_trib: str | None = None
+    fator_trib: int = 1  # qTrib = qCom × fator_trib
 
 
 @dataclass
@@ -85,14 +89,16 @@ def montar(ex: Exemplo) -> str:
     for i, it in enumerate(ex.itens, start=1):
         v_prod = (Decimal(it.q_com) * Decimal(it.v_un_com)).quantize(Decimal("0.01"))
         total += v_prod
+        q_trib = Decimal(it.q_com) * it.fator_trib
+        v_un_trib = Decimal(it.v_un_com) / it.fator_trib
         dets.append(
             f"""    <det nItem="{i}">
       <prod>
         <cProd>{it.c_prod}</cProd><cEAN>{it.c_ean}</cEAN><xProd>{it.x_prod}</xProd>
         <NCM>{it.ncm}</NCM><CFOP>{it.cfop}</CFOP><uCom>{it.u_com}</uCom>
         <qCom>{_fmt(Decimal(it.q_com), 4)}</qCom><vUnCom>{_fmt(Decimal(it.v_un_com), 10)}</vUnCom>
-        <vProd>{_fmt(v_prod, 2)}</vProd><cEANTrib>{it.c_ean}</cEANTrib><uTrib>{it.u_com}</uTrib>
-        <qTrib>{_fmt(Decimal(it.q_com), 4)}</qTrib><vUnTrib>{_fmt(Decimal(it.v_un_com), 10)}</vUnTrib>
+        <vProd>{_fmt(v_prod, 2)}</vProd><cEANTrib>{it.c_ean_trib or it.c_ean}</cEANTrib><uTrib>{it.u_trib or it.u_com}</uTrib>
+        <qTrib>{_fmt(q_trib, 4)}</qTrib><vUnTrib>{_fmt(v_un_trib, 10)}</vUnTrib>
         <indTot>1</indTot>
       </prod>
     </det>"""
@@ -137,6 +143,11 @@ EXEMPLOS = [
     Exemplo("06-sem-gtin.xml", 106, FORNECEDOR_A, [Item("GR-01", "GRANEL AVEIA KG", "50", "3.20", c_ean="SEM GTIN", u_com="KG"), Item("GR-02", "GRANEL ALPISTE KG", "25", "7.80", c_ean="")]),
     Exemplo("07-caixa-com-12.xml", 107, FORNECEDOR_B, [Item("VM-CX12", "VERMIFUGO PET CX C/12", "2", "180.00", c_ean="17891000100155", u_com="CX", ncm="30049099")]),
     Exemplo("08-ncm-restrito.xml", 108, FORNECEDOR_A, [Item("DF-01", "INSETICIDA AGRICOLA 1L", "4", "65.00", c_ean="7891000100165", ncm="38089199"), Item("FS10", FARELO.x_prod, "5", "40.00", FARELO.c_ean)]),
+    # Display de 20 sachês: cEAN é o do display; o do sachê vem no cEANTrib (uTrib UN, qTrib 20 × qCom).
+    Exemplo("11-display-20x85g.xml", 111, FORNECEDOR_B, [Item(
+        "SG-AT20", "SACHE GATO AD ATUM 20X85G", "2", "19.00", c_ean="7891000100196", u_com="DP",
+        c_ean_trib="7891000100202", u_trib="UN", fator_trib=20,
+    )]),
 ]
 
 

@@ -21,7 +21,7 @@ function paraTexto(v: string | null | undefined): string {
 let proximoId = 0;
 
 /**
- * Campo de data no estilo do PAM (no lugar do <input type="date">, cujo calendário o navegador desenha sem estilo).
+ * Campo de data no estilo do Pet Agro (no lugar do <input type="date">, cujo calendário o navegador desenha sem estilo).
  * Dá para digitar (dd/mm/aaaa, as barras entram sozinhas) ou escolher no calendário.
  * `valor` é "aaaa-mm-dd" ou "" (vazio). `prefixo` é o rótulo curto dentro da caixa ("De", "Até").
  * Calendário: setas andam um dia/semana, PageUp/PageDown um mês, Enter escolhe, Esc fecha.

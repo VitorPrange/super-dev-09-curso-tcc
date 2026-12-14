@@ -1,4 +1,4 @@
-# PAM Agro — Sprints do front (detalhado)
+# Pet Agro — Sprints do front (detalhado)
 
 Angular. Só telas, nada funcional. Apresentação toda sexta.
 
@@ -20,7 +20,7 @@ Angular. Só telas, nada funcional. Apresentação toda sexta.
 - **Componentes:** `layout`, `barra-lateral`, `topo`.
 - **Estilos globais tirados do Figma:** verde escuro da barra lateral, verde dos botões, fundo bege, cartões brancos com borda arredondada, fonte, selos (verde, amarelo, cinza, vermelho), botões (principal, secundário, vermelho), tabela.
 - **Barra lateral:**
-  - Logo PAM Agro e o slogan "Seu estoque, mais simples."
+  - Logo Pet Agro e o slogan "Seu estoque, mais simples."
   - Título "Gestão da loja" e os itens Início, Venda rápida, Produtos, Notificações, Financeiro, Histórico, Configurações.
   - Item ativo destacado e bolinha de aviso em Notificações.
   - Caixa "Busca de XML ativa".

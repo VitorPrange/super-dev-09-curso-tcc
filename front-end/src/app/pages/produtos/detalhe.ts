@@ -3,6 +3,7 @@ import { Component, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { reais } from '../../core/api';
+import { mascarar, textoDecimal } from '../../core/mascaras';
 import { numeroNota } from '../../core/notas';
 import { ProdutosService } from '../../core/produtos';
 import { NOME_MOVIMENTO, TipoMovimento } from '../../core/vendas';
@@ -22,7 +23,9 @@ const NOME_ORIGEM_PRECO: Record<string, string> = { CADASTRO: 'Cadastro', MANUAL
 export class ProdutoDetalhe {
   private readonly api = inject(ProdutosService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   protected readonly numeroNota = numeroNota;
+  protected readonly mascarar = mascarar;
   protected readonly nomeMargem = NOME_MARGEM;
   protected readonly nomeOrigem = NOME_ORIGEM_PRECO;
 

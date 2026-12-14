@@ -1,5 +1,6 @@
 """Todos os modelos importados aqui, para o Alembic enxergar as tabelas."""
 
+from app.models.abreviacao import Abreviacao
 from app.models.configuracao import Configuracao
 from app.models.estoque import MovimentoEstoque
 from app.models.historico import PrecoHistorico, RegistroHistorico
@@ -13,6 +14,7 @@ from app.models.financeiro import Lancamento
 from app.models.sefaz import EstadoSefaz, EventoNota
 
 __all__ = [
+    "Abreviacao",
     "EstadoSefaz",
     "EventoNota",
     "ItemVenda",

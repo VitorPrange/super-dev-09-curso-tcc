@@ -35,6 +35,10 @@ class ItemAnaliseSaida(BaseModel):
     x_prod: str
     c_prod: str
     c_ean: str | None
+    # Código de barras da unidade avulsa tirado da nota (cEANTrib ou DUN-14), quando o item é caixa/display.
+    codigo_unidade: str | None = None
+    # Quantas unidades avulsas vêm em 1 unidade da nota, pela própria nota (qTrib ÷ qCom).
+    fator_nota: CustoJson | None = None
     ncm: str | None
     u_com: str
     q_com: Qtd
@@ -43,6 +47,7 @@ class ItemAnaliseSaida(BaseModel):
     casado_por: CasadoPor | None
     fator: CustoJson
     custo_unitario: CustoJson
+    custo_manual: bool = False  # o custo foi digitado na revisão, não veio de vUnCom ÷ fator
     quantidade_estoque: Qtd  # qCom × fator
     estado: EstadoItem
     margem_usada: MargemUsada | None
@@ -104,9 +109,9 @@ class MargemNota(BaseModel):
 class CadastroRapido(BaseModel):
     """N2, aba "Cadastrar novo". Não grava no catálogo: fica no rascunho até aplicar."""
 
-    nome: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
+    nome: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=120)] | None = None
     categoria_id: int | None = None
-    unidade_venda: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6)] | None = None
+    unidade_venda: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=6)] | None = None
     codigo_barras: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{8,14}$")] | None = None
     estoque_minimo: Annotated[Qtd, Field(ge=0)] | None = None
 
@@ -124,6 +129,8 @@ class EscolhaItem(BaseModel):
     decisao: Decisao | None = None
     vincular_produto_id: int | None = None
     fator: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=4)] | None = None
+    # Custo por unidade de venda digitado à mão (ex.: com frete); vence vUnCom ÷ fator. null volta ao da nota.
+    custo_manual: Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=4)] | None = None
     atualizar_preco: bool | None = None  # item vinculado: também atualizar o preço?
     cadastro: CadastroRapido | None = None
     restrita_marca: MarcaRestrita | None = None

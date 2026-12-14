@@ -26,7 +26,8 @@ from lxml import etree
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import BACKEND_DIR, get_settings
+from app.caminhos import PASTA_DADOS
+from app.config import get_settings
 from app.models import Configuracao, EstadoSefaz, EventoNota, ItemNota, Nota, Parcela, Usuario
 from app.models.enums import (
     EstadoNota,
@@ -103,7 +104,7 @@ def estado(db: Session) -> EstadoSefaz:
 
 def _pasta_segredos() -> Path:
     caminho = get_settings().certificado_path
-    caminho = caminho if caminho.is_absolute() else BACKEND_DIR / caminho
+    caminho = caminho if caminho.is_absolute() else PASTA_DADOS / caminho
     return caminho.parent
 
 
@@ -166,13 +167,20 @@ def salvar_certificado(db: Session, conteudo: bytes, senha: str, usuario: Usuari
     config = db.get(Configuracao, 1)
     aviso = ""
     if config and config.cnpj_loja and dados.cnpj and dados.cnpj != config.cnpj_loja:
-        aviso = f" (CNPJ {dados.cnpj} diferente do CNPJ da loja)"
+        aviso = f" (CNPJ {nfe.formatar_documento(dados.cnpj)} diferente do CNPJ da loja)"
     historico.registrar(
         db, TipoHistorico.CONFIGURACAO, f"Certificado digital enviado: {dados.titular}{aviso}", usuario,
         entidade="sefaz", depois={"validade": dados.validade.isoformat(), "cnpj": dados.cnpj},
     )
     db.commit()
     return e
+
+
+def limpar_temporarios() -> None:
+    """Ao ligar: apaga a chave do certificado que uma queda de energia no meio de um envio possa ter deixado."""
+    for padrao in ("tmp*.pem", "tmp*.key"):
+        for arquivo in _pasta_segredos().glob(padrao):
+            arquivo.unlink(missing_ok=True)
 
 
 def tem_certificado() -> bool:
@@ -278,7 +286,7 @@ def _resumo(db: Session, doc: etree._Element, nsu: str, usuario: Usuario | None)
     db.add(nota)
     db.flush()
     historico.registrar(
-        db, TipoHistorico.NOTA_IMPORTADA, f"Resumo da NF-e {numero} de {nome or 'fornecedor'} recebido da SEFAZ",
+        db, TipoHistorico.NOTA_IMPORTADA, f"Resumo da {historico.nome_nota(nota)} recebido da SEFAZ",
         usuario, entidade="nota", entidade_id=nota.id,
     )
     if _texto(doc, "n:cSitNFe") == "3":  # o resumo já chegou dizendo que a nota foi cancelada
@@ -306,7 +314,7 @@ def _completar(db: Session, nota: Nota, conteudo: bytes, usuario: Usuario | None
     ]
     nota.estado = EstadoNota.AGUARDANDO_APROVACAO
     historico.registrar(
-        db, TipoHistorico.NOTA_IMPORTADA, f"Itens da NF-e {nota.numero} recebidos da SEFAZ ({len(nota.itens)} itens)",
+        db, TipoHistorico.NOTA_IMPORTADA, f"Itens da {historico.nome_nota(nota)} recebidos da SEFAZ ({len(nota.itens)} itens)",
         usuario, entidade="nota", entidade_id=nota.id,
     )
     return True
@@ -319,14 +327,14 @@ def marcar_cancelada(db: Session, nota: Nota, usuario: Usuario | None) -> bool:
     nota.cancelada_em = datetime.now()
     historico.registrar(
         db, TipoHistorico.NOTA_IMPORTADA,
-        f"NF-e {nota.numero or '?'} de {nota.emitente_nome or 'fornecedor'} cancelada pelo fornecedor", usuario,
+        f"{historico.nome_nota(nota)} cancelada pelo fornecedor", usuario,
         entidade="nota", entidade_id=nota.id,
     )
     return True
 
 
 def _cancelamento(db: Session, conteudo: bytes, usuario: Usuario | None) -> bool:
-    """resEvento / procEventoNFe de cancelamento (110111) de uma nota que já está no PAM."""
+    """resEvento / procEventoNFe de cancelamento (110111) de uma nota que já está no Pet Agro."""
     try:
         doc = etree.fromstring(conteudo, etree.XMLParser(resolve_entities=False, no_network=True))
     except etree.XMLSyntaxError:
@@ -579,7 +587,7 @@ def _desfazer_na_nota(db: Session, evento: EventoNota) -> None:
 
 def enviar_evento(db: Session, evento: EventoNota) -> None:
     """Assina e manda um evento PENDENTE_ENVIO. Sem certificado ou sem conexão, continua pendente
-    (o PAM tenta de novo na busca automática ou no botão "Enviar agora"). Não dá commit."""
+    (o Pet Agro tenta de novo na busca automática ou no botão "Enviar agora"). Não dá commit."""
     if evento.situacao is not SituacaoEvento.PENDENTE_ENVIO or not evento.xml_enviado:
         return
     if not tem_certificado():
@@ -592,7 +600,7 @@ def enviar_evento(db: Session, evento: EventoNota) -> None:
         resposta = _postar(URL_EVENTO[e.ambiente], envelope_evento(corpo), f"{NS_WSDL_EVENTO}/nfeRecepcaoEvento")
         situacao, cstat, motivo, protocolo = ler_retorno_evento(resposta)
     except ErroSefaz as erro:
-        evento.motivo = f"Não enviado ainda ({erro}). O PAM tenta de novo sozinho."[:255]
+        evento.motivo = f"Não enviado ainda ({erro}). O Pet Agro tenta de novo sozinho."[:255]
         return
     evento.situacao = situacao
     evento.cstat = cstat[:4]
@@ -650,7 +658,7 @@ def registrar_evento(
              TipoEvento.DESCONHECIMENTO: "Desconhecimento da operação", TipoEvento.NAO_REALIZADA: "Operação não realizada"}
     historico.registrar(
         db, TipoHistorico.MANIFESTACAO,
-        f"{nomes[tipo]}{' (automática)' if automatico else ''} na NF-e {nota.numero or '?'}", usuario,
+        f"{nomes[tipo]}{' (automática)' if automatico else ''} na {historico.nome_nota(nota)}", usuario,
         entidade="nota", entidade_id=nota.id, depois={"evento": tipo.value, "justificativa": justificativa},
     )
     db.flush()

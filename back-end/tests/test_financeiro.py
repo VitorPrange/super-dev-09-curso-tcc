@@ -113,8 +113,8 @@ def test_fornecedores(auth: TestClient, catalogo, db: Session):
     assert auth.get("/api/fornecedores", params={"q": "nada-disso"}).json()["total"] == 0
 
     r = auth.patch(f"/api/fornecedores/{f['id']}", json={"apelido": "AgroVale"})
-    assert r.json()["apelido"] == "AgroVale"
-    assert auth.get("/api/financeiro/contas", params={"fornecedor_id": f["id"]}).json()["itens"][0]["fornecedor_nome"] == "AgroVale"
+    assert r.json()["apelido"] == "AGROVALE"  # apelido sempre em maiúsculas
+    assert auth.get("/api/financeiro/contas", params={"fornecedor_id": f["id"]}).json()["itens"][0]["fornecedor_nome"] == "AGROVALE"
 
     v = auth.get(f"/api/fornecedores/{f['id']}/vinculos").json()
     assert len(v) == 1 and v[0]["produto_id"] == catalogo["Milho"]

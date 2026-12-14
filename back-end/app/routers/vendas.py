@@ -6,13 +6,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import DbSession
 from app.models import Configuracao, ItemVenda, Lancamento, Produto, Venda
 from app.models.enums import (
     FORMAS_VENDA,
+    DocumentoVenda,
     FormaPagamento,
     OrigemLancamento,
     TipoHistorico,
@@ -21,26 +22,46 @@ from app.models.enums import (
 )
 from app.routers.produtos import linha
 from app.schemas.comum import Pagina, Qtd
-from app.schemas.produto import ProdutoLinha
+from app.schemas.produto import ProdutoLido
 from app.seguranca import UsuarioAtual, usuario_atual
-from app.servicos import estoque, financeiro, historico, restrita
+from app.servicos import balanca, estoque, financeiro, historico, restrita
 
 router = APIRouter(prefix="/api", tags=["venda rápida"], dependencies=[Depends(usuario_atual)])
 
 Observacao = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 
 
+def _para_venda(db: Session, filtro: ColumnElement[bool]) -> Produto | None:
+    p = db.scalar(select(Produto).where(filtro, Produto.ativo.is_(True)).options(selectinload(Produto.categoria)))
+    return p if p is not None and restrita.pode_ver(db, p) else None
+
+
 @router.get("/produtos/codigo/{codigo}")
-def por_codigo(codigo: str, db: DbSession) -> ProdutoLinha:
-    """Leitor (P7). Produto inativo também é "não cadastrado" para a venda.
+def por_codigo(codigo: str, db: DbSession) -> ProdutoLido:
+    """Leitor (P7): código de barras do produto ou etiqueta de peso da balança.
+    Produto inativo também é "não cadastrado" para a venda.
     PLACEHOLDER (D14, detalhe): com a opção de C8 desligada, o restrito some aqui também."""
-    p = db.scalar(
-        select(Produto).where(Produto.codigo_barras == codigo.strip(), Produto.ativo.is_(True))
-        .options(selectinload(Produto.categoria))
-    )
-    if p is None or not restrita.pode_ver(db, p):
+    codigo = codigo.strip()
+    # O código de barras cadastrado vence: só o que ninguém usa é lido como etiqueta.
+    if p := _para_venda(db, Produto.codigo_barras == codigo):
+        return ProdutoLido(**linha(p).model_dump())
+    etiqueta = balanca.ler(codigo)
+    if etiqueta is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Código {codigo} não cadastrado")
-    return linha(p)
+    p = _para_venda(db, Produto.codigo_balanca == etiqueta.codigo)
+    if p is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            {"mensagem": f"Nenhum produto à venda com o código {etiqueta.codigo} na balança", "codigo_balanca": etiqueta.codigo},
+        )
+    qtd = balanca.quantidade(etiqueta.total, p.preco_venda, p.unidade_venda)
+    if qtd is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{p.nome}: a etiqueta marca {reais(etiqueta.total)}, e não bate com o preço no Pet Agro "
+            f"({reais(p.preco_venda)} / {p.unidade_venda}). Confira o preço na balança ou venda pelo nome",
+        )
+    return ProdutoLido(**linha(p).model_dump(), quantidade=qtd)
 
 
 class ItemVendaEntrada(BaseModel):
@@ -81,6 +102,7 @@ class VendaSaida(BaseModel):
     total: int
     forma_pagamento: FormaPagamento | None
     parcelas: int | None
+    documento: DocumentoVenda | None
     observacao: str | None
     em: datetime
     qtd_itens: int
@@ -95,7 +117,8 @@ class Estorno(BaseModel):
 
 def saida(v: Venda) -> VendaSaida:
     return VendaSaida(
-        id=v.id, total=v.total, forma_pagamento=v.forma_pagamento, parcelas=v.parcelas, observacao=v.observacao, em=v.em,
+        id=v.id, total=v.total, forma_pagamento=v.forma_pagamento, parcelas=v.parcelas,
+        documento=v.documento, observacao=v.observacao, em=v.em,
         qtd_itens=len(v.itens),
         itens=[
             ItemVendaSaida(
@@ -158,6 +181,7 @@ def _fechar(db: Session, venda: Venda, usuario: UsuarioAtual) -> None:
         db, TipoHistorico.VENDA, resumo(venda), usuario, entidade="venda", entidade_id=venda.id,
         depois={
             "total": venda.total, "forma_pagamento": venda.forma_pagamento, "parcelas": venda.parcelas,
+            "documento": venda.documento,
             "observacao": venda.observacao,
             "itens": [f"{i.produto.nome} × {i.quantidade.normalize():f} {i.produto.unidade_venda}" for i in venda.itens],
         },
@@ -181,7 +205,7 @@ def vender(dados: VendaEntrada, db: DbSession, usuario: UsuarioAtual) -> VendaSa
         quantidades[i.produto_id] = quantidades.get(i.produto_id, Decimal(0)) + i.quantidade
 
     venda = Venda(
-        total=0, forma_pagamento=forma, parcelas=parcelas,
+        total=0, forma_pagamento=forma, parcelas=parcelas, documento=config.documento_venda,
         observacao=dados.observacao or None, usuario_id=usuario.id,
     )
     db.add(venda)
@@ -216,7 +240,7 @@ def vender_so_valor(dados: VendaSoValor, db: DbSession, usuario: UsuarioAtual) -
     config = db.get(Configuracao, 1)
     assert config is not None
     forma, parcelas = _forma(config, dados.forma_pagamento, dados.parcelas)
-    venda = Venda(total=dados.valor, forma_pagamento=forma, parcelas=parcelas,
+    venda = Venda(total=dados.valor, forma_pagamento=forma, parcelas=parcelas, documento=config.documento_venda,
                   observacao=dados.observacao or None, usuario_id=usuario.id)
     db.add(venda)
     db.flush()

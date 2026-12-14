@@ -2,10 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { mensagemDeErro } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { ProdutoLinha } from '../../core/produtos';
 import { EstoqueService, MOTIVOS_SAIDA } from '../../core/vendas';
 import { BuscaProduto } from '../../shared/busca-produto';
 import { Icon } from '../../shared/icon';
+import { CampoMascara } from '../../shared/mascara';
 import { Escolha, Opcao } from '../../shared/escolha';
 import { AbasEstoque } from './abas';
 
@@ -19,7 +21,7 @@ interface Linha {
 /** P6 — Saída manual: perda, uso interno, devolução ao fornecedor (venda é pela P7). */
 @Component({
   selector: 'app-saida',
-  imports: [RouterLink, Icon, AbasEstoque, BuscaProduto, Escolha, Opcao],
+  imports: [RouterLink, Icon, AbasEstoque, BuscaProduto, Escolha, Opcao, CampoMascara],
   template: `
 <div class="page">
   <div class="page-head">
@@ -37,9 +39,9 @@ interface Linha {
           @let falta = !negativo() && l.quantidade > l.produto.estoque_atual;
           <tr [class.hl]="falta">
             <td><span class="strong">{{ l.produto.nome }}</span>
-              @if (falta) { <div class="small red mt8">Saldo insuficiente: {{ l.produto.estoque_atual }} em estoque</div> }</td>
+              @if (falta) { <div class="small red mt8">Saldo insuficiente: {{ textoDecimal(l.produto.estoque_atual) }} em estoque</div> }</td>
             <td><label class="input" [class.err]="falta" style="width:100px;height:36px"><span class="sr-only">Quantidade</span>
-              <input inputmode="decimal" [value]="l.quantidade" (input)="mudar(i, 'quantidade', $any($event.target).value)" /></label></td>
+              <input mascara="quantidade" inputmode="decimal" [numero]="l.quantidade" (input)="mudar(i, 'quantidade', $any($event.target).value)" /></label></td>
             <td><app-escolha style="width:200px" [compacto]="true" [rotulo]="'Tipo de saída de ' + l.produto.nome" [valor]="l.motivo" (valorChange)="mudar(i, 'motivo', $any($event))">
                 @for (m of motivos; track m) { <app-opcao [valor]="m" [rotulo]="m" /> }
               </app-escolha></td>
@@ -63,6 +65,7 @@ export class Saida {
   private readonly api = inject(EstoqueService);
   private readonly router = inject(Router);
   protected readonly motivos = MOTIVOS_SAIDA;
+  protected readonly textoDecimal = textoDecimal;
 
   readonly config = rxResource({ stream: () => this.api.config() });
   readonly negativo = computed(() => this.config.value()?.permitir_saldo_negativo ?? false);

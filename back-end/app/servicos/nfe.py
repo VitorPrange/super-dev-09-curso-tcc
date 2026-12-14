@@ -6,7 +6,7 @@ Caminhos usados (namespace http://www.portalfiscal.inf.br/nfe):
   infNFe/emit ............... CNPJ ou CPF, xNome, xFant
   infNFe/dest ............... CNPJ ou CPF
   infNFe/det[@nItem]/prod ... cProd, cEAN, xProd, NCM, CFOP, uCom, qCom, vUnCom, vProd,
-                              uTrib, qTrib, vUnTrib, vFrete, vSeg, vDesc
+                              cEANTrib, uTrib, qTrib, vUnTrib, vFrete, vSeg, vDesc
   infNFe/total/ICMSTot ...... vNF, vProd
   infNFe/cobr/dup ........... nDup, dVenc, vDup (grupo opcional)
   nfeProc/protNFe/infProt ... chNFe, dhRecbto, nProt, cStat
@@ -52,6 +52,7 @@ class ItemLido:
     q_com: Decimal
     v_un_com: Decimal
     v_prod: int
+    c_ean_trib: str | None = None
     u_trib: str | None = None
     q_trib: Decimal | None = None
     v_un_trib: Decimal | None = None
@@ -82,6 +83,14 @@ class NFeLida:
     protocolo: str | None = None
     itens: list[ItemLido] = field(default_factory=list)
     duplicatas: list[DuplicataLida] = field(default_factory=list)
+
+
+def formatar_documento(numero: str) -> str:
+    """CNPJ ou CPF com pontuação, para as mensagens da tela."""
+    n = numero
+    if len(n) == 14:
+        return f"{n[:2]}.{n[2:5]}.{n[5:8]}/{n[8:12]}-{n[12:]}"
+    return f"{n[:3]}.{n[3:6]}.{n[6:9]}-{n[9:]}" if len(n) == 11 else n
 
 
 def centavos(texto: str | None) -> int | None:
@@ -191,6 +200,7 @@ def ler(conteudo: bytes) -> NFeLida:
                 q_com=q_com,
                 v_un_com=v_un,
                 v_prod=v_prod,
+                c_ean_trib=_gtin(_texto(prod, "n:cEANTrib")),
                 u_trib=(_texto(prod, "n:uTrib") or None),
                 q_trib=_decimal(_texto(prod, "n:qTrib")),
                 v_un_trib=_decimal(_texto(prod, "n:vUnTrib")),

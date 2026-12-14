@@ -1,12 +1,13 @@
 """Gravação do histórico (H1) e do histórico de preços (P2). Nada aqui dá commit:
 quem chama decide, para o registro entrar na mesma transação da mudança."""
 
+import re
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import PrecoHistorico, Produto, RegistroHistorico, Usuario
+from app.models import Nota, PrecoHistorico, Produto, RegistroHistorico, Usuario
 from app.models.enums import MargemUsada, OrigemPreco, TipoHistorico
 
 
@@ -16,6 +17,16 @@ def _json(valor: Any) -> Any:
     if hasattr(valor, "isoformat"):
         return valor.isoformat()
     return valor
+
+
+def nome_nota(nota: Nota) -> str:
+    """Como a nota aparece no histórico: "NF-e 1.355.203 · Muller Distribuidora" (número com pontos e fornecedor)."""
+    n = (nota.numero or "").strip()
+    # Igual à lista de notas: pelo menos 6 dígitos, com ponto a cada 3 (000.118 · 1.355.203).
+    numero = re.sub(r"\B(?=(\d{3})+$)", ".", n.zfill(6)) if n.isdigit() else (n or f"nº {nota.id}")
+    f = nota.fornecedor
+    quem = (f.apelido or f.nome) if f is not None else nota.emitente_nome
+    return f"NF-e {numero} · {quem}" if quem else f"NF-e {numero}"
 
 
 def registrar(

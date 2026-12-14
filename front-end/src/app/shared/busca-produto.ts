@@ -1,6 +1,7 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { reais } from '../core/api';
+import { textoDecimal } from '../core/mascaras';
 import { ProdutoLinha, ProdutosService } from '../core/produtos';
 import { Icon } from './icon';
 
@@ -16,7 +17,7 @@ import { Icon } from './icon';
         <div class="popover lista" role="listbox">
           @for (p of resultados.value()?.itens ?? []; track p.id) {
             <button type="button" class="item" role="option" (click)="escolher(p)">
-              <span class="grow col" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ p.estoque_atual }} {{ p.unidade_venda }} em estoque · {{ reais(p.preco_venda) }}</span></span>
+              <span class="grow col" style="text-align:left"><span class="strong">{{ p.nome }}</span><span class="small mut">{{ textoDecimal(p.estoque_atual) }} {{ p.unidade_venda }} em estoque · {{ reais(p.preco_venda) }}</span></span>
             </button>
           } @empty {
             @if (!resultados.isLoading()) { <span class="item mut">Nenhum produto encontrado.</span> }
@@ -30,6 +31,7 @@ import { Icon } from './icon';
 export class BuscaProduto {
   private readonly api = inject(ProdutosService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
   readonly rotulo = input('Adicionar produto pelo nome ou código');
   readonly escolhido = output<ProdutoLinha>();
   readonly termo = signal('');

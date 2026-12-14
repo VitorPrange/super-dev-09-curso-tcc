@@ -4,6 +4,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { mensagemDeErro, reais } from '../../core/api';
+import { textoDecimal } from '../../core/mascaras';
 import { FiltroProdutos, ProdutosService, SituacaoEstoque, hojeArquivo, salvarArquivo } from '../../core/produtos';
 import { Icon } from '../../shared/icon';
 import { Escolha, Opcao } from '../../shared/escolha';
@@ -20,6 +21,7 @@ type Chip = 'todos' | 'baixo' | 'sem' | 'restrita' | 'travado' | 'margem';
 export class Produtos {
   private readonly api = inject(ProdutosService);
   protected readonly reais = reais;
+  protected readonly textoDecimal = textoDecimal;
 
   readonly estado = input<string>();
 

@@ -8,7 +8,7 @@ from app.models.tipos import CriadoEm
 
 
 class Usuario(Base):
-    """Conta de acesso ao PAM. Criada pela tela "Criar conta" (X1) ou pelo script scripts/criar_usuario.py."""
+    """Conta de acesso ao Pet Agro. Criada pela tela "Criar conta" (X1) ou pelo script scripts/criar_usuario.py."""
 
     __tablename__ = "usuario"
     __table_args__ = MYSQL_TABLE_OPTS

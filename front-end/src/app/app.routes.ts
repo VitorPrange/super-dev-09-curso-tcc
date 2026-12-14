@@ -3,7 +3,7 @@ import { Shell } from './layout/shell';
 import { exigeLogin, paraEntrar } from './core/auth';
 
 /**
- * Rotas do PAM Agro (TCC 1 — telas estáticas).
+ * Rotas do Pet Agro (TCC 1 — telas estáticas).
  * Cada modal ou estado é uma rota própria que reaproveita a tela base:
  * o `estado` vai em `data` e chega no input() do componente
  * (withComponentInputBinding, em app.config.ts).
@@ -98,6 +98,7 @@ export const routes: Routes = [
       r('produtos/novo', form, 'Produtos e estoque / Novo produto'),
       r('produtos/:id/editar', form, 'Produtos e estoque / Editar produto', 'editar'),
       r('produtos/:id/estoque', produto, 'Produtos e estoque / Detalhe do produto', 'estoque'),
+      r('produtos/:id/entradas-e-saidas', () => import('./pages/produtos/entradas-saidas').then((m) => m.EntradasSaidas), 'Produtos e estoque / Entradas e saídas do produto'),
       r('produtos/:id/precos', produto, 'Produtos e estoque / Detalhe do produto', 'precos'),
       r('produtos/:id/fornecedores', produto, 'Produtos e estoque / Detalhe do produto', 'fornecedores'),
       r('produtos/:id', produto, 'Produtos e estoque / Detalhe do produto'),
@@ -125,11 +126,15 @@ export const routes: Routes = [
       r('configuracoes/precos', precos, 'Configurações / Preços'),
       r('configuracoes/precos/travados', precos, 'Configurações / Preços', 'travados'),
       r('configuracoes/precos/margens', precos, 'Configurações / Preços', 'margens'),
+      r('configuracoes/abreviacoes', () => import('./pages/config/abreviacoes').then((m) => m.CfgAbreviacoes), 'Configurações / Abreviações'),
       r('configuracoes/categorias', () => import('./pages/config/categorias').then((m) => m.CfgCategorias), 'Configurações / Categorias'),
       r('configuracoes/estoque', () => import('./pages/config/estoque').then((m) => m.CfgEstoque), 'Configurações / Estoque e vendas'),
+      r('configuracoes/pix', () => import('./pages/config/pix').then((m) => m.CfgPix), 'Configurações / Pix'),
       r('configuracoes/restritas', () => import('./pages/config/restritas').then((m) => m.CfgRestritas), 'Configurações / Vendas restritas'),
       r('configuracoes/sefaz', () => import('./pages/config/sefaz').then((m) => m.CfgSefaz), 'Configurações / Conexão com a SEFAZ'),
       r('configuracoes/notificacoes', () => import('./pages/config/notificacoes').then((m) => m.CfgNotificacoes), 'Configurações / Notificações'),
+      r('configuracoes/sistema', () => import('./pages/config/sistema').then((m) => m.CfgSistema), 'Configurações / Sistema'),
+      r('configuracoes/testes', () => import('./pages/config/testes').then((m) => m.CfgTestes), 'Configurações / Testes'),
 
       r('**', () => import('./pages/sistema/nao-encontrada').then((m) => m.NaoEncontrada), 'Página não encontrada'),
     ],

@@ -1,4 +1,4 @@
-# PAM Agro
+# Pet Agro
 
 Sistema de gestão para uma loja agropecuária: entrada de notas fiscais (XML ou SEFAZ), preço pela margem,
 estoque, venda rápida com leitor de código de barras, contas a pagar e fluxo de caixa. TCC.
@@ -7,15 +7,41 @@ estoque, venda rápida com leitor de código de barras, contas a pagar e fluxo d
 |---|---|
 | `front-end/` | Angular 22 (telas) |
 | `back-end/` | FastAPI + SQLAlchemy + Alembic + MySQL 8 |
-| `docs/` | Mapa do sistema, plano de encontros do back-end e **dúvidas para responder** (`PAM-Agro-duvidas-tcc2.md`) |
+| `instalador/` | Gera o instalador para o computador da loja |
+| `docs/` | Mapa do sistema, plano de encontros do back-end e **dúvidas para responder** (`Pet-Agro-duvidas-tcc2.md`) |
 
-## Instalar numa máquina nova (Windows)
+## Instalar na loja
+
+Baixe o `Instalar-PAM-Agro-X.Y.Z.exe` da página de **Releases** do GitHub e abra. Não precisa de Python, Node, MySQL nem
+internet na hora de instalar; só de Windows 10 ou 11 de 64 bits e da permissão de administrador.
+
+- **Endereço:** http://127.0.0.1:8420, só no próprio computador. O ícone "Pet Agro" abre a tela.
+- **Dados:** `C:\ProgramData\PAM Agro` (banco, `.env`, certificado, backups e logs). Atualizar e desinstalar não apagam.
+- **Suporte:** "Pet Agro - Suporte", no menu Iniciar: trocar senha, backup, restaurar, consertar.
+- **Backup:** um por dia, em `C:\ProgramData\PAM Agro\backups`. Copie a pasta para fora do computador de vez em quando.
+
+### Publicar uma versão
+
+Com tudo na `main`, crie uma tag maior que a última e envie:
+
+```powershell
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+O GitHub Actions testa, gera o instalador e publica. O Pet Agro da loja avisa em até 6 horas (ou em **Configurações >
+Sistema > Procurar atualização**) e atualiza com um clique. Se um teste falhar, nada é publicado.
+
+Para gerar aqui, com o Inno Setup 6 instalado: `.\instalador\empacotar.ps1 -Versao 1.0.1`. Os casos de falha previstos
+estão em `docs/superpowers/specs/2026-12-12-instalador-windows-design.md`.
+
+## Preparar uma máquina para desenvolver (Windows)
 
 Precisa ter instalado antes: **Git**, **Python 3.12+** (marque "Add to PATH"), **Node 22+** e **MySQL 8** rodando
 (guarde a senha do root). Depois, num PowerShell:
 
 ```powershell
-git clone -b feat/back-end-base https://github.com/VitorPrange/super-dev-09-curso-tcc.git pam-agro
+git clone https://github.com/VitorPrange/super-dev-09-curso-tcc.git pam-agro
 cd pam-agro
 .\instalar-pam.ps1
 ```
@@ -49,6 +75,13 @@ nada. Na primeira vez, clique em **Criar conta**.
 
 Testes do back-end: `cd back-end; pytest` (usa o banco `pam_agro_test`).
 Build do front-end: `cd front-end; npx ng build`.
+
+## Dia da apresentação
+
+- **`Iniciar Pet Agro.bat`** (duplo clique): o mesmo que `.\iniciar-pam.ps1`, sem precisar liberar scripts no PowerShell.
+- **`Resetar demo.bat`** (duplo clique) ou `.\resetar-demo.ps1`: apaga notas, produtos, vendas, financeiro e
+  histórico e monta de novo o cenário do `seed_demo`. As contas ficam (mesmo login e senha). Use depois de ensaiar,
+  para a banca ver tudo do começo.
 
 ## Fluxo para a apresentação
 

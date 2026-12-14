@@ -4,7 +4,7 @@ from sqlalchemy import CheckConstraint, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import MYSQL_TABLE_OPTS, Base
-from app.models.enums import ModoCiencia, ModoEntradaEstoque
+from app.models.enums import DocumentoVenda, ModoCiencia, ModoEntradaEstoque
 from app.models.tipos import AtualizadoEm, Percentual, Quantidade, enum_coluna
 
 
@@ -24,7 +24,12 @@ class Configuracao(Base):
     nome_loja: Mapped[str] = mapped_column(String(120), default="")
     cnpj_loja: Mapped[str | None] = mapped_column(String(14))
     contato_loja: Mapped[str | None] = mapped_column(String(120))
-    endereco_loja: Mapped[str | None] = mapped_column(String(255))
+    cep_loja: Mapped[str | None] = mapped_column(String(8))
+    rua_loja: Mapped[str | None] = mapped_column(String(255))
+    numero_loja: Mapped[str | None] = mapped_column(String(10))  # texto: aceita "S/N" e "120 A"
+    complemento_loja: Mapped[str | None] = mapped_column(String(60))
+    bairro_loja: Mapped[str | None] = mapped_column(String(60))
+    cidade_loja: Mapped[str | None] = mapped_column(String(60))
     uf_loja: Mapped[str | None] = mapped_column(String(2))  # sigla do estado (SC); vai na busca de notas
 
     # C2 — Preços
@@ -45,6 +50,10 @@ class Configuracao(Base):
     estoque_minimo_padrao: Mapped[Quantidade] = mapped_column(default=Decimal("0"))
     # Vender, dar saída e contar só em números inteiros (produtos a granel, em kg/litro/metro, continuam com decimais).
     quantidade_inteira: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+    # Tipo de nota marcado nas próximas vendas (ainda não é emitida).
+    documento_venda: Mapped[DocumentoVenda] = mapped_column(
+        enum_coluna(DocumentoVenda), default=DocumentoVenda.NFCE, server_default=text("'NFCE'")
+    )
 
     # C5 — SEFAZ
     modo_ciencia: Mapped[ModoCiencia] = mapped_column(
@@ -60,5 +69,11 @@ class Configuracao(Base):
     regra_lista_ativa: Mapped[bool] = mapped_column(default=True, server_default=text("1"))
     regra_palavra_ativa: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
     regra_fornecedor_ativa: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
+
+    # C9 — Pix: dados para o QR code com o valor da venda (Pix estático, sem banco no meio).
+    pix_tipo_chave: Mapped[str | None] = mapped_column(String(10))  # CPF, CNPJ, TELEFONE, EMAIL, ALEATORIA
+    pix_chave: Mapped[str | None] = mapped_column(String(77))
+    pix_nome: Mapped[str | None] = mapped_column(String(25))  # nome do recebedor, como aparece no app do banco
+    pix_cidade: Mapped[str | None] = mapped_column(String(15))
 
     atualizado_em: Mapped[AtualizadoEm]
