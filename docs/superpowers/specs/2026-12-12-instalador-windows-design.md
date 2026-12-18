@@ -1,21 +1,21 @@
-# Instalador do PAM Agro para Windows: desenho
+# Instalador do Pet Agro para Windows: desenho
 
 Situação: **aprovado pelo Vitor em 12/12/2026**, com o pedido de prever todos os casos de falha (seção própria abaixo).
 
 ## Por quê
 
-Hoje, para usar o PAM no computador da loja, é preciso instalar Git, Python, Node e MySQL, clonar o projeto e rodar
+Hoje, para usar o Pet Agro no computador da loja, é preciso instalar Git, Python, Node e MySQL, clonar o projeto e rodar
 scripts. A meta é levar **um arquivo só** (`Instalar-PAM-Agro-1.0.0.exe`), instalar e usar.
 
 ## O que vai acontecer na loja
 
-**Primeira vez:** duplo clique no instalador > "Sim" na permissão de administrador > Avançar > Concluir. O PAM abre no
+**Primeira vez:** duplo clique no instalador > "Sim" na permissão de administrador > Avançar > Concluir. O Pet Agro abre no
 navegador e a pessoa clica em **Criar conta**. O sistema começa vazio, sem dados de demonstração.
 
-**Todo dia:** o PAM sobe sozinho, escondido, quando a pessoa entra no Windows. O ícone da área de trabalho só abre a
-tela. Fechar o navegador não desliga o PAM, então a busca de hora em hora na SEFAZ continua.
+**Todo dia:** o Pet Agro sobe sozinho, escondido, quando a pessoa entra no Windows. O ícone da área de trabalho só abre a
+tela. Fechar o navegador não desliga o Pet Agro, então a busca de hora em hora na SEFAZ continua.
 
-**Atualizar:** o PAM vê no GitHub que saiu versão nova e mostra um aviso com o botão **Atualizar agora**. Um clique e
+**Atualizar:** o Pet Agro vê no GitHub que saiu versão nova e mostra um aviso com o botão **Atualizar agora**. Um clique e
 um "Sim" na permissão do Windows: ele baixa, faz um backup, troca os programas, aplica as migrações e abre de novo. Os
 dados ficam. Ninguém precisa ir à loja. Sem internet, rodar o instalador novo por cima (pen drive) faz o mesmo.
 
@@ -85,14 +85,14 @@ C:\ProgramData\PAM Agro\            dados (nunca apagados pelo instalador)
 2. Quando quer liberar, cria e envia uma tag de versão: `git tag v1.0.1` e `git push origin v1.0.1`.
 3. O GitHub Actions, numa máquina Windows, roda o `pytest` e o `empacotar.ps1` e publica o instalador numa *Release*, com um `versao.json` (número, tamanho e SHA-256).
    Se algum teste falhar, nada é publicado.
-4. O PAM da loja consulta o `versao.json` da última *Release* ao abrir e a cada 6 horas. Sem internet, segue funcionando sem aviso.
+4. O Pet Agro da loja consulta o `versao.json` da última *Release* ao abrir e a cada 6 horas. Sem internet, segue funcionando sem aviso.
 5. No "Atualizar agora", baixa o instalador, confere o tamanho e o SHA-256 do `versao.json` e o executa em modo
    silencioso. Se o download falhar ou não conferir, nada é trocado.
 
 **Por que tag, e não todo commit:** um commit pela metade iria parar no caixa da loja. Com a tag, só sai o que foi
 liberado de propósito.
 
-**Por que um clique, e não sozinho:** para não reiniciar o PAM no meio de uma venda, e porque trocar arquivos em
+**Por que um clique, e não sozinho:** para não reiniciar o Pet Agro no meio de uma venda, e porque trocar arquivos em
 `Program Files` pede permissão de administrador.
 
 **Se a versão nova der problema:** instalar a versão anterior, que continua na página de *Releases*, e restaurar o
@@ -106,7 +106,7 @@ verificação em duas etapas ligada.
 
 **Instalar**
 
-| Caso | O que o PAM faz |
+| Caso | O que o Pet Agro faz |
 |---|---|
 | Windows de 32 bits ou anterior ao 10 | O instalador recusa e explica |
 | Pouco espaço em disco (menos de 2 GB) | Recusa antes de copiar qualquer coisa |
@@ -115,28 +115,28 @@ verificação em duas etapas ligada.
 | Visual C++ já instalado, mais novo, ou pedindo reinício | Não conta como erro; o que vale é o `mysqld --version` funcionar |
 | Energia cai no meio da criação do banco | O banco é criado numa pasta provisória e só depois renomeado; rodar de novo recomeça do ponto certo |
 | Windows em português ou inglês | Permissões por SID, não pelo nome do grupo |
-| Instalado com a senha de outro administrador | Pasta de dados liberada aos usuários do computador; PAM abre na conta de quem está usando |
+| Instalado com a senha de outro administrador | Pasta de dados liberada aos usuários do computador; Pet Agro abre na conta de quem está usando |
 | Serviço preso em "marcado para exclusão" | Tenta de novo e, se não der, pede para reiniciar |
 | Antivírus apagou um arquivo | O `preparar` confere os arquivos e diz qual falta |
 
 **Usar todo dia**
 
-| Caso | O que o PAM faz |
+| Caso | O que o Pet Agro faz |
 |---|---|
 | Duplo clique repetido, ou dois usuários do Windows | Um servidor só; os outros cliques só abrem a tela |
 | Banco ainda subindo, ou se recuperando de queda de energia | Espera; se não subir, oferece "consertar" |
-| Outro programa ocupou a porta do PAM | Usa a próxima livre e abre no endereço certo |
-| Variável de ambiente de outro programa com o mesmo nome (`DATABASE_URL`) | Ignorada: instalado, só vale o `.env` do PAM |
+| Outro programa ocupou a porta do Pet Agro | Usa a próxima livre e abre no endereço certo |
+| Variável de ambiente de outro programa com o mesmo nome (`DATABASE_URL`) | Ignorada: instalado, só vale o `.env` do Pet Agro |
 | Antivírus que inspeciona HTTPS | A busca de atualização aceita também os certificados do Windows |
 | Computador dormiu na hora do backup | Faz quando acordar |
 | Disco enchendo | Logs com tamanho máximo, log binário do MySQL desligado, backups antigos apagados só depois de um novo dar certo |
-| Site malicioso aberto no mesmo navegador | Só aceita pedidos para o endereço local do PAM; sem CORS |
+| Site malicioso aberto no mesmo navegador | Só aceita pedidos para o endereço local do Pet Agro; sem CORS |
 | `.env` apagado | `preparar` recria, sem perder dados |
 | Senha do root do banco perdida | `preparar` redefine |
 
 **Atualizar**
 
-| Caso | O que o PAM faz |
+| Caso | O que o Pet Agro faz |
 |---|---|
 | Sem internet ou GitHub fora do ar | Continua normal; tenta depois |
 | Vários clientes do provedor com o mesmo endereço de internet | Não usa a API do GitHub, que bloqueia depois de 60 consultas por hora |
@@ -152,7 +152,7 @@ verificação em duas etapas ligada.
 
 **Backup e restauração**
 
-| Caso | O que o PAM faz |
+| Caso | O que o Pet Agro faz |
 |---|---|
 | Backup incompleto | Só ganha o nome final se terminar com "Dump completed" |
 | Restaurar o arquivo errado | Antes, faz um backup do estado atual |
@@ -163,7 +163,7 @@ instalador e defeito físico do disco. O último pede cópia dos backups fora do
 
 ## Backup
 
-Uma vez por dia com o PAM ligado, e antes de cada atualização, via `mysqldump`. Guarda os 30 últimos. Inclui só o
+Uma vez por dia com o Pet Agro ligado, e antes de cada atualização, via `mysqldump`. Guarda os 30 últimos. Inclui só o
 banco: o certificado precisa ser guardado à parte. Esses backups ficam **no mesmo computador**, então não protegem
 contra roubo ou defeito do disco; copiar a pasta `backups` para um pen drive ou nuvem continua manual.
 
@@ -172,7 +172,7 @@ contra roubo ou defeito do disco; copiar a pasta `backups` para um pen drive ou 
 - O Windows deve mostrar aviso de editor desconhecido, porque o instalador não é assinado. O antivírus também pode
   reclamar. Só dá para confirmar testando.
 - Precisa de Windows 64 bits (exigência do MySQL) e da permissão de administrador na instalação.
-- Outra pessoa com conta no mesmo Windows conseguiria ler a pasta de dados, porque o PAM roda na conta de quem o usa.
+- Outra pessoa com conta no mesmo Windows conseguiria ler a pasta de dados, porque o Pet Agro roda na conta de quem o usa.
 - Sem SMTP, o "Esqueci minha senha" só grava um arquivo. Na loja, o caminho é o `trocar-senha`.
 - A SEFAZ continua em homologação; este trabalho não muda isso.
 
@@ -181,7 +181,7 @@ contra roubo ou defeito do disco; copiar a pasta `backups` para um pen drive ou 
 Num Windows 64 bits limpo, sem Python, Node nem MySQL, e **sem internet**:
 
 1. Instalar, criar conta, importar um XML de exemplo e fazer uma venda.
-2. Reiniciar: o PAM volta sozinho e os dados estão lá.
+2. Reiniciar: o Pet Agro volta sozinho e os dados estão lá.
 3. Instalar uma versão nova por cima, com uma migração a mais: dados mantidos e backup criado.
 4. Restaurar um backup e conferir os dados.
 5. Desinstalar e reinstalar: os dados voltam.
@@ -193,7 +193,7 @@ No desenvolvimento, `pytest`, `ng build` e `iniciar-pam.ps1` continuam funcionan
 
 ## Decisões minhas, para conferir
 
-Porta 3307 do banco; porta do PAM **8420** (a 8000 é comum em outros programas); iniciar junto com o Windows; 30
+Porta 3307 do banco; porta do Pet Agro **8420** (a 8000 é comum em outros programas); iniciar junto com o Windows; 30
 backups; manter os dados ao desinstalar; começar sem dados de demonstração.
 
 ## Ordem de construção

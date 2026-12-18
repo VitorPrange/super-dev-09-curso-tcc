@@ -1,4 +1,4 @@
-# Instalador do PAM Agro: plano
+# Instalador do Pet Agro: plano
 
 **Objetivo:** um `Instalar-PAM-Agro-X.Y.Z.exe` que instala tudo na loja e se atualiza pelo GitHub.
 **Spec:** [desenho](../specs/2026-12-12-instalador-windows-design.md), incluindo a tabela de casos de falha.
