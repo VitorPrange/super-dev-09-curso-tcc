@@ -5,3 +5,6 @@ __pycache__/
 .env
 secrets/
 emails/
+
+# Planilha com preços, custos e estoque reais da loja: o repositório é público.
+demonstracao/

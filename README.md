@@ -83,6 +83,11 @@ Build do front-end: `cd front-end; npx ng build`.
   histórico e monta de novo o cenário do `seed_demo`. As contas ficam (mesmo login e senha). Use depois de ensaiar,
   para a banca ver tudo do começo.
 
+- **Popular com os produtos reais:** **Configurações > Testes > Popular** cadastra os produtos da planilha de mercadorias
+  (`back-end/demonstracao/mercadorias.xlsx`). Pelo terminal, na pasta back-end: `python -m scripts.popular_mercadorias`.
+  Só acrescenta e não duplica. A planilha tem custos e estoque da loja, por isso fica **fora do git**: em outro computador
+  (ou no Pet Agro instalado), o botão pede o arquivo na primeira vez e guarda.
+
 ## Fluxo para a apresentação
 
 1. Notas fiscais > Importar XML: os arquivos de `back-end/exemplos/xml` (gerados por `python -m scripts.xml_exemplo`).

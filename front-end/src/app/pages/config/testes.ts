@@ -3,18 +3,20 @@ import { RouterLink } from '@angular/router';
 import { TestesService, VERSOES_INICIO } from '../../core/testes';
 import { Icon } from '../../shared/icon';
 import { ConfigNav } from './config-nav';
+import { Popular } from './popular';
 
-/** Testes — escolhe qual versão do Início usar, para comparar antes de decidir. */
+/** Testes — dados de demonstração e qual versão do Início usar, para comparar antes de decidir. */
 @Component({
   selector: 'app-cfg-testes',
-  imports: [ConfigNav, Icon, RouterLink],
+  imports: [ConfigNav, Icon, Popular, RouterLink],
   template: `
 <div class="page">
-  <div class="page-head"><div class="grow"><h1>Testes</h1><p>Experimente versões diferentes de uma tela antes de decidir qual fica.</p></div>
+  <div class="page-head"><div class="grow"><h1>Testes</h1><p>Encha o sistema para uma demonstração e experimente versões diferentes de uma tela.</p></div>
     <a class="btn primary" routerLink="/inicio"><app-icon name="home" />Abrir o Início</a></div>
   <div class="cfg">
     <app-config-nav />
     <div class="cfg-body">
+      <app-popular />
       <div class="card p24" role="radiogroup" aria-labelledby="titulo-versao">
         <h2 id="titulo-versao">Versão do Início</h2>
         <p class="small mut">A troca vale na hora e só neste computador. As quatro mostram as mesmas pendências; muda só a organização da tela.</p>
