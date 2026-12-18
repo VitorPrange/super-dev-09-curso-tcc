@@ -163,7 +163,7 @@ MENU = [
 
 def menu() -> None:
     while True:
-        print(f"\nPAM Agro - Suporte (versão {VERSAO})")
+        print(f"\nPet Agro - Suporte (versão {VERSAO})")
         for i, (nome, _) in enumerate(MENU, 1):
             print(f"  {i}. {nome}")
         print("  0. Sair")

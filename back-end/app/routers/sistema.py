@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from app.caminhos import INSTALADO, VERSAO
 from app.database import DbSession
 from app.seguranca import UsuarioAtual, usuario_atual
-from app.servicos import atualizacao, backup, mercadorias
+from app.servicos import atualizacao, backup, limpeza, mercadorias
 
 router = APIRouter(prefix="/api/sistema", tags=["sistema"], dependencies=[Depends(usuario_atual)])
 
@@ -140,3 +140,20 @@ def popular(db: DbSession, usuario: UsuarioAtual, arquivo: UploadFile | None = N
         mercadorias.ARQUIVO.parent.mkdir(parents=True, exist_ok=True)
         mercadorias.ARQUIVO.write_bytes(conteudo)
     return ResultadoPopular(**vars(resumo))
+
+
+class ResultadoLimpeza(BaseModel):
+    backup: str
+
+
+@router.post("/limpar")
+def limpar(db: DbSession) -> ResultadoLimpeza:
+    """Configurações > Testes > Limpar. Apaga tudo, menos as contas. Sem backup, não apaga nada."""
+    try:
+        copia = backup.criar("antes-de-limpar")
+    except backup.ErroBackup as e:
+        raise HTTPException(503, f"Nada foi apagado, porque o backup falhou. {e}") from e
+    limpeza.limpar(db)
+    db.commit()
+    limpeza.zerar_numeracao(db)
+    return ResultadoLimpeza(backup=copia.name)

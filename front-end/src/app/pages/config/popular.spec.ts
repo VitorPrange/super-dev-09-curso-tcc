@@ -34,9 +34,19 @@ describe('Popular', () => {
     expect(el.textContent).toContain('7 produtos cadastrados');
   });
 
+  it('só limpa depois de confirmar e diz onde está o backup', async () => {
+    const { http, el, tela, clicar } = await abrir(true);
+    await clicar('Limpar');
+    http.expectNone('/api/sistema/limpar');
+    await clicar('Apagar tudo');
+    http.expectOne({ method: 'POST', url: '/api/sistema/limpar' }).flush({ backup: 'copia.sql.gz' });
+    await tela.whenStable();
+    expect(el.textContent).toContain('copia.sql.gz');
+  });
+
   it('sem planilha guardada, pede o arquivo', async () => {
     const { el } = await abrir(false);
-    expect(el.querySelector('button')).toBeNull();
+    expect([...el.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['Limpar']);
     expect(el.textContent).toContain('Escolher a planilha e popular');
   });
 });

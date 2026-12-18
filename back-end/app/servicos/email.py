@@ -21,7 +21,7 @@ def enviar(para: str, assunto: str, texto: str) -> None:
     cfg = get_settings()
     msg = EmailMessage()
     msg["Subject"] = assunto
-    msg["From"] = cfg.smtp_remetente or cfg.smtp_usuario or "Pet Agro <nao-responda@pam-agro.local>"
+    msg["From"] = cfg.smtp_remetente or cfg.smtp_usuario or "Pet Agro <nao-responda@pet-agro.local>"
     msg["To"] = para
     msg.set_content(texto)
 

@@ -41,7 +41,7 @@ const VAZIO: ConfigPix = { pix_tipo_chave: null, pix_chave: null, pix_nome: null
           <div class="field"><label for="pix-chave">Chave Pix</label><div class="input"><input id="pix-chave" maxlength="77" [attr.inputmode]="numerica() ? 'numeric' : null" [type]="f.pix_tipo_chave === 'EMAIL' ? 'email' : 'text'" autocomplete="off" spellcheck="false" [disabled]="!f.pix_tipo_chave" [placeholder]="exemplo()" [value]="f.pix_chave ?? ''" (input)="digitarChave($any($event.target))" /></div></div>
         </div>
         <div class="grid-2">
-          <div class="field"><label for="pix-nome">Nome do recebedor</label><div class="input"><input id="pix-nome" maxlength="25" placeholder="Ex.: AGROPECUARIA PAM" [value]="f.pix_nome ?? ''" (input)="mudar({ pix_nome: $any($event.target).value })" /></div>
+          <div class="field"><label for="pix-nome">Nome do recebedor</label><div class="input"><input id="pix-nome" maxlength="25" placeholder="Ex.: PET AGRO" [value]="f.pix_nome ?? ''" (input)="mudar({ pix_nome: $any($event.target).value })" /></div>
             <span class="hint">Até 25 letras, sem acento. Aparece no app do banco do cliente.</span></div>
           <div class="field"><label for="pix-cidade">Cidade</label><div class="input"><input id="pix-cidade" maxlength="15" placeholder="Ex.: GASPAR" [value]="f.pix_cidade ?? ''" (input)="mudar({ pix_cidade: $any($event.target).value })" /></div>
             <span class="hint">Até 15 letras, sem acento.</span></div>

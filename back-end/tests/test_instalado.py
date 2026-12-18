@@ -1,4 +1,4 @@
-"""O que muda no programa instalado: telas no mesmo endereço da API e .env só do PAM."""
+"""O que muda no programa instalado: telas no mesmo endereço da API e .env só do Pet Agro."""
 
 from pathlib import Path
 

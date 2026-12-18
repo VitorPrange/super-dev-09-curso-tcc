@@ -87,6 +87,8 @@ Build do front-end: `cd front-end; npx ng build`.
   (`back-end/demonstracao/mercadorias.xlsx`). Pelo terminal, na pasta back-end: `python -m scripts.popular_mercadorias`.
   Só acrescenta e não duplica. A planilha tem custos e estoque da loja, por isso fica **fora do git**: em outro computador
   (ou no Pet Agro instalado), o botão pede o arquivo na primeira vez e guarda.
+- **Limpar:** na mesma tela, apaga tudo menos as contas e volta as configurações ao padrão. Antes, faz um backup
+  (`back-end/backups`, ou a pasta de backups do Pet Agro instalado).
 
 ## Fluxo para a apresentação
 
